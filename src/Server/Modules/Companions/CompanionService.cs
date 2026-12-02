@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Mir2.Companions;
 using Mir2.Hosting;
+using Server.MirDatabase;
 using Server.MirEnvir;
 
 namespace Server.ConsoleHost;
@@ -55,10 +56,11 @@ public sealed partial class CompanionService(GameRuntime runtime, CompanionStore
     }
     private CompanionLimits Limits()=>new(Settings.MaxUser,Settings.MaxIP,Envir.Main.Connections.Count,Envir.Main.Connections.Count(c=>c.IPAddress==LocalHost()),
         Math.Max(0,Math.Min(store.Settings.MaxOnline,Math.Min(Settings.MaxUser-store.Settings.ReservePlayers,Settings.MaxIP-1))));
-    public CompanionPage List(int page=0,string? search=null,int pageSize=20,string? status=null)
+    public CompanionPage List(int page=0,string? search=null,int pageSize=20,string? status=null,string? kind=null)
     {
         if(pageSize is <1 or >100)throw new InvalidDataException("每页条数须为1–100。");
         if(status is not (null or "" or "online" or "offline" or "queued" or "paused" or "resting" or "error" or "disabled"))throw new InvalidDataException("未知的陪玩状态筛选。");
+        if(kind is not (null or "" or "all" or "companion" or "hosting"))throw new InvalidDataException("未知的角色类型筛选。");
         var queue=QueuePositions(DateTimeOffset.UtcNow);
         bool Matches(CompanionRecord r)=>status switch
         {
@@ -67,8 +69,27 @@ public sealed partial class CompanionService(GameRuntime runtime, CompanionStore
             "queued"=>queue.ContainsKey(r.Profile.Id),"paused"=>r.Desired=="pause", "resting"=>r.RestUntil>DateTimeOffset.UtcNow,
             "error"=>r.Error.Length>0||live.GetValueOrDefault(r.Profile.Id)?.Error.Length>0,"disabled"=>!r.Profile.Enabled,_=>true
         };
-        var values=store.Records.Values.Where(Matches).Where(r=>string.IsNullOrWhiteSpace(search)||$"{r.Profile.Name} {r.Profile.Alias} {r.Profile.Tags} {r.Profile.PresetKey}".Contains(search,StringComparison.OrdinalIgnoreCase)).OrderBy(r=>r.Profile.Name).ToArray();
-        return new(values.Skip(Math.Clamp(page,0,10000)*pageSize).Take(pageSize).Select(r=>Row(r,queue)).ToArray(),values.Length);
+        IEnumerable<CompanionRow> companions=kind is null or "" or "all" or "companion" ? store.Records.Values.Where(Matches)
+            .Where(r=>string.IsNullOrWhiteSpace(search)||$"{r.Profile.Name} {r.Profile.Alias} {r.Profile.Tags} {r.Profile.PresetKey}".Contains(search,StringComparison.OrdinalIgnoreCase))
+            .Select(r=>Row(r,queue)) : [];
+        IEnumerable<CompanionRow> hosted=kind is null or "" or "all" or "hosting" ? Envir.Main.CharacterList
+            .Where(c=>c.OfflineHosting||offlineLive.ContainsKey(c.Index))
+            .Where(c=>status is null or "" || status=="online"&&c.Player!=null || status=="offline"&&c.Player==null)
+            .Where(c=>string.IsNullOrWhiteSpace(search)||c.Name.Contains(search,StringComparison.OrdinalIgnoreCase))
+            .Select(HostingRow) : [];
+        var values=companions.Concat(hosted).OrderBy(r=>r.Profile.Name,StringComparer.OrdinalIgnoreCase).ToArray();
+        return new(values.Skip(Math.Clamp(page,0,10000)*pageSize).Take(pageSize).ToArray(),values.Length);
+    }
+    private CompanionRow HostingRow(CharacterInfo c)
+    {
+        var active=offlineLive.GetValueOrDefault(c.Index);
+        var map=Envir.Main.GetMapInfo(c.CurrentMapIndex)?.Title??"";
+        var state=active?.State??(c.Player!=null?"在线，等待下线":c.OfflineHostingUntil!=DateTime.MinValue?"等待托管":"已启用，等待下线");
+        var reason=active?.Reason??(c.Player!=null?"角色在线，下线后开始托管":"等待并发名额或托管进程");
+        var profile=new CompanionProfile { Id=new Guid(c.Index,0,0,new byte[8]), Name=c.Name, Class=(int)c.Class, Gender=(int)c.Gender,
+            Enabled=c.OfflineHosting, Goal="玩家托管", Schedule=new(){DailyMinutes=Settings.MaxOfflineHostingHours*60} };
+        return new(profile,c.AccountInfo?.Index??0,c.Index,c.Level,map,state,reason,0,null,"",
+            c.Player?.CurrentLocation.X??c.CurrentLocation.X,c.Player?.CurrentLocation.Y??c.CurrentLocation.Y,Kind:"hosting");
     }
     private Dictionary<Guid,int> QueuePositions(DateTimeOffset now)=>CompanionStore.Waiting(store.Records.Values
         .Where(r=>!live.ContainsKey(r.Profile.Id)&&Eligibility(r,now).Allowed)).Select((r,i)=>(r.Profile.Id,Position:i+1)).ToDictionary(p=>p.Id,p=>p.Position);

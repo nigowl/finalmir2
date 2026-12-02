@@ -11,8 +11,10 @@ Group=finalmir2
 WorkingDirectory=/devdata/finalmir2/admin
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=DOTNET_ENVIRONMENT=Production
+EnvironmentFile=-/etc/default/finalmir2
 Environment=MIR2_ADMIN_BIND_ADDRESS=0.0.0.0
 Environment=MIR2_ADMIN_PORT=5081
+ExecStartPre=/devdata/finalmir2/admin/start.sh --check-data
 ExecStart=/devdata/finalmir2/admin/start.sh
 Restart=on-failure
 RestartSec=10
@@ -24,7 +26,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/devdata/finalmir2/data
+ReadWritePaths=/devdata/finalmir2/data/versions
 
 [Install]
 WantedBy=multi-user.target

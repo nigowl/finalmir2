@@ -447,7 +447,7 @@ namespace Server.MirDatabase
                     allComplete = false;
                 }
 
-                TaskList.Add(string.Format("{0} {1}", Info.KillMessage, allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.KillMessage), allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
             }
 
             for (int i = 0; i < KillTaskCount.Count; i++)
@@ -459,7 +459,7 @@ namespace Server.MirDatabase
                 }
                 else
                 {
-                    TaskList.Add(string.Format("{0} {1}", Info.KillTasks[i].Message, KillTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                    TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.KillTasks[i].Message), KillTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
             }
         }
@@ -476,7 +476,7 @@ namespace Server.MirDatabase
                     allComplete = false;
                 }
                 
-                TaskList.Add(string.Format("{0} {1}", Info.ItemMessage, allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.ItemMessage), allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 return;
             }
 
@@ -489,7 +489,7 @@ namespace Server.MirDatabase
                 }
                 else
                 {
-                    TaskList.Add(string.Format("{0} {1}", Info.ItemTasks[i].Message, ItemTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                    TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.ItemTasks[i].Message), ItemTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
             }
         }
@@ -506,7 +506,7 @@ namespace Server.MirDatabase
                     allComplete = false;
                 }
                 
-                TaskList.Add(string.Format("{0} {1}", Info.FlagMessage, allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.FlagMessage), allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 return;
             }
 
@@ -518,7 +518,7 @@ namespace Server.MirDatabase
                 }
                 else
                 {
-                    TaskList.Add(string.Format("{0} {1}", Info.FlagTasks[i].Message, FlagTaskSet[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                    TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.FlagTasks[i].Message), FlagTaskSet[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
             }
         }
@@ -527,7 +527,7 @@ namespace Server.MirDatabase
         {
             if (Info.GotoMessage.Length <= 0 || !Completed) return;
             
-            TaskList.Add(Info.GotoMessage);
+            TaskList.Add(ChineseText.Name(Info.GotoMessage));
         }
 
         #endregion

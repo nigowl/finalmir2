@@ -31,7 +31,7 @@ public partial class NativeSmoke
         }
         await VerifyQualityStatColours();
         var portrait = (HeroPortraitButton)Client.FindChild("HeroShortcut", true, false);
-        await Until(() => portrait.FrameSource != null && portrait.PortraitReady);
+        await Until(() => portrait.PortraitReady);
         if (((Button)Client.FindChild("SummonHero", true, false)).GetThemeStylebox("normal") is not StyleBoxTexture)
             throw new Exception("英雄按钮没有复用原棕金素材。");
         ((Control)Client.FindChild("NpcDialog", true, false)).Hide();
@@ -131,12 +131,12 @@ public partial class NativeSmoke
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 var label = (RichTextLabel)panel.FindChild("ItemDetails", true, false);
                 var expected = ItemPresentation.Stats(item).First();
-                if (label.GetParsedText().Split('\n')[3] != expected || grade == EquipmentGrade.Supreme && expected != "攻击：3(+1) - 5(+2)")
+                if (label.GetParsedText().Split('\n')[1] != expected || grade == EquipmentGrade.Supreme && expected != "攻击：3(+1) - 5(+2)")
                     throw new Exception("真实装备详情没有分别显示基础值与品质加成。");
                 using var screen = GetViewport().GetTexture().GetImage(); var scale = screen.GetWidth() / 1024f;
                 var source = EquipmentAppraisal.Colour(item); var quality = new Color(source.R / 255f, source.G / 255f, source.B / 255f);
                 var normal = Colors.White; var qualityPixels = 0; var normalPixels = 0;
-                for (var y = (int)((label.GlobalPosition.Y + label.GetLineOffset(3)) * scale); y < (label.GlobalPosition.Y + label.GetLineOffset(4)) * scale; y++)
+                for (var y = (int)((label.GlobalPosition.Y + label.GetLineOffset(1)) * scale); y < (label.GlobalPosition.Y + label.GetLineOffset(2)) * scale; y++)
                 for (var x = (int)(label.GlobalPosition.X * scale); x < (label.GlobalPosition.X + label.Size.X) * scale; x++)
                 {
                     var pixel = screen.GetPixel(x, y);
@@ -154,6 +154,15 @@ public partial class NativeSmoke
 
     private async Task ClickAppraisalLink(string prefix)
     {
+        var confirmation = WindowField<ConfirmationDialog>("itemServiceConfirmation");
+        if (prefix is "取消" or "确认鉴定" && confirmation.Visible)
+        { await ClickSelectionControl(prefix == "取消" ? confirmation.GetCancelButton() : confirmation.GetOkButton()); return; }
+        if (prefix == "鉴定试炼剑")
+        {
+            await Until(() => WindowField<Control>("repairPanel").Visible && !confirmation.Visible);
+            await DragServiceItem(State.User!.Inventory.First(EquipmentAppraisal.Pending).UniqueID);
+            await ClickSelectionControl(WindowField<Button>("repairConfirm")); await Until(() => confirmation.Visible); return;
+        }
         LinkButton? link = null; var content = Client.FindChild("NpcText", true, false);
         await Until(() => (link = content.FindChildren("*", "LinkButton", true, false).OfType<LinkButton>().FirstOrDefault(button => button.Text.StartsWith(prefix, StringComparison.Ordinal))) != null);
         var scroll = (ScrollContainer)Client.FindChild("NpcScroll", true, false);

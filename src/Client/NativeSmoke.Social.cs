@@ -158,7 +158,7 @@ public partial class NativeSmoke
         var toggle = (Button)Client.FindChild("SummonHero", true, false);
         var heroMode = (OptionButton)Client.FindChild("HeroPortraitMode", true, false);
         if (shortcuts.Take(4).Any(button => button.Size != new Vector2(20, 20)) || shortcuts[4].Size != Vector2.One * ClientUi.CompanionPortraitSize ||
-            shortcuts[5] is not HeroPortraitButton || shortcuts[5].Size != new Vector2(108, 78) || shortcuts[5].Position.Y != 516 ||
+            shortcuts[5] is not HeroPortraitButton || shortcuts[5].Size != new Vector2(108, 90) || shortcuts[5].Position.Y != 512 ||
             toggle.Position.X != shortcuts[5].Position.X || toggle.GetRect().End.X + 4 != heroMode.Position.X ||
             toggle.Position.Y != shortcuts[5].GetRect().End.Y + 6 || toggle.Position.Y != heroMode.Position.Y || toggle.Size != heroMode.Size ||
             heroMode.GetRect().End.X != shortcuts[5].GetRect().End.X || heroMode.GetRect().End.Y > 635 ||

@@ -36,13 +36,14 @@ public partial class Main
             return true;
         }
         if (classSkillsPaused || now < nextClassAction || now < spellTime || now < castPendingUntil || moving || destination.HasValue && actionTarget == 0 || State.User == null ||
-            State.Trading || State.StorageActive || npc.Visible || GuildStorageOpen || itemDragIcon.Visible || SkillPreparationBusy) return false;
+            State.Trading || InventoryTransferPending || itemDragIcon.Visible || SkillPreparationBusy) return false;
         if (State.Me == null || ActionInProgress(State.Me, now) || ClientSkillRules.CastBlocked(State.Me.Poison)) return false;
         var target = State.Actors.GetValueOrDefault(actionTarget);
+        if (autoBattleEnabled && target != null && !ClientAutomation.CanTarget(State, preferences, target, now)) target = null;
         if (target == null && preferences.SmartBattle && now < manualComboUntil &&
             State.Actors.GetValueOrDefault(manualComboTarget) is { Kind: ObjectType.Monster, Dead: false, Hidden: false } manual)
             target = manual;
-        if (target == null && autoBattleEnabled) target = ClientAutomation.Targets(State).FirstOrDefault(actor => State.User != null && Functions.MaxDistance(State.User.Location, actor.Location) <= 9);
+        if (target == null && autoBattleEnabled) target = ClientAutomation.Targets(State, preferences, now).FirstOrDefault(actor => State.User != null && Functions.MaxDistance(State.User.Location, actor.Location) <= 9);
         var spell = ClassSkillRules.Next(State, preferences, target, autoBattleEnabled, now);
         if (spell == Spell.None) return false;
         var selection = World.Selected;

@@ -9,7 +9,7 @@ public sealed partial class CompanionService
         // 每100ms只规划最久未刷新的一个角色，不能把数十次全图搜索集中塞进同一游戏帧。
         var next = live.Where(pair => pair.Value.StoppingAt == null && pair.Value.Entered && pair.Value.NextKnowledge <= now && Eligibility(store.Get(pair.Key), now).Allowed)
             .OrderBy(pair => pair.Value.NextKnowledge).FirstOrDefault();
-        if (next.Value == null || runtime.Stopping) return null;
+        if (next.Value == null || runtime.Stopping) return PlanOfflineKnowledge(now);
         var (id, active) = next;
         active.NextKnowledge = now.AddSeconds(3);
         foreach (var key in active.BlockedGoals.Keys.Where(key => active.BlockedGoals[key] <= now).ToArray()) active.BlockedGoals.Remove(key);

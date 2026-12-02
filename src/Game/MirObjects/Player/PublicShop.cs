@@ -21,7 +21,7 @@ public partial class PlayerObject
     {
         return Helpers.PublicShopCatalogRules.Current(Envir).Tabs
             .SelectMany(tab => tab.Products.Select(product => (Info: Envir.GetItemInfo(product.ItemIndex), Category: tab.Id, product.PriceRate)))
-            .Where(product => Helpers.PublicShopCatalogRules.CanList(product.Info) && Helpers.PublicShopCatalogRules.SkillBookAllowed(product.Info, Envir))
+            .Where(product => Helpers.PublicShopCatalogRules.CanList(product.Info) && Settings.IsItemEnabled(product.Info) && Helpers.PublicShopCatalogRules.SkillBookAllowed(product.Info, Envir))
             .Select(product => {
                 var price = Math.Ceiling(Helpers.PublicShopCatalogRules.UnitPrice(product.Info) * (product.PriceRate ?? (decimal)Settings.PublicShopPriceRate));
                 return new PublicShopEntry { ItemIndex = product.Info.Index, Category = product.Category,

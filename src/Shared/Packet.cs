@@ -117,12 +117,18 @@ public abstract class Packet
             case (short)ClientPacketIds.RecycleItem: return new C.RecycleItem();
             case (short)ClientPacketIds.PublicShopBuy: return new C.PublicShopBuy();
             case (short)ClientPacketIds.QuestNavigationRequest: return new C.QuestNavigationRequest();
+            case (short)ClientPacketIds.QuestTeleportRequest: return new C.QuestTeleportRequest();
             case (short)ClientPacketIds.CharacterLocationRequest:
                 return new C.CharacterLocationRequest();
             case (short)ClientPacketIds.HeroRecoveryRequest: return new C.HeroRecoveryRequest();
             case (short)ClientPacketIds.DeleteHeroRequest: return new C.DeleteHeroRequest();
             case (short)ClientPacketIds.HealthDisplayRequest: return new C.HealthDisplayRequest();
             case (short)ClientPacketIds.ItemPricesRequest: return new C.ItemPricesRequest();
+            case (short)ClientPacketIds.EquipmentSetsRequest: return new C.EquipmentSetsRequest();
+            case (short)ClientPacketIds.NpcItemService: return new C.NpcItemService();
+            case (short)ClientPacketIds.AutomaticCombatRequest: return new C.AutomaticCombatRequest();
+            case (short)ClientPacketIds.OfflineHostingRequest: return new C.OfflineHostingRequest();
+            case (short)ClientPacketIds.OfflineHostingClaim: return new C.OfflineHostingClaim();
             case (short)ClientPacketIds.ClientPresentationRequest: return new C.ClientPresentationRequest();
             case (short)ClientPacketIds.AppraiseEquipment: return new C.AppraiseEquipment();
             case (short)ClientPacketIds.StorageRequest: return new C.StorageRequest();
@@ -984,11 +990,16 @@ public abstract class Packet
             case (short)ServerPacketIds.RecycleItemResult: return new S.RecycleItemResult();
             case (short)ServerPacketIds.PublicShopResult: return new S.PublicShopResult();
             case (short)ServerPacketIds.QuestNavigation: return new S.QuestNavigation();
+            case (short)ServerPacketIds.QuestTeleportResult: return new S.QuestTeleportResult();
             case (short)ServerPacketIds.CharacterLocation:
                 return new S.CharacterLocation();
             case (short)ServerPacketIds.HeroRecovery: return new S.HeroRecovery();
             case (short)ServerPacketIds.DeleteHeroResult: return new S.DeleteHeroResult();
             case (short)ServerPacketIds.EquipmentAppraisalResult: return new S.EquipmentAppraisalResult();
+            case (short)ServerPacketIds.EquipmentSetsChanged: return new S.EquipmentSetsChanged();
+            case (short)ServerPacketIds.NpcItemServiceResult: return new S.NpcItemServiceResult();
+            case (short)ServerPacketIds.AutomaticCombatTargets: return new S.AutomaticCombatTargets();
+            case (short)ServerPacketIds.OfflineHostingStatus: return new S.OfflineHostingStatus();
             case (short)ServerPacketIds.ItemPriceChanged: return new S.ItemPriceChanged();
             case (short)ServerPacketIds.ObjectEquipmentGlow: return new S.ObjectEquipmentGlow();
             case (short)ServerPacketIds.ManualItemDropped: return new S.ManualItemDropped();

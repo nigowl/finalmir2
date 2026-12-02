@@ -64,7 +64,7 @@ internal static class ObjectNameChecks
         check(ReferenceEquals(actor, state.Actors[30]) && actor.Location == refresh.Location && actor.Previous == refresh.Location &&
             actor.Direction == refresh.Direction && actor.Image == (int)Monster.Hen && actor.Dead && actor.Hidden && actor.Harvested &&
             actor.Colour == Color.Orange && actor.AI == 2 && actor.Poison == PoisonType.Red && actor.Buffs.Count == 0 &&
-            actor.Action == MirAction.Standing && !actor.Casting && actor.Health == 37,
+            actor.Action == MirAction.Dead && !actor.Casting && actor.Health == 37,
             "完整怪物资料未同步权威外观/位置/尸体/Buff或仍插值旧位置");
         state.Apply(Info(0)); check(!actor.Dead && !actor.Hidden && !actor.Harvested && actor.Action == MirAction.Standing,
             "已有怪物恢复活体时重复播放出生或保留旧尸体状态");

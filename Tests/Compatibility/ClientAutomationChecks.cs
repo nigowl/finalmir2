@@ -7,6 +7,7 @@ internal static class ClientAutomationChecks
 {
     public static void Run(Action<bool, string> check)
     {
+        ClientAutoEquipChecks.Run(check);
         var preferences = new ClientPreferences();
         check(!preferences.AutoHp && !preferences.AutoMp && !preferences.DefaultRun, "Client automation was enabled by default");
         preferences.Volume = 500; preferences.HpPercent = -1; preferences.MpPercent = 200; preferences.Normalize();
@@ -54,7 +55,7 @@ internal static class ClientAutomationChecks
         state.Me.Dead = false; state.TradePartner = "Peer";
         check(automation.NextItem(state, preferences, 12000) == null, "Trading players automatically consumed potions");
         state.TradePartner = ""; state.StorageActive = true;
-        check(automation.NextItem(state, preferences, 12000) == null, "A storage operation raced auto-potion");
+        check(new ClientAutomation().NextItem(state, preferences, 12000) == blue, "查看仓库界面阻塞了角色自动恢复");
         state.StorageActive = false; preferences.AutoMp = false;
         check(automation.NextItem(state, preferences, 13000) == null, "Disabled auto-MP consumed an item");
         foreach (var (id, ai, master, dead, hidden) in new[] { (2u, 0, 0u, false, false), (3u, 6, 0u, false, false), (4u, 0, 1u, false, false), (5u, 0, 0u, true, false), (6u, 0, 0u, false, true), (7u, 113, 0u, false, false) })

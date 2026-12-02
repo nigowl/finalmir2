@@ -8,22 +8,27 @@ public partial class Main
     private long appraisalSent;
     private bool appraisalUnknown;
 
-    private void CallNpcLink(string key)
+    private void CallNpcLink(string key) => CallNpcServiceLink(key, false);
+
+    private void CallNpcServiceLink(string key, bool selling)
     {
+        npcCombinedBuy = NpcShopPresentation.Combined(key) && !selling;
+        npcCombinedSell = NpcShopPresentation.Combined(key) && selling;
         const string prefix = "[@APPRAISECONFIRM_";
-        if (!key.StartsWith(prefix, StringComparison.Ordinal)) { Send(new C.CallNPC { ObjectID = npcDialogueId, Key = key }); return; }
-        if (appraisalPending != null || heroItemPending != null || inventoryOrganizer.Pending != null || recyclePending != null ||
+        var all = key == "[@APPRAISEALLCONFIRM]";
+        if (!all && !key.StartsWith(prefix, StringComparison.Ordinal)) { Send(new C.CallNPC { ObjectID = npcDialogueId, Key = key }); return; }
+        ulong id = 0;
+        if (ActiveItemServiceRequest != null || appraisalPending != null || heroItemPending != null || inventoryOrganizer.Pending != null || recyclePending != null ||
             automation.PendingItem != 0 || pendingDrop != 0 || pendingRepair != 0 || npcTransactionPending || publicPurchases.Pending ||
             State.Trading || State.StorageActive || GuildStorageOpen || State.Me?.Dead != false || !key.EndsWith(']') ||
-            !ulong.TryParse(key[prefix.Length..^1], out var id) || State.User?.Inventory.Any(item => item?.UniqueID == id && EquipmentAppraisal.Pending(item)) != true)
+            !all && (!ulong.TryParse(key[prefix.Length..^1], out id) || State.User?.Inventory.Any(item => item?.UniqueID == id && EquipmentAppraisal.Pending(item)) != true))
         { Log("当前无法鉴定，请先等待物品操作完成。", ChatType.Hint); return; }
         appraisalPending = new C.CallNPC { ObjectID = npcDialogueId, Key = key }; appraisalItem = id;
         appraisalSent = Environment.TickCount64; appraisalUnknown = false;
         Send(appraisalPending);
     }
 
-    private bool BlockAppraisalConflict(Packet packet) => appraisalPending != null && !ReferenceEquals(packet, appraisalPending) &&
-        packet is not (C.KeepAlive or C.LogOut or C.Chat or C.ClientVersion or C.Login or C.StartGame);
+    private bool BlockAppraisalConflict(Packet packet) => appraisalPending != null && Crystal.Native.ClientAppraisal.Blocks(appraisalPending, packet);
 
     private void AppraisalPacket(Packet packet)
     {
@@ -37,7 +42,7 @@ public partial class Main
 
     private void ProcessAppraisal()
     {
-        if (selectingAppraisalScroll != 0 && (State.Me?.Dead != false || !inventory.Visible || State.Trading || State.StorageActive ||
+        if (selectingAppraisalScroll != 0 && (State.Me?.Dead != false || !inventory.Visible || !ItemServiceOpen || State.Trading || State.StorageActive ||
             GuildStorageOpen || State.User?.Inventory.Any(item => item?.UniqueID == selectingAppraisalScroll && item.Count > 0) != true)) CancelAppraisalSelection();
         if (appraisalPending == null || appraisalUnknown || Environment.TickCount64 - appraisalSent < 5000) return;
         appraisalUnknown = true;

@@ -41,6 +41,20 @@ internal static class ItemPresentationChecks
         check(ItemPresentation.Requirements(gear, state).Count(requirement => !requirement.Met) >= 3, "等级/职业/性别不符未标为不可穿戴");
         check(ItemPresentation.Comparison(gear, worn).Any(pair => pair.text == "攻击 +3 / +4" && pair.change > 0), "同位置对比忽略最低/最高攻击");
         check(ItemPresentation.Slots(ItemType.Ring).SequenceEqual(new[] { 7, 8 }) && ItemPresentation.Slots(ItemType.Potion).Length == 0, "双戒指对比或非装备格位错误");
+        foreach (var type in new[] { ItemType.Ring, ItemType.Bracelet })
+        {
+            var slots = ItemPresentation.Slots(type); var pair = new UserItem[14];
+            check(ItemPresentation.EquipSlot(type, pair) == slots[0], "空双槽未先选左侧");
+            pair[slots[0]] = worn;
+            check(ItemPresentation.EquipSlot(type, pair, slots[1]) == slots[1], "双槽未优先填右侧空位");
+            pair[slots[1]] = gear;
+            check(ItemPresentation.EquipSlot(type, pair) == slots[0] && ItemPresentation.EquipSlot(type, pair, slots[0]) == slots[1] &&
+                ItemPresentation.EquipSlot(type, pair, slots[1]) == slots[0], "双槽满装未按上次成功位置左右轮换");
+            pair[slots[0]] = null!;
+            check(ItemPresentation.EquipSlot(type, pair, slots[0]) == slots[0], "轮换优先级超过已有空位");
+        }
+        check(ItemPresentation.EquipSlot(ItemType.Weapon, equipment, 0) == 0 && ItemPresentation.EquipSlot(ItemType.Potion, equipment) == -1,
+            "双槽轮换改变单槽装备或普通道具使用");
         var extra = first.Clone(); extra.UniqueID = 106; extra.Count = 900;
         state.User!.Inventory = [first, extra];
         state.Apply(new S.MergeItem { GridFrom = MirGridType.Inventory, GridTo = MirGridType.Inventory, IDFrom = 106, IDTo = 100, Success = false });

@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject Mir2.Hosting.ProjectPaths Paths
+@inject NavigationManager Navigation
 <MudThemeProvider Theme="AdminTheme.Dark" IsDarkMode="true" />
 <MudPopoverProvider /><MudDialogProvider /><MudSnackbarProvider />
 <MudLayout>
@@ -16,18 +17,25 @@
             <span><strong>FinalMir2</strong><small>游戏管理控制台</small></span>
         </a>
         <MudNavMenu>
-            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.MonitorHeart">运行监控</MudNavLink>
-            <MudNavLink Href="/accounts" Icon="@Icons.Material.Filled.ManageAccounts">游戏账户</MudNavLink>
-            <MudNavLink Href="/characters" Icon="@Icons.Material.Filled.Person">角色管理</MudNavLink>
-            <MudNavLink Href="/guilds" Icon="@Icons.Material.Filled.Groups">行会管理</MudNavLink>
-            <MudNavLink Href="/companions" Icon="@Icons.Material.Filled.SmartToy">陪玩管理</MudNavLink>
-            <MudNavLink Href="/shop" Icon="@Icons.Material.Filled.Storefront">商城管理</MudNavLink>
-            <MudNavLink Href="/population" Icon="@Icons.Material.Filled.Pets">刷怪管理</MudNavLink>
-            <MudNavLink Href="/npcs" Icon="@Icons.Material.Filled.PersonPinCircle">NPC管理</MudNavLink>
-            <MudNavLink Href="/resources" Icon="@Icons.Material.Filled.Folder">资源管理</MudNavLink>
-            <MudNavLink Href="/settings" Icon="@Icons.Material.Filled.Settings">系统设置</MudNavLink>
-            <MudNavLink Href="/development" Icon="@Icons.Material.Filled.Code">游戏开发</MudNavLink>
-
+            <MudNavGroup Title="运行与玩家" Icon="@Icons.Material.Filled.MonitorHeart" @bind-Expanded="playersExpanded">
+                <MudNavLink Href="/" Match="NavLinkMatch.All">运行监控</MudNavLink>
+                <MudNavLink Href="/accounts">游戏账户</MudNavLink>
+                <MudNavLink Href="/characters">角色管理</MudNavLink>
+                <MudNavLink Href="/companions">陪玩管理</MudNavLink>
+                <MudNavLink Href="/guilds">行会管理</MudNavLink>
+            </MudNavGroup>
+            <MudNavGroup Title="游戏内容" Icon="@Icons.Material.Filled.SportsEsports" @bind-Expanded="contentExpanded">
+                <MudNavLink Href="/items">物品管理</MudNavLink>
+                <MudNavLink Href="/shop">商城管理</MudNavLink>
+                <MudNavLink Href="/equipment-sets">套装管理</MudNavLink>
+                <MudNavLink Href="/population">刷怪管理</MudNavLink>
+                <MudNavLink Href="/npcs">NPC管理</MudNavLink>
+            </MudNavGroup>
+            <MudNavGroup Title="开发与资源" Icon="@Icons.Material.Filled.Build" @bind-Expanded="toolsExpanded">
+                <MudNavLink Href="/development">游戏开发</MudNavLink>
+                <MudNavLink Href="/resources">资源管理</MudNavLink>
+                <MudNavLink Href="/settings">系统设置</MudNavLink>
+            </MudNavGroup>
         </MudNavMenu>
         <MudText Class="pa-4" Typo="Typo.caption">配置与数据按版本隔离</MudText>
     </MudDrawer>
@@ -35,4 +43,12 @@
 </MudLayout>
 @code {
     private bool drawer = true;
+    private bool playersExpanded = true, contentExpanded = true, toolsExpanded;
+    protected override void OnParametersSet()
+    {
+        var route = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+        if (route is "development" or "resources" or "settings") toolsExpanded = true;
+        else if (route is "items" or "shop" or "equipment-sets" or "population" or "npcs") contentExpanded = true;
+        else playersExpanded = true;
+    }
 }

@@ -19,11 +19,46 @@ internal static class EquipmentAppraisalChecks
         check(rolls.SequenceEqual(new[] { 6500, 2300, 900, 250, 50 }), "品质概率或边界错误");
         var info = new ItemInfo { Index = 1, Name = "品质检查刀", Type = ItemType.Weapon, Price = 20000, Durability = 10000,
             Stats = new Stats { [Stat.MinDC] = 5, [Stat.MaxDC] = 20, [Stat.HP] = 100 } };
+        var autoIdentify = Server.Settings.AutoIdentifyEquipmentDrops;
+        try
+        {
+            Server.Settings.AutoIdentifyEquipmentDrops = true;
+            var drops = Enumerable.Range(0, 1000).Select(_ => Envir.Main.CreateDropItem(info, appraisable: true)).ToArray();
+            check(drops.All(item => item.Identified && item.AddedStats.Equals(EquipmentAppraisal.Bonuses(item))) && drops.Any(item => item.EquipmentQuality > EquipmentGrade.Normal),
+                "自动鉴定没有按固定品质一次应用真实加成");
+            var supremeWeapons = drops.Where(item => item.EquipmentQuality == EquipmentGrade.Supreme).ToArray();
+            check(supremeWeapons.Length > 0 && supremeWeapons.All(item => item.QualityAffix is >= EquipmentQualityAffix.Paralysis and <= EquipmentQualityAffix.Teleport),
+                "新极品武器没有在掉落时固定抽取一项特效");
+            check(Envir.Main.CreateDropItem(info).EquipmentQuality == EquipmentGrade.Legacy, "自动鉴定影响非怪物新掉落入口");
+            check(!EquipmentAppraisal.CanIdentify(drops[0]), "已鉴定装备可重复添加品质加成");
+            var overflow = new UserItem(new ItemInfo { Type = ItemType.Weapon, Stats = new Stats { [Stat.MaxDC] = int.MaxValue } }) { EquipmentQuality = EquipmentGrade.Supreme };
+            check(!EquipmentAppraisal.CanIdentify(overflow) && !overflow.Identified && overflow.AddedStats.Count == 0, "自动鉴定未保护属性溢出");
+        }
+        finally { Server.Settings.AutoIdentifyEquipmentDrops = false; }
         var drop = Envir.Main.CreateDropItem(info, appraisable: true);
         check(drop.EquipmentQuality is >= EquipmentGrade.Normal and <= EquipmentGrade.Supreme && !drop.Identified && drop.AddedStats.Count == 0 && drop.GetTotal(Stat.MaxDC) == 20,
             "怪物新装备在鉴定前已有品质加成或自动鉴定");
         check(Envir.Main.CreateDropItem(info).EquipmentQuality == EquipmentGrade.Legacy && Envir.Main.CreateDropItem(info).Identified, "非怪物及旧掉落入口被改变");
         check(!EquipmentAppraisal.Supports(new ItemInfo { Type = ItemType.Potion }) && !EquipmentAppraisal.Supports(new ItemInfo { Type = ItemType.Torch }), "非战斗装备被鉴定");
+        var progression = Enum.GetValues<EquipmentGrade>().Where(grade => grade is >= EquipmentGrade.Fine and <= EquipmentGrade.Supreme)
+            .Select(grade => EquipmentAppraisal.Bonuses(new UserItem(new ItemInfo { Type = ItemType.Helmet, Stats = new Stats { [Stat.MaxAC] = 1 } })
+                { EquipmentQuality = grade, QualityAffix = EquipmentQualityAffix.Scaled })[Stat.MaxAC]).ToArray();
+        check(progression.SequenceEqual(new[] { 1, 2, 3, 4 }), "新装备各品质的低基数属性加成没有逐档提升");
+        foreach (var affix in Enum.GetValues<EquipmentQualityAffix>().Where(value => value != EquipmentQualityAffix.None))
+            VerifySave(new UserItem(info) { UniqueID = (ulong)(200 + (byte)affix), EquipmentQuality = EquipmentGrade.Supreme, QualityAffix = affix }, check);
+        foreach (var (affix, mode, text) in new[]
+        {
+            (EquipmentQualityAffix.Paralysis, SpecialItemMode.Paralize, "麻痹"),
+            (EquipmentQualityAffix.Revival, SpecialItemMode.Revival, "复活"),
+            (EquipmentQualityAffix.Vampirism, SpecialItemMode.None, "吸血 5%"),
+            (EquipmentQualityAffix.Teleport, SpecialItemMode.Teleport, "传送")
+        })
+        {
+            var special = new UserItem(info) { EquipmentQuality = EquipmentGrade.Supreme, QualityAffix = affix, Identified = true };
+            special.AddedStats.Add(EquipmentAppraisal.Bonuses(special));
+            check(EquipmentAppraisal.SpecialMode(special) == mode && EquipmentAppraisal.SpecialText(special) == text &&
+                ItemPresentation.Stats(special).Any(line => line.Contains("特殊效果：")), $"极品武器特效未显示或未映射：{affix}");
+        }
         var player = new Player { Account = new AccountInfo { Gold = 1000000 }, Info = new CharacterInfo { Index = 7, HP = 100 }, NPCObjectID = 10 };
         foreach (var grade in Enum.GetValues<EquipmentGrade>())
         {
@@ -56,8 +91,10 @@ internal static class EquipmentAppraisalChecks
             if (grade > EquipmentGrade.Normal) check(ItemRecycling.Rejection(item) != "", "高品质装备可自动回收");
             VerifySave(item, check);
         }
+        Server.Settings.AutoIdentifyEquipmentDrops = autoIdentify;
         Refusals(player, info, check);
         Presentation(check);
+        SpecialItems(check);
         NpcAndProtocol(check);
     }
 
@@ -76,6 +113,14 @@ internal static class EquipmentAppraisalChecks
         check(ItemPresentation.Stats(item).Contains("攻击：3(+1) - 12(+2)"), "旧强化被错误归入品质加成");
         item.EquipmentQuality = EquipmentGrade.Legacy;
         check(!ItemPresentation.StatLines(item).SelectMany(line => line).Any(part => part.Quality), "旧装备显示虚构品质加成");
+        var revised = new UserItem(new ItemInfo { Type = ItemType.Weapon, Stats = new Stats { [Stat.MinDC] = 1, [Stat.MaxDC] = 5 } })
+            { EquipmentQuality = EquipmentGrade.Supreme, QualityAffix = EquipmentQualityAffix.Scaled, Identified = true };
+        revised.AddedStats.Add(EquipmentAppraisal.Bonuses(revised));
+        var revisedText = string.Join(" | ", ItemPresentation.Stats(revised));
+        check(revisedText.Contains("攻击：1(+4) - 5(+4)") && EquipmentAppraisal.NonQualityAddedStats(revised).Count == 0,
+            $"新极品加成没有按新版最低幅度显示或被误认成强化：{revisedText}; 非品质加成为{EquipmentAppraisal.NonQualityAddedStats(revised).Count}");
+        revised.AddedStats[Stat.MaxDC]++;
+        check(EquipmentAppraisal.NonQualityAddedStats(revised).Count > 0, "真实强化被品质加成剥离逻辑吞掉");
     }
 
     private static void VerifySave(UserItem item, Action<bool, string> check)
@@ -84,9 +129,42 @@ internal static class EquipmentAppraisalChecks
         var bytes = memory.ToArray(); memory.Position = 0; using var reader = new BinaryReader(memory);
         var restored = new UserItem(reader, Envir.Version, Envir.CustomVersion) { Info = item.Info };
         check(memory.Position == memory.Length && restored.UniqueID == item.UniqueID && restored.EquipmentQuality == item.EquipmentQuality &&
-            restored.Identified == item.Identified && restored.AddedStats.Equals(item.AddedStats), "品质/旧装备/属性存档往返丢失");
+            restored.QualityAffix == item.QualityAffix && restored.Identified == item.Identified && restored.AddedStats.Equals(item.AddedStats) &&
+            item.Clone().QualityAffix == item.QualityAffix, "品质/特效/旧装备/属性存档或克隆往返丢失");
         check((bytes[22] & 3) == ((item.Identified ? 1 : 0) | (item.Cursed ? 2 : 0)) && ((bytes[22] >> 2) & 7) == (byte)item.EquipmentQuality,
             "品质没有复用原标志字节或改变了原标志布局");
+        check(((bytes[22] >> 5) & 7) == (byte)item.QualityAffix, "品质特效没有写入原标志字节空闲位");
+        if (item.QualityAffix != EquipmentQualityAffix.None)
+        {
+            memory.Position = 0; using var oldReader = new BinaryReader(memory);
+            var oldClient = new UserItem(oldReader, Envir.Version, Envir.CustomVersion - 1);
+            check(oldClient.EquipmentQuality == item.EquipmentQuality && oldClient.QualityAffix == EquipmentQualityAffix.None,
+                "旧存档版本不能安全忽略新装备特效标记");
+        }
+    }
+
+    private static void SpecialItems(Action<bool, string> check)
+    {
+        var info = new ItemInfo { Name = "极品特效测试武器", Type = ItemType.Weapon, Price = 1000, Durability = 10000,
+            Stats = new Stats { [Stat.MinDC] = 2, [Stat.MaxDC] = 6, [Stat.HP] = 100 } };
+        var player = new Player { Account = new AccountInfo(), Info = new CharacterInfo { Level = 20, HP = 100, MP = 100 }, Stats = new Stats() };
+        player.Info.Mount = new MountInfo(player);
+        var weapon = new UserItem(info) { UniqueID = 901, EquipmentQuality = EquipmentGrade.Supreme,
+            QualityAffix = EquipmentQualityAffix.Paralysis, Identified = true, CurrentDura = 5000, MaxDura = 5000 };
+        player.Info.Equipment[(int)EquipmentSlot.Weapon] = weapon;
+        void Apply(EquipmentQualityAffix affix)
+        {
+            weapon.QualityAffix = affix; weapon.AddedStats.Clear(); weapon.AddedStats.Add(EquipmentAppraisal.Bonuses(weapon)); player.RefreshStats();
+        }
+        Apply(EquipmentQualityAffix.Paralysis);
+        check(player.SpecialMode.HasFlag(SpecialItemMode.Paralize), "极品武器麻痹特效没有进入原攻击结算");
+        Apply(EquipmentQualityAffix.Teleport);
+        check(player.SpecialMode.HasFlag(SpecialItemMode.Teleport), "极品武器传送特效没有进入原能力校验");
+        Apply(EquipmentQualityAffix.Vampirism);
+        check(player.Stats[Stat.HPDrainRatePercent] == 5, "极品武器吸血特效没有进入原吸血属性结算");
+        Apply(EquipmentQualityAffix.Revival); player.LastRevivalTime = -1; player.HP = 0;
+        player.Die();
+        check(player.HP == player.Stats[Stat.HP] && weapon.CurrentDura == 4000, "极品武器复活特效没有恢复生命或消耗耐久");
     }
 
     private static void Refusals(Player player, ItemInfo info, Action<bool, string> check)
@@ -154,7 +232,7 @@ internal static class EquipmentAppraisalChecks
             world.LoadAccounts(); var after = State();
             if (before.Count != after.Count || before.Any(pair => !after.TryGetValue(pair.Key, out var hash) || hash != pair.Value))
                 throw new InvalidDataException("品质升级改变了账户、角色、英雄或原物品字节。");
-            Console.WriteLine($"PASS legacy quality v4 migration: {before.Count} account/hero serialized snapshots unchanged; old IDs, stats, quests and assets retained.");
+            Console.WriteLine($"PASS quality v5-to-v6 migration: {before.Count} account/hero serialized snapshots unchanged; old IDs, stats, quests and assets retained.");
         }
         finally { Server.DatabaseStorage.Current = null; }
     }

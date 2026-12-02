@@ -81,13 +81,13 @@ public partial class NativeSmoke
             Client.UseItem(original.UniqueID); await Until(() => State.User.Equipment[0]?.UniqueID == original.UniqueID);
             await Until(() => tooltip.FindChild("EquippedComparison", true, false) != null);
             var columns = (Control)tooltip.FindChild("ItemComparison", true, false);
-            if (!columns.GetChildren().OfType<ItemTooltipSeparator>().Any(line => line.Vertical) ||
-                !columns.GetChildren().OfType<Control>().SelectMany(column => column.GetChildren()).OfType<ItemTooltipSeparator>().Any(line => !line.Vertical))
-                throw new Exception("装备对比仍使用实线分隔。");
+            if (columns.GetChildren().OfType<PanelContainer>().Count() != 2 ||
+                !columns.FindChildren("*", "ItemTooltipSeparator", true, false).OfType<ItemTooltipSeparator>().Any(line => !line.Vertical))
+                throw new Exception("装备对比缺少独立的横向分隔线。");
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             var label = (RichTextLabel)tooltip.FindChild("ItemDetails", true, false);
             using var screen = GetViewport().GetTexture().GetImage(); var scale = screen.GetWidth() / 1024f; var whites = 0;
-            for (var y = (int)((label.GlobalPosition.Y + label.GetLineOffset(3)) * scale); y < (label.GlobalPosition.Y + label.GetLineOffset(4)) * scale; y++)
+            for (var y = (int)((label.GlobalPosition.Y + label.GetLineOffset(1)) * scale); y < (label.GlobalPosition.Y + label.GetLineOffset(2)) * scale; y++)
             for (var x = (int)(label.GlobalPosition.X * scale); x < (label.GlobalPosition.X + label.Size.X) * scale; x++)
             { var pixel = screen.GetPixel(x, y); if (pixel.R > .95f && pixel.G > .95f && pixel.B > .95f) whites++; }
             if (whites == 0) throw new Exception("普通装备属性未使用默认白色。");

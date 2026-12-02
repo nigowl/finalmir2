@@ -25,13 +25,14 @@ public partial class NativeSmoke
             packets.Clear(); Client.SelectTarget(guide.Id); await Packet<S.NPCResponse>();
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         }
-        LinkButton Link(string label) => text.FindChildren("*", "LinkButton", true, false).Cast<LinkButton>().Single(b => b.Text.StartsWith(label, StringComparison.Ordinal));
+        LinkButton Link(string label) => text.FindChildren("*", "LinkButton", true, false).Cast<LinkButton>().Single(b => b.GetMeta("npc_caption", "").AsString().StartsWith(label, StringComparison.Ordinal));
         await Open("边境驿卒");
         var flows = text.GetChildren().OfType<HFlowContainer>().ToArray();
-        var cityLinks = flows.Single(f => f.GetChildCount() == 9).GetChildren().Cast<LinkButton>().ToArray();
+        var cityLinks = flows.Single(f => f.FindChildren("*", "LinkButton", true, false).Count == 9).FindChildren("*", "LinkButton", true, false).Cast<LinkButton>().ToArray();
         if (!panel.Visible || !cityLinks.GroupBy(link => link.GetGlobalRect().Position.Y).Any(row => row.Count() > 1) ||
             cityLinks.Any(link => link.GetGlobalRect().End.X > scroll.GetGlobalRect().End.X) ||
-            !flows.Any(f => f.GetChildCount() == 3) || Link("天然洞穴").Text != "天然洞穴·2,000" ||
+            !flows.Any(f => f.FindChildren("*", "LinkButton", true, false).Count == 3) || Link("天然洞穴").Text != "天然洞穴" ||
+            Link("天然洞穴").GetParent().GetNode<RichTextLabel>("NpcLinkDetail").GetParsedText() != "2,000" ||
             text.FindChildren("*", "LinkButton", true, false).Cast<LinkButton>().Any(b => b.Text.Contains("下一页") || b.Text.Contains("更多打怪")))
             throw new Exception("城镇/危险区未并排自适应、链接越界或仍使用分页。");
         await CombatScreenshot("city-travel-menu");

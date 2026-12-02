@@ -23,6 +23,16 @@ internal static class EquipmentAppearanceChecks
         check(EquipmentAppearance.Glow([weapon]) == EquipmentGlow.Weapon && ItemPresentation.Details(weapon).StartsWith("耐久 4/10"), "极品武器发光或整数耐久错误");
         var armour = new UserItem(new ItemInfo { Type = ItemType.Armour }) { EquipmentQuality = EquipmentGrade.Supreme, Identified = true };
         check(EquipmentAppearance.Glow([weapon, armour]) == (EquipmentGlow.Weapon | EquipmentGlow.Equipment), "极品装备组合丢失光效");
+        foreach (var type in new[] { ItemType.Helmet, ItemType.Necklace, ItemType.Bracelet, ItemType.Ring, ItemType.Boots, ItemType.Belt })
+        {
+            var accessory = new UserItem(new ItemInfo { Type = type }) { EquipmentQuality = EquipmentGrade.Supreme, Identified = true };
+            check(EquipmentAppearance.Glow([accessory]) == EquipmentGlow.None, "极品首饰或非衣服部位误触发全身发光");
+        }
+        armour.EquipmentQuality = EquipmentGrade.Excellent;
+        check(EquipmentAppearance.Glow([armour]) == EquipmentGlow.None && EquipmentAppearance.Glow([weapon, armour]) == EquipmentGlow.Weapon,
+            "精品衣服误发光或极品武器将精品衣服染亮");
+        armour.EquipmentQuality = EquipmentGrade.Supreme; armour.MaxDura = 10000; armour.CurrentDura = 0;
+        check(EquipmentAppearance.Glow([armour]) == EquipmentGlow.None, "已损坏极品衣服仍全身发光");
         weapon.CurrentDura = 0;
         check(EquipmentAppearance.Glow([weapon]) == EquipmentGlow.None, "损坏装备仍发光");
         weapon.CurrentDura = 4301; weapon.EquipmentQuality = EquipmentGrade.Excellent;

@@ -22,8 +22,8 @@ internal static class CityTravelChecks
     {
         Map MakeMap(int id)
         {
-            var map = new Map(new MapInfo { Index = id }) { Width = 12, Height = 12, Cells = new Cell[12, 12] };
-            for (var x = 0; x < 12; x++) for (var y = 0; y < 12; y++) map.Cells[x, y] = new Cell { Attribute = CellAttribute.Walk };
+            var map = new Map(new MapInfo { Index = id }) { Width = 32, Height = 32, Cells = new Cell[32, 32] };
+            for (var x = 0; x < 32; x++) for (var y = 0; y < 32; y++) map.Cells[x, y] = new Cell { Attribute = CellAttribute.Walk };
             return map;
         }
         var source = MakeMap(88001); var target = MakeMap(88002); var city = new Point(5, 5); var field = new Point(9, 9);
@@ -58,10 +58,22 @@ internal static class CityTravelChecks
             "危险区同格传送未成功或实扣/物品错误");
         var count = player.Landings.Count; Send(false, 2000);
         check(player.Landings.Count == count && account.Gold == 8000, "重复确认再次传送或扣款");
-        player.Dead = true; Rejected("死亡仍传送"); player.Dead = false;
-        player.TradePartner = new Traveller(); Rejected("交易时仍传送"); player.TradePartner = null;
-        player.ItemRentalPartner = new Traveller(); Rejected("租赁时仍传送"); player.ItemRentalPartner = null;
-        player.CurrentLocation = new(11, 11); Rejected("超出NPC距离仍传送"); player.CurrentLocation = new(2, 3);
+        player.Dead = true; Ready(); Send(); check(player.Landings.SequenceEqual([city]), "死亡状态不应阻止传送"); player.Dead = false;
+        player.TradePartner = new Traveller(); Ready(); Send(); check(player.Landings.SequenceEqual([city]), "交易状态不应阻止传送"); player.TradePartner = null;
+        player.ItemRentalPartner = new Traveller(); Ready(); Send(); check(player.Landings.SequenceEqual([city]), "租赁状态不应阻止传送"); player.ItemRentalPartner = null;
+        player.CurrentLocation = new(25, 25); Ready(); Send();
+        check(player.Landings.SequenceEqual([city]), "扩大的NPC交互距离内仍无法使用传送服务");
+        player.CurrentLocation = new(27, 27); Rejected("超出扩展NPC距离仍传送"); player.CurrentLocation = new(2, 3);
+        var viewNpc = (NPCObject)RuntimeHelpers.GetUninitializedObject(typeof(NPCObject));
+        typeof(MapObject).GetField(nameof(MapObject.ObjectID), BindingFlags.Public | BindingFlags.Instance)!.SetValue(viewNpc, 88006U);
+        viewNpc.Info = new NPCInfo { Name = "远距离使者", Location = new(25, 10) }; viewNpc.CurrentMap = source; viewNpc.Visible = true; viewNpc.VisibleLog = []; viewNpc.Quests = [];
+        source.NPCs.Add(viewNpc); source.GetCell(viewNpc.CurrentLocation).Objects.Add(viewNpc);
+        player.CurrentLocation = new(0, 10); player.Packets.Clear();
+        player.CurrentLocation = new(1, 10); player.AddObjects(MirDirection.Right, 1);
+        check(player.Packets.OfType<S.ObjectNPC>().Any(packet => packet.ObjectID == viewNpc.ObjectID), "移动进入24格范围时没有显示远处NPC");
+        player.Packets.Clear(); player.RemoveObjects(MirDirection.Left, 1);
+        check(player.Packets.OfType<S.ObjectRemove>().Any(packet => packet.ObjectID == viewNpc.ObjectID), "移动离开24格范围时没有移除远处NPC");
+        source.GetCell(viewNpc.CurrentLocation).Objects.Remove(viewNpc); source.NPCs.Remove(viewNpc); player.CurrentLocation = new(2, 3);
         npc.Info.FileName = "Other/回归使者"; Rejected("非使者脚本获得传送"); npc.Info.FileName = "CityTravel/回归使者";
         source.Info.NoTeleport = true; Rejected("出发地图禁传送被放宽"); source.Info.NoTeleport = false;
         source.Info.NoTownTeleport = true; Rejected("出发地图禁回城被放宽"); source.Info.NoTownTeleport = false;
@@ -73,5 +85,23 @@ internal static class CityTravelChecks
         Rejected("危险区接受超额费用", false, 50001);
         account.Gold = 1999; Rejected("金币不足仍传送或改变资产", false, 2000); account.Gold = 8000;
         player.Permit = false; Rejected("原Teleport失败仍扣费", false, 2000); player.Permit = true;
+        var definitions = Envir.Main.ItemInfoList;
+        var gift = definitions.FirstOrDefault(item => item.Name == "回城卷轴" && item.Type == ItemType.Scroll && item.Shape == 1);
+        var added = gift == null;
+        gift ??= new ItemInfo { Index = 88009, Name = "回城卷轴", Type = ItemType.Scroll, Shape = 1, StackSize = 999, Weight = 100 };
+        if (added) definitions.Add(gift);
+        try
+        {
+            var heavy = new UserItem(new ItemInfo { Index = 88010, Name = "重物", Type = ItemType.Weapon, Weight = 255 }) { UniqueID = 88010 };
+            player.Info.Inventory = [heavy, null]; player.Stats[Stat.BagWeight] = 0; player.Permit = false;
+            Ready(); var money = account.Gold; Send();
+            check(player.NPCSpeech.Any(line => line.Contains("传送未成功")) && account.Gold == money && player.Info.Inventory[1] == null,
+                "超重但有空格仍在赠卷预检被拦，或原传送失败先赠卷/扣款");
+            player.Info.Inventory = [heavy]; Ready(); Send();
+            check(player.NPCSpeech.Any(line => line.Contains("背包空间")) && !player.NPCSpeech.Any(line => line.Contains("负重")) && account.Gold == money,
+                "满包仍获赠或负重仍被当作传送条件");
+        }
+        finally { if (added) definitions.Remove(gift); player.Info.Inventory = [scroll, null]; player.Stats[Stat.BagWeight] = 100; player.Permit = true; }
+
     }
 }

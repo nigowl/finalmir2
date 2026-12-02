@@ -533,6 +533,14 @@ namespace Server.MirDatabase
 
         public DropRewardInfo AttemptDrop(int itemDropRatePercentOffset = 0, int goldDropRatePercentOffset = 0)
         {
+            var reward = RollDrop(itemDropRatePercentOffset, goldDropRatePercentOffset);
+            // 先完成原分组抽取再隐藏，避免禁用职业提高其他物品的掉率。
+            reward?.Items.RemoveAll(item => !Settings.IsItemEnabled(item));
+            return reward;
+        }
+
+        private DropRewardInfo RollDrop(int itemDropRatePercentOffset, int goldDropRatePercentOffset)
+        {
             if (Probability.HasValue)
             {
                 if (Envir.Random.NextDouble() >= (double)AdjustedProbability(Settings.DropRate, itemDropRatePercentOffset)) return null;
@@ -572,7 +580,7 @@ namespace Server.MirDatabase
 
                 foreach (var item in GroupedDrop)
                 {
-                    var reward = item.AttemptDrop(itemDropRatePercentOffset, goldDropRatePercentOffset);
+                    var reward = item.RollDrop(itemDropRatePercentOffset, goldDropRatePercentOffset);
 
                     if (reward != null)
                     {

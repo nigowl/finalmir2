@@ -668,7 +668,7 @@ namespace Server.MirObjects
                     if (info == null)
                         continue;
 
-                    UserItem goods = Envir.CreateShopItem(info, (uint)i);
+                    UserItem goods = Envir.CreateShopItem(info.CatalogItem, (uint)i);
 
                     if (goods == null || Goods.Contains(goods))
                     {
@@ -681,6 +681,8 @@ namespace Server.MirObjects
                         ushort.TryParse(data[1], out count);
 
                     goods.Count = count;
+                    if (Goods.Any(existing => existing.ItemIndex == goods.ItemIndex) &&
+                        (info.CatalogAlias != null || Envir.ItemInfoList.Any(candidate => candidate.CatalogAlias == info))) continue;
 
                     Goods.Add(goods);
                 }
@@ -905,7 +907,7 @@ namespace Server.MirObjects
 
         private void Response(PlayerObject player, NPCPage page)
         {
-            player.Enqueue(new S.NPCResponse { Page = player.NPCSpeech });
+            player.Enqueue(new S.NPCResponse { Page = NpcShopPresentation.Format(player.NPCSpeech, Types) });
 
             ProcessSpecial(player, page);
         }
@@ -1121,7 +1123,7 @@ namespace Server.MirObjects
                     for (int i = 0; i < Goods.Count; i++)
                         player.CheckItem(Goods[i]);
 
-                    player.Enqueue(new S.NPCPearlGoods { List = Goods, Rate = PriceRate(player), Type = PanelType.Buy });
+                    player.Enqueue(new S.NPCPearlGoods { List = Goods.Where(item => Settings.IsItemEnabled(item.Info)).ToList(), Rate = PriceRate(player), Type = PanelType.Buy });
                     break;
                 case HeroCreateKey:
                     if (player.Info.Level < Settings.Hero_RequiredLevel)
@@ -1132,7 +1134,7 @@ namespace Server.MirObjects
                     player.CanCreateHero = true;
                     player.Enqueue(new S.HeroCreateRequest()
                     {
-                        CanCreateClass = Settings.Hero_CanCreateClass
+                        CanCreateClass = Enum.GetValues<MirClass>().Select(Settings.CanCreateHeroClass).ToArray()
                     });
                     break;
                 case HeroManageKey:
@@ -1186,7 +1188,7 @@ namespace Server.MirObjects
                 }
             }
 
-            if (goods == null || count == 0 || count > goods.Info.StackSize)
+            if (goods == null || !isBuyBack && !Settings.IsItemEnabled(goods.Info) || count == 0 || count > goods.Info.StackSize)
             { player.ReceiveChat("购买失败：商品已变更或数量无效，请重新打开商品列表。", ChatType.System); return; }
 
             if (isBuyBack || isUsed)

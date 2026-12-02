@@ -74,6 +74,8 @@ namespace Server
                              MaxCharactersPerIPHour = 5,
                              MaxPacket = 50;
 
+        public static int MaxOfflineHostingHours = 12, MaxOfflineHostingOnline = 1;
+
         public static int IPBlockSeconds = 5;
 
         //HTTP
@@ -117,9 +119,11 @@ namespace Server
         public static List<long> OrbsDmgList = new List<long>();
 
         public static float DropRate = 1F, ExpRate = 1F;
+        public static bool AutoIdentifyEquipmentDrops;
         public static float PublicShopPriceRate = 1.5F;
         public static int[] StorageQuestIds = new int[3];
         public static int TeleportToNPCCost = 3000;
+        public static bool FreeQuestTeleport = true;
 
         public static int ItemTimeOut = 30,
                           PlayerDiedItemTimeOut = 120,
@@ -413,6 +417,8 @@ namespace Server
             MaxIP = Reader.ReadUInt16("Network", "MaxIP", MaxIP);
             MaxAccountsPerIPHour = Reader.ReadUInt16("Network", "MaxAccountsPerIPHour", MaxAccountsPerIPHour);
             MaxCharactersPerIPHour = Reader.ReadUInt16("Network", "MaxCharactersPerIPHour", MaxCharactersPerIPHour);
+            MaxOfflineHostingHours = Math.Clamp(Reader.ReadInt32("Hosting", "MaxOfflineHostingHours", MaxOfflineHostingHours), 1, 12);
+            MaxOfflineHostingOnline = Math.Clamp(Reader.ReadInt32("Hosting", "MaxOfflineHostingOnline", MaxOfflineHostingOnline), 0, 100);
             MaxPacket = Reader.ReadUInt16("Network", "MaxPacket", MaxPacket);
 
             //HTTP
@@ -451,6 +457,7 @@ namespace Server
 
             //Game
             DropRate = Reader.ReadSingle("Game", "DropRate", DropRate);
+            AutoIdentifyEquipmentDrops = Reader.ReadBoolean("Game", "AutoIdentifyEquipmentDrops", AutoIdentifyEquipmentDrops);
             ExpRate = Reader.ReadSingle("Game", "ExpRate", ExpRate);
             PublicShopPriceRate = Math.Clamp(Reader.ReadSingle("Game", "PublicShopPriceRate", 1.5F), 1F, 10F);
             if (!float.IsFinite(PublicShopPriceRate)) PublicShopPriceRate = 1.5F;
@@ -521,6 +528,7 @@ namespace Server
             GroupInviteDelay = Reader.ReadInt64("Game", "GroupInviteDelay", GroupInviteDelay);
             TradeDelay = Reader.ReadInt64("Game", "TradeDelay", TradeDelay);
             TeleportToNPCCost = Reader.ReadInt32("Game", "TeleportToNPCCost", TeleportToNPCCost);
+            FreeQuestTeleport = Reader.ReadBoolean("Game", "FreeQuestTeleport", FreeQuestTeleport);
             HeroName = Reader.ReadString("Game", "HeroName", HeroName);
 
             //Rested
@@ -712,6 +720,8 @@ namespace Server
             Reader.Write("Network", "MaxIP", MaxIP);
             Reader.Write("Network", "MaxAccountsPerIPHour", MaxAccountsPerIPHour);
             Reader.Write("Network", "MaxCharactersPerIPHour", MaxCharactersPerIPHour);
+            Reader.Write("Hosting", "MaxOfflineHostingHours", MaxOfflineHostingHours);
+            Reader.Write("Hosting", "MaxOfflineHostingOnline", MaxOfflineHostingOnline);
 
             //HTTP
             Reader.Write("Network", "StartHTTPService", StartHTTPService);
@@ -747,6 +757,7 @@ namespace Server
 
             //Game
             Reader.Write("Game", "DropRate", DropRate);
+            Reader.Write("Game", "AutoIdentifyEquipmentDrops", AutoIdentifyEquipmentDrops);
             Reader.Write("Game", "ExpRate", ExpRate);
             Reader.Write("Game", "PublicShopPriceRate", PublicShopPriceRate);
             Reader.Write("Game", "ItemTimeOut", ItemTimeOut);
@@ -864,6 +875,7 @@ namespace Server
             Reader.Write("Archive", "DeletedCharacterMonths", ArchiveDeletedCharacterAfterMonths);
 
             Reader.Write("Game", "TeleportToNPCCost", TeleportToNPCCost);
+            Reader.Write("Game", "FreeQuestTeleport", FreeQuestTeleport);
 
             Reader.Write("Game", "HeroName", HeroName);
 

@@ -17,7 +17,7 @@ public partial class PlayerObject
 
     private void GiveClassBooks(MirClass role)
     {
-        var items = ClassBooks(Envir.ItemInfoList, Envir.MagicInfoList, role).Select(info =>
+        var items = ClassBooks(Envir.ItemInfoList, Envir.MagicInfoList, role).Where(Settings.IsItemEnabled).Select(info =>
         { var item = Envir.CreateFreshItem(info); item.Count = 1; item.GMMade = true; return item; }).ToArray();
         if (items.Length == 0) { ReceiveChat($"当前版本没有{role.ToLocalizedString()}可用的技能书。", ChatType.System); return; }
         if (!CanGainItems(items) || CurrentBagWeight + items.Sum(item => item.Weight) > Stats[Stat.BagWeight])

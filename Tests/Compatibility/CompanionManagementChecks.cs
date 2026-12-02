@@ -3,6 +3,8 @@ using Microsoft.Data.Sqlite;
 using Mir2.Companions;
 using Mir2.Hosting;
 using Server.ConsoleHost;
+using Server.MirDatabase;
+using Server.MirEnvir;
 
 internal static class CompanionManagementChecks
 {
@@ -22,9 +24,29 @@ internal static class CompanionManagementChecks
             CheckRandomAndLlm(check,store,storage,paths);
             CheckModels(check);
             CheckPageSizes(check,store,paths);
+            CheckHostingFilters(check,store,paths);
             CheckAccounts(check,store,paths);
         }
         finally{Server.DatabaseStorage.Current=previousStorage;Directory.SetCurrentDirectory(previousDirectory);}
+    }
+    private static void CheckHostingFilters(Action<bool,string> check,CompanionStore store,ProjectPaths paths)
+    {
+        var world=Envir.Main;var previous=world.CharacterList;
+        try
+        {
+            var account=new AccountInfo{Index=810001,AccountID="hosting-filter"};
+            world.CharacterList=[new(){Index=810002,Name="玩家托管筛选",Class=MirClass.Warrior,AccountInfo=account,OfflineHosting=true},
+                new(){Index=810003,Name="普通玩家",Class=MirClass.Wizard,AccountInfo=new(){Index=810004,AccountID="normal-player"}}];
+            using var service=new CompanionService(null!,store,paths);
+            var hosted=service.List(pageSize:100,kind:"hosting");
+            check(hosted.Total==1&&hosted.Items.Single().Kind=="hosting"&&hosted.Items[0].CharacterId==810002,"玩家托管角色类型筛选不准确");
+            check(service.List(pageSize:100,kind:"hosting",status:"offline").Total==1&&service.List(pageSize:100,kind:"hosting",status:"queued").Total==0,
+                "玩家托管状态筛选未和在线状态正确组合");
+            check(service.List(pageSize:100,kind:"companion").Items.All(row=>row.Kind=="companion"),"陪玩类型筛选混入玩家托管角色");
+            check(service.List(pageSize:100,kind:"all").Items.Any(row=>row.Kind=="hosting"),"全部角色没有合并玩家托管角色");
+            try{service.List(kind:"invalid");throw new Exception("未知角色类型筛选被接受");}catch(InvalidDataException){check(true,"拒绝无效角色类型筛选");}
+        }
+        finally{world.CharacterList=previous;}
     }
     private static void CheckAccounts(Action<bool,string> check,CompanionStore store,ProjectPaths paths)
     {
@@ -106,11 +128,16 @@ internal static class CompanionManagementChecks
     }
     private static void CheckSelection(Action<bool,string> check,CompanionStore store,SqliteDatabaseStorage storage,ProjectPaths paths)
     {
+        var ids=new List<Guid>();
         foreach(var name in new[]{"SelectedOne","SelectedTwo","Unselected"})
-            store.SaveProfile(new(){Id=Guid.NewGuid(),Name=name,Scheduled=false},"account"+name,"private-password");
-        var records=store.Records.Values.ToArray();var target=records[0].Profile.Id;
+        {
+            var id=Guid.NewGuid();ids.Add(id);
+            store.SaveProfile(new(){Id=id,Name=name,Scheduled=false},"account"+name,"private-password");
+        }
+        // 本用例只选择自己创建的三人，不能受前序日程/托管夹具的随机编号顺序影响。
+        var records=ids.Select(store.Get).ToArray();var target=records[0].Profile.Id;
         foreach(var row in records)store.Mutate(row,n=>{n.OnlineSeconds[1]=123;n.RestUntil=DateTimeOffset.UtcNow.AddHours(1);n.SessionUntil=DateTimeOffset.UtcNow.AddHours(2);n.SessionDeaths=2;});
-        records=store.Records.Values.ToArray();
+        records=ids.Select(store.Get).ToArray();
         using var service=new CompanionService(null!,store,paths);
         CompanionSelection[] Targets()=>records.Take(2).Select(r=>new CompanionSelection(r.Profile.Id,store.Public(store.Get(r.Profile.Id)).Version)).ToArray();
         var untouched=JsonSerializer.Serialize(store.Get(records[2].Profile.Id));var configuration=JsonSerializer.Serialize(store.Configuration);
@@ -130,7 +157,7 @@ internal static class CompanionManagementChecks
         trigger.CommandText=$"CREATE TRIGGER reject_selected BEFORE UPDATE ON snapshots WHEN NEW.name='companions/profiles/{records[1].Profile.Id:N}.json' BEGIN SELECT RAISE(ABORT,'selected failure'); END";trigger.ExecuteNonQuery();
         var before=JsonSerializer.Serialize(store.Records.Values.ToArray());
         try{service.CommandSelected(new("start",Targets()));throw new Exception("批量失败没有上抛");}catch(SqliteException){check(before==JsonSerializer.Serialize(store.Records.Values.ToArray()),"批量失败内存未回滚");}
-        check(new CompanionStore(storage,new(paths,storage),paths).Records.Values.All(r=>r.Desired=="off"),"批量失败数据库部分提交");
+        check(new CompanionStore(storage,new(paths,storage),paths).Records.Values.Where(r=>ids.Contains(r.Profile.Id)).All(r=>r.Desired=="off"),"批量失败数据库部分提交");
         trigger.CommandText="DROP TRIGGER reject_selected";trigger.ExecuteNonQuery();
         check(service.CommandSelected(new("start",Targets()))==2,"批量上线数量错误");
         check(!store.Settings.Enabled&&store.Get(target).Desired=="run"&&store.Get(target).RestUntil==records[0].RestUntil,"批量上线改变总开关或休息");
@@ -144,7 +171,8 @@ internal static class CompanionManagementChecks
     private static void CheckRandomAndLlm(Action<bool,string> check,CompanionStore store,SqliteDatabaseStorage storage,ProjectPaths paths)
     {
         using var service=new CompanionService(null!,store,paths);
-        var ids=store.Records.Keys.Take(2).ToArray();var other=store.Records.Values.Single(r=>!ids.Contains(r.Profile.Id));
+        var ids=new[]{"SelectedOne","SelectedTwo"}.Select(name=>store.Records.Values.Single(r=>r.Profile.Name==name).Profile.Id).ToArray();
+        var other=store.Records.Values.Single(r=>r.Profile.Name=="Unselected");
         var untouched=JsonSerializer.Serialize(other);
         CompanionSelection[] Targets()=>ids.Select(id=>new CompanionSelection(id,store.Public(store.Get(id)).Version)).ToArray();
         service.ScheduleSelected(new(Targets(),true,new(){TimeZone="invalid-ignored"},RandomSchedule:true));

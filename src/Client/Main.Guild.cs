@@ -25,7 +25,7 @@ public partial class Main
 
     private void BuildGuild()
     {
-        guild = Panel(game, 218, 145, 590, 432); guild.Hide();
+        guild = Panel(game, 100, 60, 590, 432); guild.Hide();
         Picture(guild, "Prguse", 180, 0, 0, nativeFrame: true); WindowTitle(guild, "行会", 520);
         ArtButton(guild, "Prguse2", 360, 565, 4, "关闭行会 H", CloseGuild);
         guildTabs.Add(ArtButton(guild, "Title", 93, 20, 34, "公告", () => SelectGuildPage(0), "公告"));
@@ -72,9 +72,16 @@ public partial class Main
         guildDiscard.Confirmed += () => { editingGuildNotice = false; savingGuildNotice = false; var action = guildAfterDiscard; guildAfterDiscard = null; action?.Invoke(); };
         Draggable(guild);
         BuildGuildStorage();
+        BuildGuildDirectory();
     }
-    public void OpenGuild() { if (State.User == null) return; guild.Show(); RenderGuild(); }
-    private void CloseGuild() => GuardGuildDraft(() => guild.Hide());
+    public void OpenGuild()
+    {
+        if (State.User == null) return;
+        if (State.InGuild) { CancelGuildDirectoryRequest(); guildBrowser.Hide(); guildCreationGuide.Hide(); guild.Show(); }
+        else { guild.Hide(); guildBrowser.Show(); _ = RefreshGuildDirectory(guildDirectory?.Page ?? 0); }
+        RenderGuild();
+    }
+    private void CloseGuild() => GuardGuildDraft(() => { guild.Hide(); guildBrowser.Hide(); guildCreationGuide.Hide(); CancelGuildDirectoryRequest(); });
     public void SelectGuildPage(int page) => GuardGuildDraft(() =>
     {
         guildPage = Math.Clamp(page, 0, 3);
@@ -166,11 +173,17 @@ public partial class Main
             if (State.GuildNoticeDirty) Send(new C.RequestGuildInfo { Type = 0 });
             if (State.GuildMembersDirty) Send(new C.RequestGuildInfo { Type = 1 });
         }
-        if (guildRevision != State.GuildRevision) { guildRevision = State.GuildRevision; RenderGuild(); }
+        if (guildRevision != State.GuildRevision)
+        {
+            guildRevision = State.GuildRevision;
+            if (GuildWindowVisible && guild.Visible != State.InGuild) OpenGuild();
+            else RenderGuild();
+        }
     }
     private void RenderGuild()
     {
         if (State.User == null) return;
+        UpdateGuildBrowserControls();
         var indices = new[] { 93, 99, 101, 105 };
         for (var page = 0; page < guildTabs.Count; page++)
         {
@@ -233,5 +246,5 @@ public partial class Main
         }
         renderingGuildRanks = false;
     }
-    private void CloseGuildUi() { guild.Hide(); guildInvitation.Hide(); guildConfirm.Hide(); guildDiscard.Hide(); ResetGuildStorageUi(); editingGuildNotice = savingGuildNotice = false; guildConfirmed = guildAfterDiscard = null; guildRequestTime = 0; }
+    private void CloseGuildUi() { CancelGuildDirectoryRequest(); guildDirectory = null; guildBrowser.Hide(); guildCreationGuide.Hide(); guild.Hide(); guildInvitation.Hide(); guildConfirm.Hide(); guildDiscard.Hide(); ResetGuildStorageUi(); editingGuildNotice = savingGuildNotice = false; guildConfirmed = guildAfterDiscard = null; guildRequestTime = 0; }
 }

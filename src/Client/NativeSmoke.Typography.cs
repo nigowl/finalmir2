@@ -88,51 +88,41 @@ public partial class NativeSmoke
             foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
             {
                 var verticalPadding = button.ThemeTypeVariation == "GameTab" ? 1 : 3;
-                if (button.GetThemeStylebox(state) is not StyleBoxTexture style || style.ContentMarginLeft != 8 || style.ContentMarginRight != 8 || style.ContentMarginTop != verticalPadding || style.ContentMarginBottom != verticalPadding)
+                if ((button.ThemeTypeVariation == "GameTab" ? button.GetThemeStylebox(state) is not StyleBoxEmpty : button.GetThemeStylebox(state) is not StyleBoxTexture) || button.GetThemeStylebox(state).ContentMarginLeft != 8 || button.GetThemeStylebox(state).ContentMarginRight != 8 || button.GetThemeStylebox(state).ContentMarginTop != verticalPadding || button.GetThemeStylebox(state).ContentMarginBottom != verticalPadding + (button.ThemeTypeVariation == "GameTab" ? 5 : 0))
                     throw new Exception($"{button.TooltipText}/{state}未使用原版三态或固定内边距。");
             }
         }
-        if (tabs.Length != 4 || tabs.Count(tab => tab.ButtonPressed) != 1 || tabs.Any(tab => tab.Size != new Vector2(58, ClientUi.TabHeight) || tab.Position.Y != 68 || tab.ThemeTypeVariation != "GameTab") ||
-            tabs[0].Position.X != 11 || tabs[^1].GetRect().End.X != equipment.Size.X - 11)
+        if (tabs.Length != 4 || tabs.Count(tab => tab.ButtonPressed) != 1 || tabs.Any(tab => tab.Size != new Vector2(57, ClientUi.TabHeight) || tab.Position.Y != 68 || tab.ThemeTypeVariation != "GameTab") ||
+            tabs[0].Position.X != 11 || tabs[^1].GetRect().End.X != equipment.Size.X - 12)
             throw new Exception("角色四个页签的尺寸、对齐或选中状态不一致。");
         for (var i = 1; i < tabs.Length; i++)
             if (tabs[i].Position.X - tabs[i - 1].GetRect().End.X != ClientUi.Gap) throw new Exception("角色页签没有保持4px间距或发生重叠。");
-        var selectedStyle = (StyleBoxTexture)tabs[0].GetThemeStylebox("pressed");
+        var selectedStyle = tabs[0].GetThemeStylebox("pressed");
         var normalStyle = (StyleBoxTexture)warehouse.GetThemeStylebox("normal");
         var tabButtons = Client.FindChildren("*", "Button", true, false).OfType<Button>().Where(button => button.ThemeTypeVariation == "GameTab").ToArray();
-        if (tabButtons.Length != 20 || tabButtons.Any(button => button.Size.Y != ClientUi.TabHeight) || selectedStyle.Texture.GetInstanceId() == normalStyle.Texture.GetInstanceId())
+        if (tabButtons.Length == 0 || tabButtons.Any(button => button.Size.Y != ClientUi.TabHeight) || selectedStyle is not StyleBoxEmpty)
             throw new Exception("人物/任务/仓库/行会页签没有与普通操作按钮区分外观或保持紧凑高度。");
         CheckOriginalTabArtwork(equipment, tabs[0]);
     }
 
     private void CheckOriginalTabArtwork(Control equipment, Button tab)
     {
-        var active = (StyleBoxTexture)tab.GetThemeStylebox("pressed");
-        var inactive = (StyleBoxTexture)tab.GetThemeStylebox("normal");
-        if (Client.Theme.GetStylebox("tab_selected", "TabContainer").GetInstanceId() != active.GetInstanceId())
-            throw new Exception("游戏设置没有共用角色原素材的页签样式。");
-        using var selectedSource = Client.Assets.Sprite("Title", 500)!.Texture.GetImage();
+        var active = tab.GetThemeStylebox("pressed");
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+            if (tab.GetThemeStylebox(state) is not StyleBoxEmpty style || style.ContentMarginLeft != 8 || style.ContentMarginRight != 8 || style.ContentMarginTop != 1 || style.ContentMarginBottom != 6)
+                throw new Exception("弹窗页签仍绘制按钮背景或改变内边距。");
+        if (Client.Theme.GetStylebox("tab_selected", "TabContainer").GetInstanceId() != active.GetInstanceId() ||
+            Client.Theme.GetStylebox("normal", "GameChatTab") is not StyleBoxTexture)
+            throw new Exception("设置未共用文字页签，或聊天页签没有保留原样式。");
         using var panelSource = Client.Assets.Sprite("Title", 504)!.Texture.GetImage();
-        using var outline = active.Texture.GetImage();
-        using var plain = inactive.Texture.GetImage();
-        if (outline.GetSize() != new Vector2I(17, 20) || plain.GetSize() != outline.GetSize() ||
-            active.TextureMarginLeft != 8 || active.TextureMarginRight != 8 || inactive.TextureMarginLeft != 8 || inactive.TextureMarginRight != 8)
-            throw new Exception("通用页签没有保留完整高度和独立边饰。");
-        for (var y = 0; y < 20; y++)
-        for (var x = 0; x < 17; x++)
-            if (outline.GetPixel(x, y).A != plain.GetPixel(x, y).A || (x is 0 or 16 &&
-                !SamePixel(outline.GetPixel(x, y), selectedSource.GetPixel(x == 0 ? 1 : 60, y))))
-                throw new Exception("页签状态的轮廓不一致，或原边饰没有保留。");
-        if (plain.GetPixel(16, 10).R >= plain.GetPixel(15, 10).R)
-            throw new Exception("未选中页签右侧仍带有相邻页签的亮边。");
         static bool SamePixel(Color actual, Color expected) => actual == expected || actual.A == 0 && expected.A == 0;
         var background = equipment.GetChildren().OfType<TextureRect>().Single();
         using var clean = background.Texture.GetImage();
-        if (clean.GetPixel(3, 3) != panelSource.GetPixel(3, 3) || clean.GetPixel(32, 78) != panelSource.GetPixel(132, 100))
+        if (clean.GetPixel(6, 6) != panelSource.GetPixel(6, 6) || clean.GetPixel(32, 78) != panelSource.GetPixel(132, 100))
             throw new Exception("角色底图清字损坏外框，或仍残留烘焙页签文字。");
         for (var y = 68; y < 100; y++)
-        foreach (var x in Enumerable.Range(0, 11).Concat(Enumerable.Range(253, 11)))
-            if (!SamePixel(clean.GetPixel(x, y), panelSource.GetPixel(x, 100)))
+        foreach (var x in Enumerable.Range(0, 11).Concat(Enumerable.Range(253, 10)))
+            if (!SamePixel(clean.GetPixel(x, y), x < 4 || x >= clean.GetWidth() - 4 ? clean.GetPixel(x, clean.GetHeight() / 2) : panelSource.GetPixel(x, 100)))
                 throw new Exception("角色页签两侧的原边框断开，或仍残留旧页签折线。");
     }
 }

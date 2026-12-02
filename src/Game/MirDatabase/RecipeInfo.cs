@@ -37,7 +37,7 @@ namespace Server.MirDatabase
                 return;
             }
 
-            Item = Envir.CreateShopItem(itemInfo, ++Envir.NextRecipeID);
+            Item = Envir.CreateShopItem(itemInfo.CatalogItem, ++Envir.NextRecipeID);
 
             LoadIngredients(name);
         }
@@ -192,6 +192,7 @@ namespace Server.MirDatabase
 
         public bool CanCraft(PlayerObject player)
         {
+            if (!Settings.IsItemEnabled(Item?.Info)) return false;
             if (RequiredLevel != null && RequiredLevel.Value > player.Level)
                 return false;
 

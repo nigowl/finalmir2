@@ -22,62 +22,38 @@ public partial class NativeSmoke
     private async Task VerifySettings()
     {
         stage = "tabbed settings, immediate persistence and original close art";
-        var path = Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS") ?? throw new InvalidOperationException("Native settings checks require an isolated MIR2_CLIENT_SETTINGS path.");
+        var path = WindowField<string>("settingsFile");
         var panel = SettingsPanel();
-        if (panel.GetThemeStylebox("panel") is not StyleBoxTexture || Client.Theme.GetStylebox("panel", "PopupMenu") is not StyleBoxTexture menuFrame ||
-            Client.Theme.GetStylebox("panel", "GameMiniMap") is not StyleBoxTexture mapFrame || mapFrame.DrawCenter || mapFrame.Texture.GetSize() != new Vector2(64, 64) || menuFrame.Texture.GetSize() != new Vector2(64, 64) ||
-            mapFrame.TextureMarginLeft != 24 || mapFrame.TextureMarginTop != 24 || mapFrame.TextureMarginRight != 24 || mapFrame.TextureMarginBottom != 24)
-            throw new Exception("Settings/menu/maps did not reuse the processed original window frame.");
-        using (var frame = menuFrame.Texture.GetImage())
-        using (var source = Client.Assets.Sprite("Prguse", 995)!.Texture.GetImage())
-            if (frame.GetPixel(12, 52) != source.GetPixel(12, source.GetHeight() - 12))
-                throw new Exception("The full original lower corner ornament was cropped away.");
-        using (var frame = menuFrame.Texture.GetImage())
-        using (var map = mapFrame.Texture.GetImage())
-        {
-            if (frame.GetData().Where((_, index) => index % 4 == 3).Any(alpha => alpha != 255))
-                throw new Exception("通用面板边框包含原图的透明空列或角区空洞。");
-            if (Argument("--screenshot") is { Length: > 0 } screenshot) map.SavePng(Path.ChangeExtension(screenshot, "map-frame-skin.png"));
-            foreach (var x in new[] { 0, 40 })
-            foreach (var y in new[] { 0, 40 })
-            for (var dx = 0; dx < 24; dx++)
-            for (var dy = 0; dy < 24; dy++)
-            {
-                var original = frame.GetPixel(x + dx, y + dy); var actual = map.GetPixel(x + dx, y + dy);
-                if (actual.A != 0 && actual != original)
-                    throw new Exception("地图去除角饰底纹时损坏了原金饰。");
-                if (actual.A == 0 && original != frame.GetPixel(32, 32))
-                    throw new Exception("通用角饰内侧没有填入一致的面板底色。");
-                if (actual.A != 0 && actual.R + actual.G + actual.B < .9f) throw new Exception("地图角饰仍有暗底残点。");
-            }
-            foreach (var x in new[] { 0, 40 })
-            foreach (var y in new[] { 0, 40 })
-                if (Enumerable.Range(0,24).Sum(dx => Enumerable.Range(0,24).Count(dy => map.GetPixel(x + dx, y + dy).A > 0)) < 64)
-                    throw new Exception("地图抠底误删了角饰主体。");
-            if (map.GetPixel(32, 12).A != 0 || map.GetPixel(12, 32).A != 0 || map.GetPixel(32, 52).A != 0 || map.GetPixel(52, 32).A != 0)
-                throw new Exception("地图直边内侧仍有遮挡地图的多余填色。");
-            foreach (var point in new[] { new Vector2I(20,20), new Vector2I(44,20), new Vector2I(20,44), new Vector2I(44,44) })
-                if (map.GetPixelv(point).A != 0) throw new Exception("地图角饰内侧仍残留方形黑色底纹。");
-        }
-        if (!GetViewport().GuiEmbedSubwindows || Client.Theme.GetStylebox("embedded_border", "Window") is not StyleBoxTexture || Client.Theme.GetStylebox("panel", "AcceptDialog") is not StyleBoxEmpty ||
+        if (panel.GetThemeStylebox("panel") is not StyleBoxTexture ||
+            Client.Theme.GetStylebox("panel", "PopupMenu") is not StyleBoxFlat { ShadowSize: > 0, BorderWidthLeft: 1 } ||
+            Client.Theme.GetStylebox("panel", "GameMiniMap") is not StyleBoxTexture { TextureMarginLeft: 7, ExpandMarginLeft: 3 })
+            throw new Exception("设置没有保留原面板，或菜单/地图缺少简洁金框与阴影。");
+        if (!GetViewport().GuiEmbedSubwindows || Client.Theme.GetStylebox("embedded_border", "Window") is not StyleBoxTexture { ExpandMarginLeft: 11 } ||
+            Client.Theme.GetStylebox("panel", "AcceptDialog") is not StyleBoxEmpty ||
             Client.FindChildren("*", "AcceptDialog", true, false).OfType<AcceptDialog>().Any(dialog => !dialog.TransparentBg) ||
             Client.Theme.GetIcon("close", "Window").GetInstanceId() != Client.Assets.Sprite("Prguse2", 360)?.Texture.GetInstanceId())
-            throw new Exception("Confirmation windows retained duplicate/platform borders or stale close art after reconnect.");
+            throw new Exception("提示窗口仍有重复边框、缺少阴影或未使用统一关闭图标。");
         var tabs = panel.FindChildren("*", "TabContainer", true, false).Cast<TabContainer>().Single();
-        if (!panel.Visible || Client.Theme.DefaultFontSize != ClientUi.Body || tabs.GetTabCount() != 5 || !Enumerable.Range(0, 5).Select(tabs.GetTabTitle).SequenceEqual(new[] { "基础", "保护", "挂机", "职业", "物品" }))
-            throw new Exception("游戏设置没有显示五个选项卡。");
+        if (!panel.Visible || Client.Theme.DefaultFontSize != ClientUi.Body || tabs.GetTabCount() != 6 || !Enumerable.Range(0, 6).Select(tabs.GetTabTitle).SequenceEqual(new[] { "基础", "保护", "挂机", "托管", "职业", "物品" }))
+            throw new Exception("游戏设置没有显示六个选项卡。");
         if (panel.FindChildren("*", "Button", true, false).Cast<Button>().Any(button => button.Text is "取消" or "应用") || Setting(panel, "自动喝红").ButtonPressed || Setting(panel, "自动随机").ButtonPressed || Setting(panel, "自动回城").ButtonPressed)
             throw new Exception("Settings retained confirmation buttons or enabled protection without consent.");
-        tabs.CurrentTab = 3;
-        var classTitles = tabs.GetChild<Control>(3).FindChildren("*", "CheckBox", true, false).Cast<CheckBox>().Select(option => option.Text).ToArray();
+        tabs.CurrentTab = 4;
+        var classTitles = tabs.GetChild<Control>(4).FindChildren("*", "CheckBox", true, false).Cast<CheckBox>().Select(option => option.Text).ToArray();
         if (classTitles.Length != 10 || !classTitles.Any(title => title.StartsWith("智能半月")) || !classTitles.Any(title => title.StartsWith("智能刺杀")) ||
             !classTitles.Contains("自动烈火剑法") || !classTitles.Contains("自动双龙斩")) throw new Exception("战士职业页混入其他职业或缺少辅助选项。");
+        var role = State.User!.Class; State.User.Class = MirClass.Taoist; WindowCall("FillClassSettings");
+        if (WindowField<OptionButton?>("summonSkill") is not { } summon || summon.Size.X > 220)
+            throw new Exception("道士召唤技能选项宽度没有按最长内容收缩。");
+        State.User.Class = role; WindowCall("FillClassSettings");
         await Screenshot("settings-Warrior"); tabs.CurrentTab = 0;
         var slider = panel.FindChildren("*", "HSlider", true, false).Cast<HSlider>().Single();
         var music = Client.FindChildren("*", "AudioStreamPlayer", true, false).Cast<AudioStreamPlayer>().First();
         var movement = (CheckBox)panel.FindChild("MovementMode", true, false);
         var strength = (OptionButton)panel.FindChild("CrtStrength", true, false);
-        if (strength.ItemCount != 5 || strength.Selected != 2) throw new Exception("CRT strength lost its five levels or compatible default.");
+        var curvature = (OptionButton)panel.FindChild("CrtCurvature", true, false);
+        if (strength.ItemCount != 5 || strength.Selected != 2 || curvature.Size.X > 120 || strength.Size.X > 120)
+            throw new Exception("CRT选项丢失原有档位，或下拉宽度没有按内容收缩。");
         var checkbox = Setting(panel, "显示怪物");
         if (checkbox.GetThemeIcon("checked").GetSize() != checkbox.GetThemeIcon("unchecked").GetSize() || new[] { "normal", "hover", "pressed", "hover_pressed" }.Select(state => checkbox.GetThemeStylebox(state).GetMinimumSize()).Distinct().Count() != 1)
             throw new Exception("Checkbox selection changes its icon width or text inset.");

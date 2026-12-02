@@ -146,10 +146,10 @@ public partial class NativeSmoke
 
     private async Task VerifyHeroHudLayout()
     {
-        var controls = new[] { "HeroShortcut", "SummonHero", "HeroPortraitMode" }
+        var controls = new[] { "HeroShortcut", "SummonHero", "HeroPortraitMode", "HeroHudFrame" }
             .Select(name => (Control)Client.FindChild(name, true, false)).ToArray();
-        if (!controls.Select(control => control.Position.Y).SequenceEqual(new float[] { 516, 600, 600 }))
-            throw new Exception("英雄环形头像没有保留上移位置，或底部双控件没有紧凑对齐。");
+        if (!controls.Select(control => control.Position.Y).SequenceEqual(new float[] { 512, 600, 600, 512 }))
+            throw new Exception("英雄头像没有保留上移位置，或底部双控件没有紧凑对齐。");
         var user = State.User!; var hasHero = user.HasHero;
         var refresh = Client.GetType().GetMethod("RefreshCompanionPortraits", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         try

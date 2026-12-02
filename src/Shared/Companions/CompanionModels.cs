@@ -100,7 +100,7 @@ public sealed record CompanionBatchCreate(CompanionProfile[] Profiles,string[] N
 public sealed record CompanionCommand(string Action, string Version);
 public sealed record CompanionRow(CompanionProfile Profile, int AccountId, int CharacterId, int Level, string Map, string State,
     string Reason, int TodaySeconds, DateTimeOffset? NextOnline, string LastError, int? X = null, int? Y = null,
-    DateTimeOffset? SessionUntil = null, DateTimeOffset? RestUntil = null, int? QueuePosition = null, string LastSessionReason = "");
+    DateTimeOffset? SessionUntil = null, DateTimeOffset? RestUntil = null, int? QueuePosition = null, string LastSessionReason = "", string Kind = "companion");
 public sealed record CompanionPage(CompanionRow[] Items, int Total);
 public sealed record CompanionCapability(string Name, string State, string Detail);
 public sealed record CompanionOverview(string VersionName, string InstanceId, string Protocol, CompanionSettings Settings,
@@ -121,14 +121,15 @@ public sealed record CompanionWorldReport(int MapCount, int MonsterCount, int Qu
 
 // 这些消息仅走宿主与子进程的私有管道；管理 DTO 不引用凭据。
 public sealed record WorkerStart(CompanionProfile Profile, string Account, string Password, bool Registered, string Host, int Port,
-    string Instance, string Run, string Protocol, string ResourceUrl, string AssetVersion, string CacheDirectory, int Seed, int Deaths = 0);
+    string Instance, string Run, string Protocol, string ResourceUrl, string AssetVersion, string CacheDirectory, int Seed, int Deaths = 0,
+    string OfflineHostingClaim = "");
 public sealed record WorkerCommand(string Kind, WorkerStart? Start = null, Guid Id = default, CompanionProfile? Profile = null, CompanionKnowledge? Knowledge = null,
     string Text = "", string Context = "", bool Allowed = false);
 public sealed record WorkerEvent(string Kind, Guid Id, string State = "", string Reason = "", string Text = "", string Protocol = "", string Session = "", bool Recoverable = false, int MonsterId = 0);
 public sealed record GoalSuggestion(string[] Candidates,string Observation);
 public static class CompanionProtocol
 {
-    public const string Revision = "mir2-companion-19";
+    public const string Revision = "mir2-companion-20";
     public const int MaxMessage = 262144;
     public static string Fingerprint => Revision + ":" + typeof(Packet).Module.ModuleVersionId;
 }

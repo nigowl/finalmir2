@@ -28,11 +28,15 @@ public partial class NativeSmoke : Node
                 return;
             }
             Client.EffectPlayed += id => effectsPlayed.Add(id);
+            if (OS.GetCmdlineUserArgs().Contains("--verify-item-services")) { await VerifyItemServices(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-window-polish")) { await VerifyWindowPolish(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-equipment-sets")) { await VerifyEquipmentSets(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-item-prices")) { await VerifyItemPrices(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-material-inventory")) { await VerifyMaterialInventory(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-equipment-play")) { await VerifyEquipmentPlay(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-equipment-appraisal")) { await VerifyEquipmentAppraisal(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-hero-portrait")) { await VerifyHeroPortrait(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-world-presentation")) { await VerifyWorldPresentation(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-grid-movement")) { await VerifyGridMovement(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-npc-input")) { await VerifyNpcInput(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-skill-removal")) { await VerifySkillRemoval(); return; }
@@ -50,6 +54,7 @@ public partial class NativeSmoke : Node
             if (OS.GetCmdlineUserArgs().Contains("--verify-social")) { await VerifySocial(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-client-polish")) { await VerifyClientPolish(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-city-travel")) { await VerifyCityTravel(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-connection-busy")) { await VerifyBusyConnection(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-connection-failures")) { await VerifyConnectionFailures(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-resource-startup")) { await VerifyResourceStartup(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-visual-fixes")) { await VerifyVisualFixes(); return; }
@@ -62,6 +67,7 @@ public partial class NativeSmoke : Node
             if (OS.GetCmdlineUserArgs().Contains("--verify-combat")) { await VerifyCombatPresentation(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-npc-templates")) { await VerifyNpcTemplatesOnly(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-npc-shop")) { await VerifyNpcShopOnly(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-quest-teleport")) { await VerifyQuestTeleportUiOnly(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-public-services")) { await VerifyPublicServices(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-shop-catalog")) { await VerifyShopCatalog(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-quest-ui")) { await VerifyQuestUiOnly(); return; }

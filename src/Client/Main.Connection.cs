@@ -14,7 +14,7 @@ public partial class Main
     private int connectionAttempt;
     private long connectionDeadline;
     private string connectionError = "";
-    private bool restartingConnection;
+    private bool restartingConnection, connectionAccepted;
 
     private void BuildConnectionDialog()
     {
@@ -68,13 +68,31 @@ public partial class Main
                     foreach (var (rect, library, index) in pictures)
                         if (IsInstanceValid(rect) && !Assets.HasStartupSprite(library, index)) rect.Texture = null;
                     HandshakeReady = false; status.Text = "正在连接服务器…";
+                    var readyGamePort = await Assets.WaitUntilReady(serverAddress, attempt.Token);
                     await Assets.Initialize(serverAddress, attempt.Token);
-                    State.PlayerTiming = Assets.PlayerTiming;
-                    State.MaterialItemNames.UnionWith(Assets.ItemCatalog.GroupBy(item => item.Name).Where(group => group.All(item => item.Material)).Select(group => group.Key));
-                    connectionHandshake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                    await Connection.Connect(Assets.Host, Assets.GamePort, attempt.Token);
-                    await connectionHandshake.Task.WaitAsync(attempt.Token);
+                    if (Assets.GamePort != readyGamePort) throw new InvalidDataException("服务器启动期间游戏端口发生变化，请重试连接。");
+                    preferences.SetItemCatalog(Assets.ItemCatalog);
+                    while (true)
+                    {
+                        State.PlayerTiming = Assets.PlayerTiming;
+                        State.MaterialItemNames.UnionWith(Assets.ItemCatalog.GroupBy(item => item.Name).Where(group => group.All(item => item.Material)).Select(group => group.Key));
+                        connectionAccepted = false;
+                        connectionHandshake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        try
+                        {
+                            await Connection.Connect(Assets.Host, Assets.GamePort, attempt.Token);
+                            await connectionHandshake.Task.WaitAsync(attempt.Token);
+                            break;
+                        }
+                        catch (IOException) when (!connectionAccepted && !attempt.IsCancellationRequested)
+                        {
+                            // 陪玩与本机微端共用IP时可能暂拒；在原30秒预算内重试，避免与陪玩接入周期锁步。
+                            Connection.Dispose(); connectionError = "服务器连接繁忙，正在重试…";
+                            await Task.Delay(250, attempt.Token);
+                        }
+                    }
                     HandshakeReady = true; status.Text = "已连接服务器";
+                    GD.Print("已连接游戏服务器，版本握手完成。");
                     connectionDialog.Hide();
                     _ = Assets.WarmSounds(Enumerable.Range(10103, 16).Concat(Enumerable.Range(10001, 8)).Concat(new[] { 10050, 10056, 10070, 10138, 10139 }));
                     _ = PlaySound(10146, true);

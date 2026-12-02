@@ -1,0 +1,38 @@
+<MudGrid Spacing="2" Class="my-2">
+    <MudItem xs="12" sm="6"><MudSelect T="RequiredType" Label="要求类型" @bind-Value="Value.RequiredType" @bind-Value:after="Mark" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true">
+        @foreach(var kind in Enum.GetValues<RequiredType>()){<MudSelectItem Value="kind">@kind.ToLocalizedString()</MudSelectItem>}
+    </MudSelect></MudItem>
+    <MudItem xs="6" sm="3"><MudNumericField T="int" Label="要求数值" @bind-Value="Value.RequiredAmount" @bind-Value:after="Mark" Min="0" Max="255" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="6" sm="3"><MudSelect T="RequiredGender" Label="性别" @bind-Value="Value.RequiredGender" @bind-Value:after="Mark" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true">
+        @foreach(var gender in Enum.GetValues<RequiredGender>()){<MudSelectItem Value="gender">@gender.ToLocalizedString()</MudSelectItem>}
+    </MudSelect></MudItem>
+    <MudItem xs="12"><MudText Typo="Typo.subtitle2">允许职业</MudText><MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+        @foreach(var role in Enum.GetValues<MirClass>())
+        {var flag=(RequiredClass)(1<<(int)role);<MudCheckBox T="bool" Dense="true" Label="@role.ToLocalizedString()" Value="@Value.RequiredClass.HasFlag(flag)" ValueChanged="@((bool enabled)=>SetClass(flag,enabled))" />}
+    </MudStack></MudItem>
+    <MudItem xs="6" sm="4"><MudNumericField T="int" Label="标准负重" @bind-Value="Value.Weight" @bind-Value:after="Mark" Min="0" Max="255" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="6" sm="4"><MudNumericField T="int" Label="基础耐久/次数" @bind-Value="Value.Durability" @bind-Value:after="Mark" Min="0" Max="65535" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="6" sm="4"><MudNumericField T="int" Label="光照" @bind-Value="Value.Light" @bind-Value:after="Mark" Min="0" Max="255" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" /></MudItem>
+</MudGrid>
+<MudDivider Class="my-3" /><MudText Typo="Typo.subtitle2">战斗属性</MudText>
+<MudGrid Spacing="2" Class="my-2">
+    @foreach(var stat in VisibleStats)
+    {<MudItem xs="6" sm="3" @key="stat"><MudNumericField T="int" Label="@stat.ToLocalizedString()" Value="Value.Stats[stat]" ValueChanged="@((int amount)=>SetStat(stat,amount))" Min="-1000000" Max="@(stat is Stat.HP or Stat.MP?100000000:1000000)" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" /></MudItem>}
+</MudGrid>
+<MudSelect T="Stat?" Label="添加其他属性" Value="extra" ValueChanged="AddStat" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined">
+    @foreach(var stat in Enum.GetValues<Stat>().Where(stat=>!VisibleStats.Contains(stat))){<MudSelectItem T="Stat?" Value="@((Stat?)stat)">@stat.ToLocalizedString()</MudSelectItem>}
+</MudSelect>
+<MudTextField T="string" Label="物品说明" @bind-Value="Value.ToolTip" @bind-Value:after="Mark" Lines="3" MaxLength="4000" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mt-3" />
+<MudText Typo="Typo.caption" Class="mt-3">标准负重按现有装备/道具规则折算；装备基础耐久1000对应1点，其他道具按其次数/时长规则使用；修改不会重置已有装备的剩余耐久。物品编号、名称、类型、外观及堆叠规则保持。属性为0时移除对应加成。</MudText>
+@code{
+    [Parameter,EditorRequired] public ItemDefinition Value{get;set;}=null!;
+    [Parameter] public EventCallback Changed{get;set;}
+    private Stat? extra;
+    private readonly HashSet<Stat> added=[];
+    private static readonly Stat[] Core=[Stat.HP,Stat.MP,Stat.MinDC,Stat.MaxDC,Stat.MinMC,Stat.MaxMC,Stat.MinSC,Stat.MaxSC,Stat.MinAC,Stat.MaxAC,Stat.MinMAC,Stat.MaxMAC,Stat.Accuracy,Stat.Agility,Stat.AttackSpeed,Stat.Luck];
+    private Stat[] VisibleStats=>Core.Concat(Value.Stats.Values.Keys).Concat(added).Distinct().ToArray();
+    private Task Mark()=>Changed.InvokeAsync();
+    private Task SetStat(Stat stat,int amount){Value.Stats[stat]=amount;return Mark();}
+    private Task AddStat(Stat? value){if(value is {} stat)added.Add(stat);extra=null;return Mark();}
+    private Task SetClass(RequiredClass flag,bool enabled){Value.RequiredClass=enabled?Value.RequiredClass|flag:Value.RequiredClass&~flag;return Mark();}
+}

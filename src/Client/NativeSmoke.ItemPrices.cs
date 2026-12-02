@@ -14,13 +14,13 @@ public partial class NativeSmoke
         await Until(() => Client.HandshakeReady); Client.Login("NativeGM", "Native123"); await Packet<S.LoginSuccess>();
         Client.Send(new C.StartGame { CharacterIndex = State.Characters.Single().Index });
         await Until(() => State.User != null && !Client.World.Loading && State.User.Inventory.Any(item => item?.Info?.TradingPrices != null));
-        var item = State.User!.Inventory.Single(item => item != null); var gold = State.User.Gold; var count = item.Count;
+        var item = State.User!.Inventory.Single(item => item?.Info?.Type == ItemType.Potion); var gold = State.User.Gold; var count = item.Count;
         var merchant = State.Actors.Values.Single(actor => actor.Kind == ObjectType.Merchant);
         Client.SelectTarget(merchant.Id); await Packet<S.NPCResponse>();
         Client.Send(new C.CallNPC { ObjectID = merchant.Id, Key = "[@BUY]" }); await Packet<S.NPCGoods>();
         var rows = (VBoxContainer)Client.FindChild("NpcGoods", true, false);
         foreach (var group in rows.GetChildren().OfType<Button>()) group.ButtonPressed = true;
-        var buy = rows.FindChildren("GoodsItem", "Button", true, false).OfType<Button>().Single(button => button.Text.StartsWith(item.Info.Name + " ·", StringComparison.Ordinal));
+        var buy = rows.FindChildren("GoodsItem", "Button", true, false).OfType<Button>().Single(button => button.Text.StartsWith(item.Info.FriendlyName + " ·", StringComparison.Ordinal));
         if (!buy.Text.Contains("100 金币")) throw new Exception("NPC商品列表未使用统一买价。");
         buy.EmitSignal(BaseButton.SignalName.Pressed);
         var dialog = (ConfirmationDialog)Client.FindChild("NpcTransactionDialog", true, false);

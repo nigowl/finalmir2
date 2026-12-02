@@ -47,19 +47,25 @@ public partial class Main
         {
             autoSummon = Toggle("自动召唤（视野内无存活召唤兽时）", preferences.AutoSummon);
             Text(manual, "召唤技能", 12, y, 80);
-            summonSkill = new OptionButton { Name = "ClassSummonSkill", Position = new Vector2(100, y), Size = new Vector2(277, 28) };
+            summonSkill = new OptionButton { Name = "ClassSummonSkill", Position = new Vector2(100, y), FitToLongestItem = true };
             summonSkill.AddItem("自动选择已学且就绪的技能", (int)Spell.None);
             foreach (var spell in ClassSkillRules.Summons(settingsClass)) summonSkill.AddItem(spell.ToLocalizedString(), (int)spell);
             summonSkill.Select(Math.Max(0, summonSkill.GetItemIndex((int)preferences.SummonSkill)));
-            summonSkill.ItemSelected += _ => SettingsChanged(); manual.AddChild(summonSkill); y += 36;
+            summonSkill.ItemSelected += _ => SettingsChanged(); manual.AddChild(summonSkill);
+            summonSkill.Size = new Vector2(summonSkill.GetCombinedMinimumSize().X, 28); y += 36;
+            autoSummon.TooltipText = "视野内无存活召唤兽时，按下方选择的已学技能召唤；自动选择会检查冷却、魔力和耗材，不重复召唤。";
         }
         foreach (var spell in ClassSkillRules.Maintained(settingsClass))
-            classBuffOptions[spell] = Toggle($"自动{spell.ToLocalizedString()}{(spell == Spell.Purification ? "（自身异常时）" : spell == Spell.PetEnhancer ? "（召唤物）" : "")}", preferences.AutoSkills.Contains(spell));
+        {
+            classBuffOptions[spell] = Toggle($"自动{spell.ToLocalizedString()}", preferences.AutoSkills.Contains(spell));
+            classBuffOptions[spell].TooltipText = ClientSkillRules.Description(spell) + "\n按真实状态、蓝量、冷却和耗材自动维持；已有有效状态不重复施放。";
+        }
         if (settingsClass == MirClass.Taoist)
         {
             autoHeal = Toggle("自动治愈（生命不足时自疗）", preferences.AutoHeal);
             Text(manual, "自疗生命≤", 12, y, 100).Size = new Vector2(100, 28);
             healPercent = SettingPercent(manual, 120, y, 125); healPercent.Value = preferences.HealPercent; y += 36;
+            autoHeal.TooltipText = "生命不高于下方设置的最大生命百分比时，尝试已学治愈术；检查持续恢复、施法间隔、魔力和原权限。";
         }
         Text(manual, "耗蓝、耗材及权限以原服为准；拒绝/超时暂停，不重发。", 12, y + 4, 370).AddThemeFontSizeOverride("font_size", 10);
         void Visibility()

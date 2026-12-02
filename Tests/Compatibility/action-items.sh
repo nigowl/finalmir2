@@ -8,7 +8,9 @@ export MIR2_DATA_ROOT="$ACTION_ROOT/data" MIR2_RUNTIME_ROOT="$ACTION_ROOT/data/r
 export MIR2_GAME_PORT="${MIR2_GAME_PORT:-17187}" MIR2_RESOURCE_PORT="${MIR2_RESOURCE_PORT:-15187}"
 export MIR2_CLIENT_CACHE="$ACTION_ROOT/cache" MIR2_CLIENT_SETTINGS="$ACTION_ROOT/settings.json"
 SERVER_PID=""
+CLIENT_PID=""
 cleanup() {
+  if [ -n "$CLIENT_PID" ]; then kill -TERM "$CLIENT_PID" 2>/dev/null || true; wait "$CLIENT_PID" 2>/dev/null || true; fi
   if [ -n "$SERVER_PID" ]; then kill -TERM "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" || true; fi
   echo "Action/item evidence: $ACTION_ROOT"
 }
@@ -17,13 +19,16 @@ dotnet build tests/Compatibility/Compatibility.csproj -c Release --no-restore --
 dotnet build src/Client/Client.Godot.csproj --no-restore --verbosity quiet
 dotnet tests/Compatibility/bin/Release/net8.0/Compatibility.dll --action-item-checks
 MIR2_DATA_ROOT="$SOURCE" dotnet tests/Compatibility/bin/Release/net8.0/Compatibility.dll --fixture "$ACTION_ROOT/data" --skill-fixture --action-items-fixture > "$ACTION_ROOT/fixture.log" 2>&1
-dotnet src/Server/bin/Release/net8.0/Mir2.Server.dll "--mir2-instance=$ROOT:$MIR2_RUNTIME_ROOT:server" > "$ACTION_ROOT/server.log" 2>&1 & SERVER_PID=$!
-for ((attempt=0; attempt<90; attempt++)); do
-  if curl -fsS "http://127.0.0.1:$MIR2_RESOURCE_PORT/health" > /dev/null 2>&1; then break; fi
-  if ! kill -0 "$SERVER_PID" 2>/dev/null; then cat "$ACTION_ROOT/server.log"; exit 1; fi
-  sleep 1
-done
+start_server() {
+  dotnet src/Server/bin/Release/net8.0/Mir2.Server.dll "--mir2-instance=$ROOT:$MIR2_RUNTIME_ROOT:server" > "$ACTION_ROOT/server.log" 2>&1 & SERVER_PID=$!
+  for ((attempt=0; attempt<90; attempt++)); do
+    if curl -fsS "http://127.0.0.1:$MIR2_RESOURCE_PORT/health" > /dev/null 2>&1; then break; fi
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then cat "$ACTION_ROOT/server.log"; exit 1; fi
+    sleep 1
+  done
+}
 if [ "${MIR2_ACTION_TEST_SPEED:-}" = 1 ]; then
+  start_server
   python3 - <<'PY'
 import hashlib, json, os, pathlib, urllib.request
 base = f"http://127.0.0.1:{os.environ['MIR2_RESOURCE_PORT']}"
@@ -45,7 +50,15 @@ print('PASS settings save, engine restart and new timing manifest.')
 PY
   export MIR2_EXPECT_MOVE_MS=650
 fi
-"${GODOT_BIN:-/Applications/Godot_mono.app/Contents/MacOS/Godot}" --path "$ROOT/src/Client" --max-fps 60 --log-file "$ACTION_ROOT/godot.log" -- --server="http://127.0.0.1:$MIR2_RESOURCE_PORT" "${MIR2_ACTION_VERIFY:---verify-action-items}" --screenshot="$ACTION_ROOT/client.png" > "$ACTION_ROOT/client.log" 2>&1
+if [ "${MIR2_ACTION_TEST_SPEED:-}" = 1 ]; then
+  "${GODOT_BIN:-/Applications/Godot_mono.app/Contents/MacOS/Godot}" --path "$ROOT/src/Client" --max-fps 60 --log-file "$ACTION_ROOT/godot.log" -- --server="http://127.0.0.1:$MIR2_RESOURCE_PORT" "${MIR2_ACTION_VERIFY:---verify-action-items}" --screenshot="$ACTION_ROOT/client.png" > "$ACTION_ROOT/client.log" 2>&1
+else
+  "${GODOT_BIN:-/Applications/Godot_mono.app/Contents/MacOS/Godot}" --path "$ROOT/src/Client" --max-fps 60 --log-file "$ACTION_ROOT/godot.log" -- --server="http://127.0.0.1:$MIR2_RESOURCE_PORT" "${MIR2_ACTION_VERIFY:---verify-action-items}" --screenshot="$ACTION_ROOT/client.png" > "$ACTION_ROOT/client.log" 2>&1 & CLIENT_PID=$!
+  sleep 0.5
+  start_server
+  if ! wait "$CLIENT_PID"; then CLIENT_PID=""; cat "$ACTION_ROOT/client.log"; exit 1; fi
+  CLIENT_PID=""
+fi
 rg 'PASS native (action/items|locomotion|visual fixes)' "$ACTION_ROOT/client.log"
 if [ -f "$ACTION_ROOT/settings.assets.json" ]; then
   kill -TERM "$SERVER_PID"; wait "$SERVER_PID"; SERVER_PID=""

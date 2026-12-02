@@ -103,7 +103,7 @@ public partial class NativeSmoke
         await Screenshot(dialog.Name.ToString());
         var fields = dialog.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().ToArray();
         if (!dialog.Visible || !dialog.Exclusive || !dialog.Transient || fields.Length != 4 || fields.Count(field => field.Secret) != secretCount ||
-            dialog.GetThemeStylebox("panel", "AcceptDialog") is not StyleBoxEmpty || dialog.GetThemeStylebox("embedded_border", "Window") is not StyleBoxTexture)
+            dialog.GetThemeStylebox("panel", "AcceptDialog") is not StyleBoxEmpty || dialog.GetThemeStylebox("embedded_border", "Window") is not StyleBoxTexture { ExpandMarginLeft: 11 })
             throw new Exception("账号弹窗没有完整独立字段、密码遮掩或原版单层边框。");
         foreach (var field in fields)
         {

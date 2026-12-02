@@ -18,9 +18,12 @@ public partial class Main
     private Button questAbandon = null!;
     private ConfirmationDialog abandonConfirmation = null!;
     private readonly List<Button> questBagButtons = new();
+    private ClientQuestInfo? selectedQuestDefinition;
     private int selectedQuest, selectedReward = -1, questRevision = -1, questLevel = -1, abandonQuest;
     private uint questNpc;
     private bool completedQuestPage;
+    private bool availableNpcPage;
+    private int availableNpcMap = -1;
 
     private void BuildQuests()
     {
@@ -32,7 +35,7 @@ public partial class Main
         ConfigureQuestLinks(questTracker);
         game.MoveChild(questTracker, 1);
         questList = Panel(game, 10, 70, 314, 466); questList.Hide();
-        diaryArt = Picture(questList, "Prguse", 961, 0, 0); npcQuestArt = Picture(questList, "Prguse", 950, 0, 0);
+        diaryArt = Picture(questList, "Prguse", 961, 0, 0, nativeFrame: true); npcQuestArt = Picture(questList, "Prguse", 950, 0, 0, nativeFrame: true);
         diaryTitle = WindowTitle(questList, "任务日志", 180); diaryTitle.Name = "QuestWindowTitle";
         npcQuestTitle = WindowTitle(questList, "NPC任务", 180); npcQuestTitle.Name = "NpcQuestWindowTitle";
         questCount = Text(questList, "", 210, 4, 75);
@@ -40,15 +43,15 @@ public partial class Main
         questTabs = new Control { Name = "QuestTabs", Position = new Vector2(12, 36), Size = new Vector2(280, ClientUi.TabHeight),
             ClipContents = true, MouseFilter = MouseFilterEnum.Ignore }; questList.AddChild(questTabs);
         const int tabWidth = 90, tabStep = tabWidth + ClientUi.Gap;
-        questFilterButtons.Add(Button(questTabs, "进行中", 0, 0, tabWidth, () => { questNpc = 0; completedQuestPage = false; selectedQuest = 0; RenderQuests(); }));
-        questFilterButtons.Add(Button(questTabs, "已完成", tabStep, 0, tabWidth, () => { questNpc = 0; completedQuestPage = true; selectedQuest = 0; RenderQuests(); }));
-        questFilterButtons.Add(Button(questTabs, "NPC", tabStep * 2, 0, tabWidth, () => OpenQuestJournal(npcDialogueId)));
+        questFilterButtons.Add(Button(questTabs, "进行中", 0, 0, tabWidth, () => { questNpc = 0; availableNpcPage = completedQuestPage = false; selectedQuest = 0; RenderQuests(); }));
+        questFilterButtons.Add(Button(questTabs, "已完成", tabStep, 0, tabWidth, () => { questNpc = 0; availableNpcPage = false; completedQuestPage = true; selectedQuest = 0; RenderQuests(); }));
+        questFilterButtons.Add(Button(questTabs, "NPC", tabStep * 2, 0, tabWidth, OpenQuestNpcList));
         foreach (var filter in questFilterButtons) TabStyle(filter, tabWidth);
         questScroll = new ScrollContainer { Position = new Vector2(12, 73), Size = new Vector2(280, 352), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; questList.AddChild(questScroll);
         questRows = new VBoxContainer { Name = "QuestRows", SizeFlagsHorizontal = SizeFlags.ExpandFill }; questRows.AddThemeConstantOverride("separation", 0); questScroll.AddChild(questRows);
         Button(questList, "关闭", 205, 435, 84, CloseQuests);
         questDetail = Panel(game, 334, 70, 314, 466); questDetail.Hide();
-        Picture(questDetail, "Prguse", 960, 0, 0); WindowTitle(questDetail, "任务详情", 250);
+        Picture(questDetail, "Prguse", 960, 0, 0, nativeFrame: true); WindowTitle(questDetail, "任务详情", 250);
         ArtButton(questDetail, "Prguse2", 360, 289, 3, "关闭详情", () => questDetail.Hide());
         questHeading = Text(questDetail, "", 12, 32, 280);
         questHeading.ClipText = true; questHeading.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -61,18 +64,18 @@ public partial class Main
         { abandonQuest = selectedQuest; abandonConfirmation.DialogText = "放弃此任务并清理其任务物品？"; abandonConfirmation.PopupCentered(); });
         abandonConfirmation = new ConfirmationDialog { Title = "确认放弃任务" }; game.AddChild(abandonConfirmation); abandonConfirmation.GetOkButton().Text = "确定"; abandonConfirmation.GetCancelButton().Text = "取消";
         abandonConfirmation.Confirmed += () => AbandonQuest(abandonQuest);
-        questBag = Panel(game, 700, 280, 316, 236); questBag.Hide();
+        questBag = Panel(game, 376, 40, 313, 235); questBag.Hide();
         Picture(questBag, "Title", 196, 0, 0, nativeFrame: true); WindowTitle(questBag, "材料物品", 250);
         ArtButton(questBag, "Prguse2", 360, 289, 3, "关闭材料物品", () => questBag.Hide());
         for (var i = 0; i < 40; i++)
         {
-            var button = new ItemTipButton { Position = new Vector2(9 + i % 8 * 37, 37 + i / 8 * 33), Size = new Vector2(36, 32), FocusMode = FocusModeEnum.None, ExpandIcon = true };
+            var button = new OriginalItemButton { ShowQualityTint = true, Position = new Vector2(9 + i % 8 * 37, 37 + i / 8 * 33), Size = new Vector2(36, 32), FocusMode = FocusModeEnum.None, ExpandIcon = true };
             var slot = i;
             button.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } &&
                     State.User?.QuestInventory.ElementAtOrDefault(slot) is { } dropped)
-                { PrepareItemDrop(dropped.UniqueID); GetViewport().SetInputAsHandled(); return; }
+                { ShowItemContext(dropped); button.AcceptEvent(); return; }
                 if (input is InputEventMouseButton { Pressed: true, DoubleClick: true, ButtonIndex: MouseButton.Left } &&
                     State.User?.QuestInventory.ElementAtOrDefault(slot) is { } item)
                 {
@@ -87,15 +90,15 @@ public partial class Main
     }
     public void OpenQuestJournal(uint npcId = 0)
     {
-        questNpc = npcId; completedQuestPage = false; selectedQuest = 0; selectedReward = -1;
-        questList.Position = npcId == 0 ? new Vector2(192, 60) : new Vector2(Math.Min(710, npc.Position.X + npc.Size.X + 47), npc.Position.Y);
-        questDetail.Position = new Vector2(532, 60);
+        questNpc = npcId; availableNpcPage = completedQuestPage = false; selectedQuest = 0; selectedReward = -1;
+        questList.Position = npcId == 0 ? new Vector2(12, 60) : WindowPosition(questList, new Vector2(npc.Position.X + npc.Size.X + 8, npc.Position.Y));
+        questDetail.Position = WindowPosition(questDetail, new Vector2(questList.Position.X + questList.Size.X + 8, questList.Position.Y));
         questList.Show(); RenderQuests();
         if (selectedQuest != 0 && !State.QuestNavigation.ContainsKey(selectedQuest)) RequestQuestNavigation(selectedQuest);
     }
     private void CloseQuests() { questList.Hide(); questDetail.Hide(); abandonConfirmation.Hide(); questNpc = 0; }
     private bool NearQuestNpc(uint id) => State.User is { } user && State.Me?.Dead == false &&
-        State.Actors.TryGetValue(id, out var actor) && actor.Kind == ObjectType.Merchant && !actor.Hidden && Distance(user.Location, actor.Location) <= Globals.DataRange;
+        State.Actors.TryGetValue(id, out var actor) && actor.Kind == ObjectType.Merchant && !actor.Hidden && Distance(user.Location, actor.Location) <= Globals.NpcRange;
     public void AcceptQuest(int id)
     {
         if (State.QuestDefinitions.TryGetValue(id, out var quest) && State.CanAcceptQuest(quest) && NearQuestNpc(quest.NPCIndex))
@@ -116,7 +119,7 @@ public partial class Main
         diaryArt.Visible = diaryTitle.Visible = questNpc == 0; npcQuestArt.Visible = npcQuestTitle.Visible = questNpc != 0;
         questCount.Text = $"{State.Quests.Count}/{Globals.MaxConcurrentQuests}";
         questTabs.Visible = questNpc == 0;
-        for (var i = 0; i < questFilterButtons.Count; i++) questFilterButtons[i].SetPressedNoSignal(i == (completedQuestPage ? 1 : 0));
+        for (var i = 0; i < questFilterButtons.Count; i++) questFilterButtons[i].SetPressedNoSignal(i == (availableNpcPage ? 2 : completedQuestPage ? 1 : 0));
         questScroll.Position = questNpc == 0 ? new Vector2(12, 73) : new Vector2(9, 34);
         questScroll.Size = questNpc == 0 ? new Vector2(280, 352) : new Vector2(280, 95);
         var target = questNpc == 0 ? questDetail : questList;
@@ -125,6 +128,7 @@ public partial class Main
         questDescription.Position = questNpc == 0 ? new Vector2(12, 62) : new Vector2(10, 135);
         questDescription.Size = questNpc == 0 ? new Vector2(279, 231) : new Vector2(280, 160);
         Clear(questRows);
+        if (availableNpcPage) { questDetail.Hide(); RenderQuestNpcList(); return; }
         var definitions = questNpc != 0 ? State.QuestsAt(questNpc) : completedQuestPage
             ? State.CompletedQuests.Order().Select(id => State.QuestDefinitions.GetValueOrDefault(id)).OfType<ClientQuestInfo>()
             : State.Quests.Values.Select(q => q.QuestInfo).OfType<ClientQuestInfo>().OrderBy(q => q.Group).ThenBy(q => q.Index);
@@ -186,16 +190,25 @@ public partial class Main
         {
             var button = questBagButtons[i]; var item = State.User?.QuestInventory?.ElementAtOrDefault(i);
             button.Icon = null; button.Text = item?.Count > 1 ? item.Count.ToString() : "";
-            ItemTooltip(button, item, "材料物品栏 · 双击使用/存仓，右键丢弃");
+            if (button is OriginalItemButton cell) { cell.Count = item?.Count ?? 0; button.Text = ""; }
+            ItemTooltip(button, item, "材料物品栏 · 双击使用/存仓，右键设置物品规则");
             if (item != null) icons.Add((button, item));
         }
     }
     private void ProcessQuests()
     {
-        if (GodotObject.IsInstanceValid(npcQuestButton)) npcQuestButton!.Visible = State.QuestsAt(npcDialogueId).Any();
+        if (questList.Visible && availableNpcPage && availableNpcMap != State.Map?.MapIndex) { OpenQuestNpcList(); return; }
+        if (GodotObject.IsInstanceValid(npcQuestButton))
+        {
+            var row = npcQuestButton!.GetParent<Control>(); row.Visible = State.QuestsAt(npcDialogueId).Any();
+            if (GodotObject.IsInstanceValid(npcQuestSpacer)) npcQuestSpacer!.Visible = row.Visible &&
+                npcText.GetChildren().OfType<Control>().Any(child => child != npcQuestSpacer && child != row && child.Visible);
+        }
         if (questNpc != 0 && !NearQuestNpc(questNpc)) CloseQuests();
         if (State.QuestDefinitions.TryGetValue(selectedQuest, out var selected))
         {
+            if (!ReferenceEquals(selectedQuestDefinition, selected))
+            { selectedQuestDefinition = selected; selectedReward = -1; }
             questAccept.Disabled = !State.CanAcceptQuest(selected) || !NearQuestNpc(selected.NPCIndex);
             questFinish.Disabled = !NearQuestNpc(selected.FinishNPCIndex) || (selected.RewardsSelectItem.Count > 0 && selectedReward < 0);
         }

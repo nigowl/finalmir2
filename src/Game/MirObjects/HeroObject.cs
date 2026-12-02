@@ -150,6 +150,8 @@ namespace Server.MirObjects
             Owner.RestoreHeroInventory(HInfo, true);
 
             RefreshStats();
+            // 重新召唤时补齐已满足等级且运营端选中的技能，保留原书籍与绑定校验。
+            AutoLearnSelectedSkills();
 
             switch (HP)
             {
@@ -621,16 +623,22 @@ namespace Server.MirObjects
             {
                 LastRevivalTime = Envir.Time + 300000;
 
-                for (var i = (int)EquipmentSlot.RingL; i <= (int)EquipmentSlot.RingR; i++)
+                for (var i = 0; i < Info.Equipment.Length; i++)
                 {
                     var item = Info.Equipment[i];
 
                     if (item == null) continue;
-                    if (!(item.Info.Unique.HasFlag(SpecialItemMode.Revival)) || item.CurrentDura < 1000) continue;
+                    var ringRevival = (i == (int)EquipmentSlot.RingL || i == (int)EquipmentSlot.RingR) && item.Info.Unique.HasFlag(SpecialItemMode.Revival);
+                    if (!(ringRevival || EquipmentAppraisal.SpecialMode(item).HasFlag(SpecialItemMode.Revival)) || item.CurrentDura < 1000) continue;
                     SetHP(Stats[Stat.HP]);
                     item.CurrentDura = (ushort)(item.CurrentDura - 1000);
                     Enqueue(new S.DuraChanged { UniqueID = item.UniqueID, CurrentDura = item.CurrentDura });
                     RefreshStats();
+                    ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.HeroSecondChanceLife), ChatType.System);
+                    return;
+                }
+                if (TryConfiguredSetRevival())
+                {
                     ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.HeroSecondChanceLife), ChatType.System);
                     return;
                 }

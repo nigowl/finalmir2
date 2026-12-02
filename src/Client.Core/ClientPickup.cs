@@ -26,7 +26,7 @@ public sealed class ClientPickup
     public Actor? Next(GameState state, ClientPreferences preferences, long now, Func<Actor, bool>? reachable = null)
     {
         Tick(now);
-        if (!preferences.AutoPickup || Paused || Pending != 0 || state.User == null || state.Me?.Dead != false || state.Trading || state.StorageActive || state.ManualDropHistoryFull) return null;
+        if (!preferences.AutoPickup || Paused || Pending != 0 || state.User == null || state.Me?.Dead != false || state.Trading || state.ManualDropHistoryFull) return null;
         foreach (var item in state.Actors.Values.Where(actor => actor.Kind == ObjectType.Item && !actor.Hidden && !state.ManuallyDropped.Contains(actor.Id) && Allowed(actor, preferences) && Functions.MaxDistance(state.User.Location, actor.Location) <= 8)
             .OrderBy(actor => Functions.MaxDistance(state.User.Location, actor.Location)).Take(16))
         {

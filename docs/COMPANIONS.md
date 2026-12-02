@@ -38,7 +38,7 @@
 | [Client/WorldView.cs](../src/Client/WorldView.cs)、[Main.Actions.cs](../src/Client/Main.Actions.cs) | 当前寻路依赖 Godot `AStarGrid2D`，动作发送也部分留在 UI；实施时需提取必要的纯 C# 动作状态，不能直接在无界面进程引用 Godot |
 | [MirConnection.cs](../src/Game/MirNetwork/MirConnection.cs)、[Envir.cs](../src/Game/MirEnvir/Envir.cs) | 同 IP 连接数、连接间隔、包速率和总人数限制都适用于陪玩；不能因来自本机就绕过 |
 
-当前引擎声明的存档版本为 `117 / CustomVersion 2`。这是当前源码的存档常量，不是 TCP 协议版本，也不意味着旧存档已通过陪玩兼容验证。
+当前引擎声明的存档版本为 `117 / CustomVersion 5`。这是当前源码的存档常量，不是 TCP 协议版本，也不意味着旧存档已通过陪玩兼容验证。
 
 ## 3. 运行结构与模块职责
 

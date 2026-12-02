@@ -95,6 +95,8 @@ namespace Server.MirDatabase
         public bool[] Flags = new bool[Globals.FlagIndexCount];
 
         public AccountInfo AccountInfo;
+        public bool OfflineHosting;
+        public DateTime OfflineHostingUntil;
         public PlayerObject Player;
         public MountInfo Mount;
 
@@ -157,6 +159,11 @@ namespace Server.MirDatabase
             if (version > 81)
             {
                 LastLoginDate = DateTime.FromBinary(reader.ReadInt64());
+            }
+            if (customVersion >= 5)
+            {
+                OfflineHosting = reader.ReadBoolean();
+                OfflineHostingUntil = DateTime.FromBinary(reader.ReadInt64());
             }
 
             Deleted = reader.ReadBoolean();
@@ -424,6 +431,8 @@ namespace Server.MirDatabase
             writer.Write(LastIP);
             writer.Write(LastLogoutDate.ToBinary());
             writer.Write(LastLoginDate.ToBinary());
+            writer.Write(OfflineHosting);
+            writer.Write(OfflineHostingUntil.ToBinary());
 
             writer.Write(Deleted);
             writer.Write(DeleteDate.ToBinary());

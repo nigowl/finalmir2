@@ -19,12 +19,13 @@ public partial class Main
 
     private void BuildTrade()
     {
-        tradeMenu = Panel(game, 337, 278, 350, 184); tradeMenu.Hide();
-        Text(tradeMenu, "相邻站立，右键近处转身面对对方", 12, 10, 330);
-        Button(tradeMenu, "允许交易邀请", 12, 47, 157, () => { SetTradeMode(true); tradeMenu.Hide(); });
-        Button(tradeMenu, "拒绝交易邀请", 181, 47, 157, () => { SetTradeMode(false); tradeMenu.Hide(); });
-        Button(tradeMenu, "向面前玩家发起交易", 12, 88, 326, RequestTrade);
-        Button(tradeMenu, "关闭", 12, 134, 326, () => tradeMenu.Hide());
+        tradeMenu = Panel(game, 250, 365, 350, 214); tradeMenu.Hide();
+        WindowTitle(tradeMenu, "交易", 280);
+        Text(tradeMenu, "相邻站立，右键近处转身面对对方", 12, 40, 326);
+        Button(tradeMenu, "允许交易邀请", 12, 76, 157, () => { SetTradeMode(true); tradeMenu.Hide(); });
+        Button(tradeMenu, "拒绝交易邀请", 181, 76, 157, () => { SetTradeMode(false); tradeMenu.Hide(); });
+        Button(tradeMenu, "向面前玩家发起交易", 12, 116, 326, RequestTrade);
+        Button(tradeMenu, "关闭", 12, 180, 326, () => tradeMenu.Hide());
         trade = new Control { Position = new Vector2(210, 390), Size = new Vector2(428, 191), MouseFilter = MouseFilterEnum.Ignore }; game.AddChild(trade); trade.Hide();
         var own = Panel(trade, 0, 0, 204, 152); Picture(own, "Prguse", 389, 0, 0);
         var guest = Panel(trade, 224, 0, 204, 152); Picture(guest, "Prguse", 390, 0, 0);

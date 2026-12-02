@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Net;
 using Mir2.Management;
 using System.Security.Cryptography;
 using System.Text;
@@ -39,6 +40,7 @@ public sealed partial class ResourceCache : IDisposable
     private readonly ZipArchive? startupAssets;
     private string root = "", directory = "";
     public string Version { get; private set; } = "";
+    public string GameVersion { get; private set; } = "";
     public string Host { get; private set; } = "127.0.0.1";
     public int GamePort { get; private set; }
     public bool SupportsPublicShop { get; private set; }
@@ -46,6 +48,7 @@ public sealed partial class ResourceCache : IDisposable
     public bool SupportsQuestNavigation { get; private set; }
     public bool SupportsCharacterLocation { get; private set; }
     public bool SupportsHealthDisplay { get; private set; }
+    public bool SupportsAutomaticCombat { get; private set; }
     public bool SupportsEquipmentGlow { get; private set; }
     public bool SupportsItemPrices { get; private set; }
     public bool SupportsHeroRecovery { get; private set; }
@@ -55,6 +58,10 @@ public sealed partial class ResourceCache : IDisposable
     public PlayerActionTiming PlayerTiming { get; private set; } = PlayerActionTiming.Default;
     public int FunctionKeys { get; private set; } = 8;
     public int AttackModes { get; private set; } = 6;
+    public bool SupportsEquipmentSets { get; private set; }
+    public bool SupportsGuildDirectory { get; private set; }
+    public bool SupportsNpcItemServices { get; private set; }
+    private Uri? serviceAddress;
     public Mir2.StorageUnlockHint[] StorageUnlocks { get; private set; } = [];
     private int downloads, cachedFiles, pendingDownloads;
     private long downloadBytes;
@@ -74,9 +81,37 @@ public sealed partial class ResourceCache : IDisposable
             startupAssets = new ZipArchive(stream, ZipArchiveMode.Read);
     }
 
+    public async Task<int> WaitUntilReady(string address, CancellationToken cancellationToken)
+    {
+        var service = new Uri(address.TrimEnd('/') + "/");
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                using var response = await http.GetAsync(new Uri(service, "health"), cancellationToken);
+                if (response.StatusCode != HttpStatusCode.ServiceUnavailable) response.EnsureSuccessStatusCode();
+                if (response.IsSuccessStatusCode)
+                {
+                    using var health = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+                    var root = health.RootElement;
+                    if (!root.TryGetProperty("ready", out var ready) || ready.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
+                        !root.TryGetProperty("gamePort", out var gamePort) || !gamePort.TryGetInt32(out var port) || port is < 1 or > 65535)
+                        throw new InvalidDataException("服务器就绪状态无效。");
+                    if (ready.GetBoolean())
+                    { GameVersion = root.TryGetProperty("gameVersion", out var gameVersion) ? gameVersion.GetString() ?? "" : ""; return port; }
+                }
+            }
+            catch (HttpRequestException) when (!cancellationToken.IsCancellationRequested) { }
+            await Task.Delay(250, cancellationToken);
+        }
+    }
+
     private ZipArchiveEntry? StartupSprite(string library, int index) =>
         library is "ChrSel" or "Prguse" or "Prguse2" or "Title" ? startupAssets?.GetEntry($"{library}/{index}") : null;
     internal bool HasStartupSprite(string library, int index) => StartupSprite(library, index) != null;
+    internal CursorImage? StartupCursor(string name) => startupAssets?.GetEntry("cursor/" + name.ToLowerInvariant()) is { } entry
+        ? CursorReader.Read(ReadStartupEntry(entry)) : null;
 
     private static byte[] ReadStartupEntry(ZipArchiveEntry entry)
     {
@@ -112,6 +147,10 @@ public sealed partial class ResourceCache : IDisposable
         SupportsHeroRecovery = manifest.RootElement.TryGetProperty("heroRecovery", out var recovery) && recovery.ValueKind == JsonValueKind.True;
         SupportsHeroDeletion = manifest.RootElement.TryGetProperty("heroDeletion", out var deletion) && deletion.ValueKind == JsonValueKind.True;
         SupportsHealthDisplay = manifest.RootElement.TryGetProperty("healthDisplay", out var health) && health.ValueKind == JsonValueKind.True;
+        SupportsAutomaticCombat = manifest.RootElement.TryGetProperty("automaticCombat", out var combat) && combat.ValueKind == JsonValueKind.True;
+        SupportsEquipmentSets = manifest.RootElement.TryGetProperty("equipmentSets", out var equipmentSets) && equipmentSets.ValueKind == JsonValueKind.True;
+        SupportsNpcItemServices = manifest.RootElement.TryGetProperty("npcItemServices", out var services) && services.ValueKind == JsonValueKind.True;
+        SupportsGuildDirectory = manifest.RootElement.TryGetProperty("guildDirectory", out var guildDirectory) && guildDirectory.ValueKind == JsonValueKind.True;
         SupportsItemPrices = manifest.RootElement.TryGetProperty("itemPrices", out var itemPrices) && itemPrices.ValueKind == JsonValueKind.True;
         SupportsEquipmentGlow = manifest.RootElement.TryGetProperty("equipmentGlow", out var equipmentGlow) && equipmentGlow.ValueKind == JsonValueKind.True;
         SupportsItemRecycling = manifest.RootElement.TryGetProperty("itemRecycling", out var recycling) && recycling.ValueKind == JsonValueKind.True;
@@ -134,6 +173,14 @@ public sealed partial class ResourceCache : IDisposable
             if (parts.Length >= 2 && int.TryParse(parts[0].Trim(), out var index)) sounds[index] = parts[^1].Trim().Replace('\\', '/');
         }
         Version = version;
+        serviceAddress = uri;
+    }
+
+    public async Task<Mir2.GuildDirectory> LoadGuildDirectory(int page, CancellationToken token)
+    {
+        if (!SupportsGuildDirectory || serviceAddress == null) throw new InvalidOperationException("服务端尚未提供行会列表，请向行会管理员了解创建和加入方式。");
+        return await http.GetFromJsonAsync<Mir2.GuildDirectory>(new Uri(serviceAddress, $"game/guild-directory?page={Math.Max(0, page)}"), token)
+            ?? throw new InvalidDataException("未收到有效的行会列表。");
     }
 
     private string CachePath(string key) => Path.Combine(directory, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))));

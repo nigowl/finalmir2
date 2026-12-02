@@ -26,7 +26,11 @@ namespace Server.MirObjects.Monsters
             {
                 for (int i = _drops.Count - 1; i >= 0; i--)
                 {
-                    if (player.CheckGroupQuestItem(_drops[i]))
+                    if (!Settings.IsItemEnabled(_drops[i].Info))
+                    {
+                        _drops.RemoveAt(i);
+                    }
+                    else if (player.CheckGroupQuestItem(_drops[i]))
                     {
                         _drops.RemoveAt(i); 
                     }

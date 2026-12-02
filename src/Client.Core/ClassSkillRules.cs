@@ -82,8 +82,8 @@ public static partial class ClassSkillRules
     public static Spell Next(GameState state, ClientPreferences preferences, Actor? target, bool battling, long now)
     {
         var user = state.User;
-        if (user == null || state.Me?.Dead != false || state.Trading || state.StorageActive) return Spell.None;
-        if (target != null && !ClientAutomation.Targets(state).Any(actor => actor.Id == target.Id)) target = null;
+        if (user == null || state.Me?.Dead != false || state.Trading) return Spell.None;
+        if (target != null && !ClientAutomation.Targets(state).Any(actor => actor.Id == target.Id) && !ClientAutomation.CanTarget(state, preferences, target, now)) target = null;
         var smart = preferences.SmartBattle && (battling || target != null);
         bool ReadySpell(Spell spell) => user.Magics.FirstOrDefault(magic => magic.Spell == spell) is { } magic && Ready(state, magic, now)
             && (spell != Spell.ElementalBarrier || state.Me.Elements.Count > 0 || user.Magics.Any(m => m.Spell == Spell.Meditation))

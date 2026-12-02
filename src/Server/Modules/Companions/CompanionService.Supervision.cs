@@ -26,7 +26,7 @@ public sealed partial class CompanionService
     {
         if(now<nextHealthCheck||!store.Settings.Enabled||!store.Settings.SmartRecovery||store.LoadError!=null||runtimeError!=null)return;
         nextHealthCheck=now.AddSeconds(30);
-        var slots=Math.Max(0,Math.Min(Limits().EffectiveMaxOnline-live.Count,Math.Min(
+        var slots=Math.Max(0,Math.Min(Limits().EffectiveMaxOnline-live.Count-offlineLive.Count,Math.Min(
             Settings.MaxUser-store.Settings.ReservePlayers-Envir.Main.Connections.Count,
             Settings.MaxIP-1-Envir.Main.Connections.Count(c=>c.IPAddress==LocalHost()))));
         foreach(var r in store.Records.Values.OrderBy(CompanionSupervision.Priority).ThenBy(r=>r.RecoveryAt??DateTimeOffset.MaxValue).ThenBy(r=>r.Profile.Id).ToArray())
@@ -109,6 +109,8 @@ public sealed partial class CompanionService
                     {if(!e.Recoverable){runtimeError=e.Reason;recovering=false;}continue;}
                     Handle(e);
                 }
+                foreach(var (characterId,active) in offlineLive)
+                {active.WorkerStopped=true;if(transportFailure)offlineRetryAt[characterId]=DateTimeOffset.UtcNow.AddSeconds(30);}
                 if(recovering){foreach(var current in live.Values)current.WorkerStopped=true;runtimeError=null;}
                 else live.Clear();
                 return true;

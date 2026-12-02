@@ -86,7 +86,12 @@ public partial class OriginalArt : Control
         if (Page == "equipment")
         {
             var origin = new Vector2(8, 90);
-            Sprite("Prguse", user.Gender == MirGender.Male ? 340 : 341, origin);
+            if (Assets.Sprite("Prguse", user.Gender == MirGender.Male ? 340 : 341) is { } body)
+            {
+                // 人物底图自带第二圈边框，仅取内部造型/装备格，外框与其他页面共用。
+                var region = new Rect2(2, 2, body.Size.X - 5, body.Size.Y - 10);
+                DrawTextureRectRegion(body.Texture, new Rect2(origin + region.Position, region.Size), region);
+            }
             foreach (var slot in new[] { EquipmentSlot.Armour, EquipmentSlot.Weapon, EquipmentSlot.Helmet })
                 if (user.Equipment[(int)slot]?.Info is { } item) Sprite("Stateitem", item.Image, Vector2.Zero, true);
             if (user.Equipment[(int)EquipmentSlot.Helmet] == null)
@@ -152,7 +157,8 @@ public partial class OriginalItemButton : ItemTipButton
     public ResourceCache? SlotAssets;
     public Texture2D? SlotIcon;
     public uint Count;
-    public override void _Process(double delta) { if (SlotAssets != null && IsVisibleInTree()) QueueRedraw(); }
+    internal int CountFontSize => SlotAssets != null ? ClientUi.Micro : ClientUi.Small;
+    public override void _Process(double delta) { base._Process(delta); if (SlotAssets != null && IsVisibleInTree()) QueueRedraw(); }
     public override void _Draw()
     {
         if (SlotAssets != null)
@@ -164,8 +170,8 @@ public partial class OriginalItemButton : ItemTipButton
         base._Draw();
         if (Count <= 1) return;
         var text = Count.ToString();
-        var position = new Vector2(Size.X - ThemeDB.FallbackFont.GetStringSize(text, fontSize: 10).X - 1, Size.Y - 1);
-        DrawStringOutline(ThemeDB.FallbackFont, position, text, fontSize: 10, size: 3, modulate: Colors.Black);
-        DrawString(ThemeDB.FallbackFont, position, text, fontSize: 10, modulate: Colors.White);
+        var position = new Vector2(Size.X - ThemeDB.FallbackFont.GetStringSize(text, fontSize: CountFontSize).X - 1, Size.Y - 1);
+        DrawStringOutline(ThemeDB.FallbackFont, position, text, fontSize: CountFontSize, size: SlotAssets != null ? 2 : 3, modulate: Colors.Black);
+        DrawString(ThemeDB.FallbackFont, position, text, fontSize: CountFontSize, modulate: Colors.White);
     }
 }

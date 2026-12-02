@@ -48,16 +48,22 @@ public sealed partial class WorldDefinitions(ProjectPaths paths, AssetCatalog as
         if (highest == int.MaxValue) throw new InvalidOperationException("定义编号已用尽。");
         return highest + 1;
     }
-    private void Commit(string label, Action change, Action undo)
+    private void Commit(string label, Action change, Action undo, IEnumerable<string>? scripts = null)
     {
         World.SaveDB();
         var folder = Path.Combine(paths.Runtime, "backups", "definitions-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff") + "-" + label);
         Directory.CreateDirectory(folder);
+        if (DatabaseStorage.Current is SqliteDatabaseStorage database) database.Backup(Path.Combine(folder, "mir2.sqlite3"));
         using (var source = DatabaseStorage.OpenRead(Envir.DatabasePath))
         using (var backup = new FileStream(Path.Combine(folder, "Server.MirDB"), FileMode.CreateNew, FileAccess.Write))
         { source.CopyTo(backup); backup.Flush(true); }
+        foreach (var file in scripts ?? [])
+        {
+            var target = ProjectPaths.SafePath(Path.Combine(folder, "world"), Path.GetRelativePath(paths.World, file).Replace('\\', '/'));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.Copy(file, target);
+        }
         try { change(); World.SaveDB(); }
-        catch { undo(); throw; }
+        catch { undo(); EquipmentCatalog.Refresh(Envir.Main.ItemInfoList, Envir.Main.EquipmentSets, Envir.Main.PublicShopCatalog); throw; }
     }
     public DefinitionEdit Read(string kind, int id) => kind switch
     {

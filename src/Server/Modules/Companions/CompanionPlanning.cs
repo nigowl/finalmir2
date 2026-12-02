@@ -9,7 +9,7 @@ namespace Server.ConsoleHost;
 public static class CompanionPlanning
 {
     public static bool CanDrop(IEnumerable<DropInfo> drops, ISet<int> items, int depth = 0) => depth < 16 && drops.Any(drop =>
-        drop.BaseProbability > 0 && (drop.Item != null && items.Contains(drop.Item.Index) || drop.GroupedDrop != null && CanDrop(drop.GroupedDrop, items, depth + 1)));
+        drop.BaseProbability > 0 && (Server.Settings.IsItemEnabled(drop.Item) && items.Contains(drop.Item.Index) || drop.GroupedDrop != null && CanDrop(drop.GroupedDrop, items, depth + 1)));
 
     public static IEnumerable<int> KillSources(MonsterInfo monster) => Envir.Main.MonsterInfoList
         .Where(candidate => candidate.Name.StartsWith(monster.Name, StringComparison.OrdinalIgnoreCase)).Select(candidate => candidate.Index);
@@ -62,7 +62,7 @@ public static class CompanionPlanning
         if (CompanionStorage.Choose(player, npcs, routes, blocked) is { } deposit) return deposit;
         if (CompanionInventory.Choose(player, npcs, routes, blocked) is { } unload) return unload;
         if (player.NPCPage?.Key.Equals(NPCScript.StorageKey,StringComparison.OrdinalIgnoreCase)==true &&
-            npcs.Any(npc=>npc.ObjectID==player.NPCObjectID&&npc.CurrentMap==player.CurrentMap&&Functions.InRange(npc.CurrentLocation,player.CurrentLocation,Globals.DataRange)) &&
+            npcs.Any(npc=>npc.ObjectID==player.NPCObjectID&&npc.CurrentMap==player.CurrentMap&&Functions.InRange(npc.CurrentLocation,player.CurrentLocation,Globals.NpcRange)) &&
             CompanionStorage.Choose(player,npcs,routes,blocked,true) is { } reserve) return reserve;
         if (CompanionSupplies.Choose(player, profile, npcs, routes, blocked) is { } supply) return supply;
         if (CompanionRepairs.Choose(player, npcs, routes, blocked) is { } repair) return repair;
@@ -131,7 +131,7 @@ public static class CompanionPlanning
         // 旧猎杀任务不能一直压住可完成的剧情交接；空白占位任务不据此抢占发育。
         var visit = available.OrderByDescending(pair => pair.quest.RequiredQuest > 0).FirstOrDefault(pair =>
             pair.quest.KillTasks.Count == 0 && pair.quest.ItemTasks.Count == 0 &&
-            (pair.quest.ExpReward > 0 || pair.quest.GoldReward > 0 || pair.quest.FixedRewards.Count > 0 || pair.quest.SelectRewards.Count > 0 ||
+            (pair.quest.ExpReward > 0 || pair.quest.GoldReward > 0 || pair.quest.EnabledFixedRewards.Any() || pair.quest.EnabledSelectRewards.Any() ||
                 world.QuestInfoList.Any(next => next.RequiredQuest == pair.quest.Index)));
         if (visit.npc != null && !busyDaily)
         { player.CheckQuestInfo(visit.quest); return NpcGoal("accept",visit.quest,visit.npc); }
@@ -198,7 +198,8 @@ public static class CompanionPlanning
             return quest.CanReceiveRewards(player,items.ToArray());
         }
         // shortcut: 执行组件独立选奖，全部选项都能容纳才安排交付；需按选项优化时再共用选择逻辑。
-        return quest.SelectRewards.Count==0?Fits(quest.FixedRewards):quest.SelectRewards.All(reward=>Fits(quest.FixedRewards.Concat([reward])));
+        var choices = quest.EnabledSelectRewards.ToArray();
+        return choices.Length==0?Fits(quest.EnabledFixedRewards):choices.All(reward=>Fits(quest.EnabledFixedRewards.Concat([reward])));
     }
 
     private static KnownGoal? Hunt(PlayerObject player, CompanionProfile profile, Map[] maps, Dictionary<int, KnownExit?> routes,

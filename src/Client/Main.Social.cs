@@ -39,7 +39,7 @@ public partial class Main
 
     private void BuildSocial()
     {
-        social = Panel(game, 350, 234, 324, 290); social.Name = "SocialWindow"; social.Hide();
+        social = Panel(game, 250, 60, 324, 290); social.Name = "SocialWindow"; social.Hide();
         socialTitle = WindowTitle(social, "", 270);
         ArtButton(social, "Prguse2", 360, 298, 3, "关闭社交窗口", CloseSocial);
         socialList = new ItemList { Name = "SocialEntries", Position = new Vector2(12, 34), Size = new Vector2(300, 121), AllowReselect = true };

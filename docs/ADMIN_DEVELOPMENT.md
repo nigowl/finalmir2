@@ -3,8 +3,10 @@
 在项目根目录运行：
 
 ```bash
-./start-admin.sh --watch
+./start-admin.sh --watch --data-version default
 ```
+
+开发入口默认选择 `data/versions/default`。服务端和管理端可通过 `--data-version <名称>` 或相同的 `MIR2_VERSION` 环境变量选版本；两端须指向同一目录。`--data-version`可放在`--watch`前后，指定的版本目录必须已存在。旧测试继续使用完整路径 `MIR2_DATA_ROOT`。
 
 三个 `start-server.sh`、`start-admin.sh`、`start-client.sh` 开发入口统一使用 Debug，设置 Development 环境；`--watch` 仍只用于管理端热更新。保留当前所选版本、管理地址、独立 Cookie、密钥、受管 PID 和实例归属检查。`publish.sh` 及发布程序仍使用 Release。
 
@@ -23,7 +25,7 @@
 ## 隔离验证
 
 ```bash
-NODE_PATH=/path/to/installed/node_modules python3 tests/Management/watch.py
+NODE_PATH=/path/to/installed/node_modules python3 Tests/Management/watch.py
 ```
 
 需已安装Playwright/Chromium，可用MIR2_BROWSER_EXECUTABLE指定浏览器。测试在项目中短暂创建唯一名称的专用Razor/CSS/C#探针，使用临时版本、独立端口和进程组；结束后删除探针。运行时不要同时执行另一轮watch测试，避免探针增删相互触发编译。正式版本不会被测试写入或重启。

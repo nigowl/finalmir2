@@ -66,12 +66,15 @@ internal static class QuestInventoryChecks
             check(segment.Check(player), "NPC CHECKITEM无法读取任务栏中的专用品");
             player.Packets.Clear(); segment.ParseAct(segment.ActList, "TAKEITEM 任务专用品 1"); segment.Check(player);
             check(player.Info.QuestInventory[0] == null && player.Packets.OfType<S.DeleteQuestItem>().Any(), "NPC TAKE没有从任务栏交付专用品");
+            var hostingUntil = DateTime.UtcNow.AddHours(7);
+            player.Info.OfflineHosting = true; player.Info.OfflineHostingUntil = hostingUntil;
             using var stream = new MemoryStream(); using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) player.Info.Save(writer);
             stream.Position = 0; using var reader = new BinaryReader(stream);
             var restored = new CharacterInfo(reader, Envir.Version, Envir.CustomVersion);
             check(restored.QuestInventory.Sum(item => item?.Count ?? 0) == player.Info.QuestInventory.Sum(item => item?.Count ?? 0) &&
                 restored.QuestInventory.Select(item => item?.UniqueID).SequenceEqual(player.Info.QuestInventory.Select(item => item?.UniqueID)) &&
-                restored.Inventory.Select(item => item?.UniqueID).SequenceEqual(player.Info.Inventory.Select(item => item?.UniqueID)), "原角色存档往返丢失任务栏/背包编号或数量");
+                restored.Inventory.Select(item => item?.UniqueID).SequenceEqual(player.Info.Inventory.Select(item => item?.UniqueID)) &&
+                restored.OfflineHosting && restored.OfflineHostingUntil == hostingUntil, "角色存档往返丢失任务栏/背包/托管设置或托管到期时间");
         }
         finally { connection.Disconnect(20); Envir.Main.ItemInfoList = original; }
     }

@@ -16,8 +16,12 @@ public partial class NativeSmoke
         Client.Send(new C.StartGame { CharacterIndex = (await Packet<S.LoginSuccess>()).Characters.Single().Index });
         await Until(() => State.Hero != null && State.User != null && !Client.World.Loading);
         var portrait = (HeroPortraitButton)Client.FindChild("HeroShortcut", true, false);
-        var controls = new[] { "HeroShortcut", "SummonHero", "HeroPortraitMode" }
+        var controls = new[] { "HeroShortcut", "SummonHero", "HeroPortraitMode", "HeroHudFrame" }
             .Select(name => (Control)Client.FindChild(name, true, false)).ToArray();
+        await Until(() => portrait.PortraitReady);
+        if (portrait.TextureFilter != CanvasItem.TextureFilterEnum.Nearest || portrait.Size != new Vector2(108, 90) || controls[3].Size != new Vector2(116, 116) ||
+            controls[3].GetThemeStylebox("panel") is not StyleBoxTexture skin || skin.Texture.GetWidth() != 64)
+            throw new Exception("英雄方形卡片尺寸或纹理过滤不正确。");
         var hero = State.Hero!; var user = State.User!; var originalClass = hero.Class; var originalGender = hero.Gender;
         var refresh = typeof(Main).GetMethod("RefreshCompanionPortraits", BindingFlags.Instance | BindingFlags.NonPublic)!;
         void Refresh() => refresh.Invoke(Client, null);
@@ -25,8 +29,8 @@ public partial class NativeSmoke
             Bag = user.Inventory.Select(item => item == null ? "-" : $"{item.UniqueID}:{item.ItemIndex}:{item.Count}"),
             Equipment = hero.Equipment.Select(item => item?.UniqueID ?? 0) });
         var before = Snapshot();
-        if (!controls.Select(control => control.Position.Y).SequenceEqual(new float[] { 516, 600, 600 }))
-            throw new Exception("圆形英雄区域改变了原布局位置。");
+        if (!controls.Select(control => control.Position.Y).SequenceEqual(new float[] { 512, 600, 600, 512 }))
+            throw new Exception("英雄区域改变了原布局位置。");
         using (var synthetic = Image.CreateEmpty(17, 17, false, Image.Format.Rgba8))
         {
             synthetic.Fill(Colors.Black);
@@ -35,7 +39,7 @@ public partial class NativeSmoke
             using var shaped = HeroPortraitButton.RoundPortrait(synthetic);
             if (shaped.GetPixel(0, 0).A != 0 || shaped.GetPixel(30, 30).A != 1 || shaped.GetPixel(30, 30).R > .01f ||
                 shaped.GetPixel(30, 4).G < .05f || synthetic.GetWidth() != 17 || synthetic.GetPixel(8, 8) != Colors.Black)
-                throw new Exception("圆形裁切、外缘黑底替换或内部暗部保护不正确。");
+                throw new Exception("圆形头像、外缘黑底替换或内部暗部保护不正确。");
         }
         stage = "all original class and gender portraits";
         try
@@ -48,18 +52,18 @@ public partial class NativeSmoke
                 await Until(() => portrait.Portrait != null && portrait.Portrait == Client.Assets.Sprite("Prguse", frame)?.Texture && portrait.PortraitReady);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 using var face = portrait.FaceTexture!.GetImage();
-                if (face.GetWidth() != 60 || face.GetPixel(0, 0).A != 0 || face.GetPixel(59, 59).A != 0 || face.GetPixel(30, 30).A < .99f ||
-                    portrait._HasPoint(Vector2.Zero) || !portrait._HasPoint(portrait.Size / 2))
-                    throw new Exception($"{job}/{gender}头像未正确圆形显示或命中范围仍是方框。");
+                if (face.GetWidth() != 60 || face.GetPixel(0, 0).A != 0 || face.GetPixel(59, 59).A != 0 || face.GetPixel(30, 30).A != 1 ||
+                    portrait._HasPoint(Vector2.Zero) || !portrait._HasPoint(portrait.Size / 2) || portrait._HasPoint(new Vector2(107, 89)) || portrait.LevelText != $"{hero.Level}级" || portrait.ClassName != job.ToLocalizedString())
+                    throw new Exception($"{job}/{gender}圆形头像、命中范围或实际等级职业错误。");
             }
             foreach (var gender in Enum.GetValues<MirGender>())
             {
                 hero.Class = MirClass.Wizard; hero.Gender = gender; Refresh();
                 await Until(() => portrait.Portrait == Client.Assets.Sprite("Prguse", 1401 + 10 * (int)gender)?.Texture);
-                await MoveMouse(new Vector2(700, 420)); await Screenshot("hero-circle-" + gender);
+                await MoveMouse(new Vector2(700, 420)); await Screenshot("hero-square-" + gender);
             }
             user.HasHero = false; Refresh();
-            if (controls.Any(control => control.Visible) || portrait.Portrait != null) throw new Exception("没有英雄时圆头像或控件仍显示。");
+            if (controls.Any(control => control.Visible) || portrait.Portrait != null) throw new Exception("没有英雄时头像或控件仍显示。");
         }
         finally { hero.Class = originalClass; hero.Gender = originalGender; user.HasHero = true; Refresh(); }
         await VerifyHeroVitalRings(portrait);
@@ -70,7 +74,7 @@ public partial class NativeSmoke
         var bag = GameArt("关闭背包").GetParent<Control>(); bag.Hide();
         await ClickSelectionControl(portrait); var equipment = GameArt("关闭角色").GetParent<Control>();
         await Until(() => equipment.Visible);
-        if (bag.Visible) throw new Exception("点击圆头像自动打开了背包。");
+        if (bag.Visible) throw new Exception("点击头像自动打开了背包。");
         await ClickSelectionControl(GameArt("关闭角色"));
         var mode = (OptionButton)controls[2]; var originalMode = user.HeroBehaviour;
         var selectedMode = originalMode == HeroBehaviour.Follow ? HeroBehaviour.Attack : HeroBehaviour.Follow;
@@ -83,19 +87,20 @@ public partial class NativeSmoke
         }
         await Mode(selectedMode); await Mode(originalMode);
         await ToggleHero("休息"); await Until(() => State.HeroState == HeroSpawnState.Unsummoned && portrait.SpawnState == HeroSpawnState.Unsummoned);
-        if (portrait.Health != 0 || portrait.Mana != 0 || !mode.Disabled) throw new Exception("休息状态下血蓝圆环或模式控件未同步。");
-        await MoveMouse(new Vector2(700, 420)); await Screenshot("hero-circle-resting");
+        if (portrait.Health != 0 || portrait.Mana != 0 || !mode.Disabled || portrait.LevelText != $"{State.ActiveHero!.Level}级" ||
+            portrait.ClassName != State.ActiveHero.Class.ToLocalizedString()) throw new Exception("休息状态下血蓝环、模式或保存的等级职业未同步。");
+        await MoveMouse(new Vector2(700, 420)); await Screenshot("hero-square-resting");
         await ToggleHero("召唤"); await Until(() => State.HeroState == HeroSpawnState.Summoned && portrait.SpawnState == HeroSpawnState.Summoned);
         if (Snapshot() != before) throw new Exception("头像改动改变英雄身份、装备或共用背包。");
         await VerifyHeroHudLayout();
-        GD.Print("PASS native circular hero HUD: ten original class/gender portraits, transparent corners, black-background removal with inner shadows retained, circular hit test, raised anchor/absence, original hero-window/bag/mode/rest/summon actions and asset identity.");
+        GD.Print("PASS native square hero panel: original circular faces/carved ring, ten class/gender portraits, transparent face corners, round hit test, real level/class including rest, original hero-window/bag/mode/rest/summon actions and asset identity.");
         await Client.Quit();
     }
 
     private async Task VerifyHeroVitalRings(HeroPortraitButton actual)
     {
         stage = "hero left health and right mana ring pixels";
-        var probe = new HeroPortraitButton { Portrait = actual.Portrait, FrameSource = actual.FrameSource, Level = actual.Level, SpawnState = HeroSpawnState.Summoned,
+        var probe = new HeroPortraitButton { Portrait = actual.Portrait, FrameSource = actual.FrameSource, ClassName = actual.ClassName, Level = actual.Level, SpawnState = HeroSpawnState.Summoned,
             Position = actual.Position, Size = actual.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
         actual.GetParent().AddChild(probe);
         try
@@ -118,13 +123,13 @@ public partial class NativeSmoke
                     var at = (probe.GetGlobalRect().GetCenter() + Vector2.FromAngle(angles[i]) * 33) * scale;
                     var pixel = screen.GetPixel((int)at.X, (int)at.Y);
                     var filled = i < 2 ? pixel.R > .65f && pixel.R > pixel.G * 1.4f : pixel.B > .65f && pixel.B > pixel.R * 1.5f;
-                    if (filled != sample.Filled[i]) throw new Exception($"血蓝环比例、左右颜色或边界错误：{sample.Name}/{i}/{pixel}。");
+                    if (filled != sample.Filled[i]) throw new Exception($"血蓝环比例、颜色或边界错误：{sample.Name}/{i}/{pixel}。");
                 }
                 if (sample.Name is "full" or "partial") await Screenshot("hero-rings-" + sample.Name);
             }
         }
         finally { probe.QueueFree(); }
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        GD.Print("PASS native hero ring pixels: left red health/right blue mana with original carved-gold frame, full/half/quarter/empty, negative/zero maximum/overflow, bottom-up fill and real-stat tooltip.");
+        GD.Print("PASS native hero ring pixels: left red health/right blue mana, full/half/quarter/empty, negative/zero maximum/overflow and real-stat tooltip.");
     }
 }

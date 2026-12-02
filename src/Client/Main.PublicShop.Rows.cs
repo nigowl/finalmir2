@@ -17,6 +17,7 @@ public partial class Main
             var header = new Button { Name = "PublicShopGroup", Text = $"{(publicShopExpanded.Contains(group.Key) ? "－" : "＋")} {group.Key} · {price} 金币",
                 Alignment = HorizontalAlignment.Left, ToggleMode = true, FocusMode = FocusModeEnum.None,
                 CustomMinimumSize = new Vector2(0, 30), SizeFlagsHorizontal = SizeFlags.ExpandFill, ExpandIcon = true };
+            header.SetMeta("no_selection_outline", true);
             CellStyle(header, 5); header.AddThemeConstantOverride("icon_max_width", 24); publicShopRows.AddChild(header);
             var sample = new UserItem(info) { Count = PublicShopRules.UnitCount(info) }; icons.Add((header, sample));
             header.SetPressedNoSignal(publicShopExpanded.Contains(group.Key));
@@ -40,6 +41,7 @@ public partial class Main
         var description = new ItemTipButton { Name = "PublicShopItem", Text = $"{info.FriendlyName}\n{entry.Price:N0} 金币  {PublicShopRules.UnitText(info)}",
             Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ExpandFill, ExpandIcon = true,
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.Arrow };
+        description.SetMeta("no_selection_outline", true);
         CellStyle(description, 12); description.AddThemeConstantOverride("icon_max_width", 24); row.AddChild(description);
         icons.Add((description, sample)); ItemTooltip(description, sample);
         var quantities = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };

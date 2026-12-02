@@ -38,13 +38,14 @@ public partial class NativeSmoke
             else if (key == "[@MANAGEHERO]") await Packet<S.ManageHeroes>();
             else await Packet<S.NPCResponse>();
         }
-        stage = "NPC task link above close and five-hero limit";
+        stage = "NPC grouped task link and five-hero limit";
         await Page("[@MAIN]");
         var task = (LinkButton)Client.FindChild("NpcQuestLink", true, false);
-        var close = task.GetParent().GetChildren().OfType<Control>().Single(control =>
-            control.GetChildren().OfType<LinkButton>().Any(link => link.Text == "关闭"));
-        if (task.GetIndex() >= close.GetIndex()) throw new Exception("查看任务没有排列在关闭上方。");
-        await Until(() => task.Visible); await Screenshot("npc-task-before-close");
+        var spacer = task.GetParent().GetNode<Control>("NpcQuestSpacer");
+        if (spacer.GetIndex() != task.GetIndex() - 1 || spacer.CustomMinimumSize.Y < 17 ||
+            task.GetParent().FindChildren("*", "LinkButton", true, false).OfType<LinkButton>().Any(link => link.Text == "关闭"))
+            throw new Exception("任务入口缺少分组空白，或仍显示重复关闭链接。");
+        await Until(() => task.Visible && spacer.Visible); await Screenshot("npc-task-grouped");
         await Page("[@CREATEHERO]");
         packets.RemoveAll(packet => packet is S.NewHero);
         Client.Send(new C.NewHero { Name = "第五格位英雄", Class = MirClass.Warrior, Gender = MirGender.Male });

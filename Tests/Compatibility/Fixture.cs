@@ -7,7 +7,7 @@ using Server.MirEnvir;
 internal static class Fixture
 {
     // Keep deterministic gameplay changes in disposable data, never in the reference world.
-    public static void Create(string destination, bool tradeAccounts = false, bool guildAccount = false, bool catalog = false, bool guidedCompanions = false, bool gmAccount = false, bool skillEffects = false, bool companionRespawns = false, bool publicServices = false, bool actionItems = false, bool social = false, bool movementStates = false, bool guildWars = false, bool guildCreation = false, bool objectNames = false, bool itemOwners = false, bool healthDisplay = false, bool itemPrices = false)
+    public static void Create(string destination, bool tradeAccounts = false, bool guildAccount = false, bool catalog = false, bool guidedCompanions = false, bool gmAccount = false, bool skillEffects = false, bool companionRespawns = false, bool publicServices = false, bool actionItems = false, bool social = false, bool movementStates = false, bool guildWars = false, bool guildCreation = false, bool objectNames = false, bool itemOwners = false, bool healthDisplay = false, bool itemPrices = false, bool classAvailability = false)
     {
         var reference = new Mir2.Hosting.ProjectPaths().Data;
         var root = Path.GetFullPath(destination);
@@ -130,7 +130,7 @@ internal static class Fixture
             File.WriteAllText(Path.Combine("Envir", "NPCs", "00Default.txt"), "[@_CustomCommand(UiCommand)]\n#SAY\n自定义命令检查。\n");
             File.WriteAllText(Path.Combine("Envir", "Drops", "NativeTarget.txt"), $"1/1 Gold 1000\n1/1 {potion.Name}\n");
             File.WriteAllText(Path.Combine("Envir", "NPCs", "NativeShop.txt"),
-                $"[@MAIN]\n#ACT\nMOV A10 7\nMOV A11 \"\"\n#SAY\n{{<$USERNAME>/KHAKI}}，来啦！我就是{{<$NPCNAME>/KHAKI}}。\n生命：{{<$HP>/<$MAXHP>/RED}}　魔力：{{<$MP>/<$MAXMP>/ROYALBLUE}}\n当前佩戴：{{左：<$RING_L>　右：<$RING_R>/CORAL}}\n变量：<$OUTPUT(A10)>|<$OUTPUT(A11)>|<$OUTPUT(a10)>\n<购买/@BUY> <出售/@SELL> <仓库/@STORAGE> <修理/@REPAIR> <<输入检查/@@INPUT/Green>>\n\n[@@INPUT]\n#ACT\nMOV A12 %INPUTSTR\n#SAY\n输入结果：|<$OUTPUT(A12)>|\n<返回/@MAIN>\n\n[@@HIDDEN]\n#SAY\n不应执行的页面。\n\n[@SELL]\n#SAY\nSell supplies.\n<Back/@MAIN>\n\n[@REPAIR]\n#SAY\nRepair supplies.\n<Back/@MAIN>\n\n[@STORAGE]\n#SAY\nAccount storage.\n<Back/@MAIN>\n\n[Quests]\n1\n2\n3\n\n[Types]\n{(int)ItemType.Potion}\n{(int)ItemType.Weapon}\n{(int)ItemType.Armour}\n\n[Trade]\n{potion.Name} 1\n" +
+                $"[@MAIN]\n#ACT\nMOV A10 7\nMOV A11 \"\"\n#SAY\n{{<$USERNAME>/KHAKI}}，来啦！我就是{{<$NPCNAME>/KHAKI}}。\n生命：{{<$HP>/<$MAXHP>/RED}}　魔力：{{<$MP>/<$MAXMP>/ROYALBLUE}}\n当前佩戴：{{左：<$RING_L>　右：<$RING_R>/CORAL}}\n变量：<$OUTPUT(A10)>|<$OUTPUT(A11)>|<$OUTPUT(a10)>\n<购买/@BUY> <出售/@SELL> <仓库/@STORAGE> <修理/@REPAIR> <<输入检查/@@INPUT/Green>>\n\n[@@INPUT]\n#ACT\nMOV A12 %INPUTSTR\n#SAY\n输入结果：|<$OUTPUT(A12)>|\n<返回/@MAIN>\n\n[@@HIDDEN]\n#SAY\n不应执行的页面。\n\n[@SELL]\n#SAY\nSell supplies.\n<Back/@MAIN>\n\n[@REPAIR]\n#SAY\nRepair supplies.\n<Back/@MAIN>\n\n[@STORAGE]\n#SAY\nAccount storage.\n<Back/@MAIN>\n\n[Quests]\n1\n2\n-2\n3\n-3\n\n[Types]\n{(int)ItemType.Potion}\n{(int)ItemType.Weapon}\n{(int)ItemType.Armour}\n\n[Trade]\n{potion.Name} 1\n" +
                 string.Join("\n", world.ItemInfoList.Where(item => item.Type == ItemType.Weapon).Take(20).Select(item => $"{item.Name} 1")) + "\n");
             File.WriteAllText(Path.Combine("Configs", "WorldMap.ini"), "[Setup]\nEnabled=False\n\n[Layout]\n");
             if (catalog)
@@ -170,7 +170,7 @@ internal static class Fixture
             {
                 first.Respawns.Clear(); second.Respawns.Clear(); first.SafeZones[0].Size = 20;
                 var role = world.CharacterList.Single(character => character.Name == "NativeGM");
-                role.AccountInfo.Gold = 10000; role.HP = role.MP = 10000; role.Inventory = new UserItem[80];
+                role.AccountInfo.Gold = 1000000; role.HP = role.MP = 10000; role.Inventory = new UserItem[80];
                 world.SaveAccounts();
             }
             world.SaveDB();
@@ -207,6 +207,7 @@ internal static class Fixture
                 ini.Write("Guilds", "MinimumLevel", 1); ini.Save();
                 world.SaveAccounts();
             }
+            if (classAvailability) ClassAvailabilityFixture.Configure(world, root);
             if (guildWars) GuildWarFixture.Configure(world, first, start, root);
             if (guildCreation) GuildCreationFixture.Configure(world, first, start, root);
             if (objectNames) ObjectNameFixture.Configure(world, first, start, root);

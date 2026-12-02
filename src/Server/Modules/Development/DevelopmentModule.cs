@@ -40,6 +40,18 @@ public static class DevelopmentModule
             if (result.Changed > 0) await runtime.Restart(CancellationToken.None);
             return result.Details;
         });
+        group.MapPost("/hero-skill-books/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareHeroSkillBooks, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { skillBooks = count };
+        });
+        group.MapPost("/item-descriptions/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareItemDescriptions, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { items = count };
+        });
         group.MapPost("/mengchong-dailies/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
         {
             var count = await runtime.Invoke(definitions.PrepareMengchongDailies, token);
@@ -54,7 +66,7 @@ public static class DevelopmentModule
             var world = Envir.Main;
             IEnumerable<CatalogRow> rows = kind switch
             {
-                "items" => world.ItemInfoList.Select(i => new CatalogRow(i.Index, i.Name, $"{i.Type.ToLocalizedString()} · 要求{i.RequiredAmount} · {i.Price}金币 · 堆叠上限{i.StackSize}")),
+                "items" => world.ItemInfoList.Select(i => new CatalogRow(i.Index, i.FriendlyName, $"{i.Type.ToLocalizedString()} · 要求{i.RequiredAmount} · {i.Price}金币 · 堆叠上限{i.StackSize}")),
                 "monsters" => world.MonsterInfoList.Select(m => new CatalogRow(m.Index, m.Name, $"等级{m.Level} · 生命{m.Stats[Stat.HP]} · 经验{m.Experience}")),
                 "maps" => world.MapInfoList.Select(m => new CatalogRow(m.Index, m.Title, m.FileName)),
                 "npcs" => world.NPCInfoList.Select(n => new CatalogRow(n.Index, n.Name, $"地图{n.MapIndex} ({n.Location.X},{n.Location.Y}) · {n.FileName}")),

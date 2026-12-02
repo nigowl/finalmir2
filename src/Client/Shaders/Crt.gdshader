@@ -9,7 +9,8 @@ uniform float curvature : hint_range(0.0, 5.0, 1.0) = 3.0;
 void fragment() {
     float level = clamp((strength - 1.0) / 4.0, 0.0, 1.0);
     vec2 position = SCREEN_UV * 2.0 - 1.0;
-    vec2 curve = position * (1.0 + position.yx * position.yx * clamp(curvature, 0.0, 5.0) * 0.012);
+    // 弧面只弯曲内部，四边固定，保留完整HUD且不生成黑边。
+    vec2 curve = position * (1.0 + position.yx * position.yx * (1.0 - position * position) * clamp(curvature, 0.0, 5.0) * 0.012);
     vec2 uv = curve * 0.5 + 0.5;
     vec2 offset = SCREEN_PIXEL_SIZE * 1.15;
     vec3 centre = texture(screen_texture, uv).rgb;
@@ -25,8 +26,7 @@ void fragment() {
     vec2 pixel = floor(SCREEN_UV / SCREEN_PIXEL_SIZE);
     vec3 mask = vec3(1.0 - mix(0.12, 0.28, level));
     mask[int(mod(pixel.x, 3.0))] = 1.0;
-    float vignette = pow(max(16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y), 0.0), 0.185);
+    float vignette = mix(0.72, 1.0, pow(max(16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y), 0.0), 0.185));
     float flicker = 1.0 + sin(TIME * 50.0) * 0.0025;
-    float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-    COLOR = vec4(colour * mask * scan * vignette * flicker * inside * 1.12, 1.0);
+    COLOR = vec4(colour * mask * scan * vignette * flicker * 1.12, 1.0);
 }

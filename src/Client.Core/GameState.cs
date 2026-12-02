@@ -8,6 +8,9 @@ public sealed class Actor
     public const int MoveDuration = 600;
     public int RunContinuationWindow => Math.Max(1100, LastMoveDelay + 100);
     public const int MovementBuffer = 34;
+    public int WalkAnimationDuration { get; set; } = MoveDuration;
+    public int RunAnimationDuration { get; set; } = MoveDuration;
+    private int motionFrameDuration = MoveDuration;
     public PlayerActionTiming PlayerTiming { get; init; } = PlayerActionTiming.Default;
     public int MoveDelay => (Kind == ObjectType.Player ? PlayerTiming.MoveMilliseconds : MoveDuration) * (Poison.HasFlag(PoisonType.Slow) ? 2 : 1);
     public int LastMoveDelay => (Kind == ObjectType.Player ? PlayerTiming.MoveMilliseconds : MoveDuration) * (movementSlowed ? 2 : 1);
@@ -35,6 +38,9 @@ public sealed class Actor
     private bool skillMovement;
     private int remoteMoveDuration;
     private double movementPhase;
+    private float motionLength, motionStride = 1, motionCornerStride = 1;
+    private int actionSettleDuration;
+    private MirDirection motionCornerDirection;
     public bool Dead, Hidden, Harvested, RidingMount;
     public int Image, Armour, Weapon = -1, Hair;
     public EquipmentGlow EquipmentGlow;
@@ -57,20 +63,35 @@ public sealed class Actor
         if (moving && location == Location && Action == action) { Direction = direction; return; }
         var interval = now - MotionTime;
         var continuous = !isSkillMovement && !skillMovement && (Kind == ObjectType.Monster && moving || Kind == ObjectType.Player && action is MirAction.Walking or MirAction.Running) &&
-            Action is MirAction.Walking or MirAction.Running && interval >= 100 && interval <= (Kind == ObjectType.Player ? MoveDelay + 250 : 2000) &&
+            Action is MirAction.Walking or MirAction.Running && interval >= 100 && interval <= (Kind == ObjectType.Player ? MoveDelay + 250 : Math.Max(2000L, motionFrameDuration * 2L)) &&
             Math.Max(Math.Abs(location.X - Location.X), Math.Abs(location.Y - Location.Y)) <= (Kind == ObjectType.Player ? 3 : 2);
         // 回执间隔包含网络和帧调度；从当前画面接续，不回跳或在每步末尾切站立。
-        var phase = continuous && Kind == ObjectType.Player ? MovementAnimationElapsed(now, MoveDuration) / (double)MoveDuration : 0;
+        var phase = continuous ? MovementPhaseAt(now) : 0;
+        var previousDuration = actionSettleDuration > 0 ? actionSettleDuration : MovementDuration(MoveDuration);
+        var settling = !moving && action is not (MirAction.Dead or MirAction.Skeleton) && !skillMovement && location == Location &&
+            (Action is MirAction.Walking or MirAction.Running || actionSettleDuration > 0 && interval < actionSettleDuration);
+        var settle = settling ? (int)Math.Clamp(previousDuration - interval, 0, 100) : 0;
+        var finishCorner = settle > 0 && motionCornerFraction > 0 && interval < previousDuration * motionCornerFraction;
+        var previousCorner = motionCorner;
         var cornerPending = continuous && motionCornerFraction > 0 && now - MotionTime < MovementDuration(MoveDuration) * motionCornerFraction;
-        motionOrigin = continuous || action == MirAction.Pushed ? PositionAt(now, MoveDuration) : new(Location.X, Location.Y);
+        motionOrigin = continuous || action == MirAction.Pushed || settle > 0 ? PositionAt(now, MoveDuration) : new(Location.X, Location.Y);
         // 转弯先走完已确认的一段；过密回执不积压路径，回到上一确认格重新同步。
         if (cornerPending) motionOrigin = new(Location.X, Location.Y);
-        motionCorner = new(Location.X, Location.Y);
+        motionCorner = finishCorner ? previousCorner : new(Location.X, Location.Y);
+        motionCornerDirection = Direction;
         var remaining = System.Numerics.Vector2.Abs(motionCorner - motionOrigin);
         var firstLength = Math.Max(remaining.X, remaining.Y);
-        motionCornerFraction = continuous && firstLength > 0 && Math.Max(dx, dy) > 0 ? firstLength / (firstLength + Math.Max(dx, dy)) : 0;
+        var lastSpan = System.Numerics.Vector2.Abs(new System.Numerics.Vector2(location.X, location.Y) - motionCorner);
+        var lastLength = finishCorner ? Math.Max(lastSpan.X, lastSpan.Y) : Math.Max(dx, dy);
+        motionCornerFraction = (continuous || finishCorner) && firstLength > 0 && lastLength > 0 ? firstLength / (firstLength + lastLength) : 0;
         remoteMoveDuration = continuous && movementSlowed == Poison.HasFlag(PoisonType.Slow) ? (int)interval : 0;
         movementPhase = phase;
+        motionCornerStride = motionStride;
+        motionStride = Math.Max(1, Math.Max(dx, dy));
+        var span = System.Numerics.Vector2.Abs(new System.Numerics.Vector2(location.X, location.Y) - motionOrigin);
+        motionLength = motionCornerFraction > 0 ? firstLength + lastLength : Math.Max(span.X, span.Y);
+        actionSettleDuration = settle;
+        motionFrameDuration = Math.Max(1, action == MirAction.Running ? RunAnimationDuration : WalkAnimationDuration);
         Previous = Location;
         MotionTime = now;
         Location = location; Direction = direction; Action = action; ActionTime = MotionTime;
@@ -83,20 +104,31 @@ public sealed class Actor
         if (Action == MirAction.Pushed) return Kind == ObjectType.Player ? PlayerTiming.Scale(500) : 500;
         var step = !skillMovement && Action is MirAction.Walking or MirAction.Running;
         var duration = remoteMoveDuration > 0 ? remoteMoveDuration :
-            (Kind == ObjectType.Player ? step ? animationDuration * PlayerTiming.MoveMilliseconds / MoveDuration : PlayerTiming.Scale(animationDuration) : animationDuration) *
+            (Kind == ObjectType.Player ? step ? animationDuration * PlayerTiming.MoveMilliseconds / MoveDuration : PlayerTiming.Scale(animationDuration) : step ? motionFrameDuration : animationDuration) *
             (step && movementSlowed ? 2 : 1);
         // 留两帧显示余量吸收回执抖动；坐标始终不越过已确认终点。
         return duration + (Kind == ObjectType.Player && step ? MovementBuffer : 0);
     }
 
-    public long MovementAnimationElapsed(long now, int duration) => (long)((movementPhase +
-        Math.Max(0, now - MotionTime) / (double)Math.Max(1, MovementDuration(MoveDuration))) * duration);
+    // 补走的尾程同样推进脚步，不能把每次回执都当成固定一轮动画。
+    public double MovementPhaseAt(long now)
+    {
+        var travelled = Math.Clamp((now - MotionTime) / (double)Math.Max(1, MovementDuration(MoveDuration)), 0, 1) * motionLength;
+        var cornerLength = motionLength * motionCornerFraction;
+        return movementPhase + Math.Min(travelled, cornerLength) / motionCornerStride + Math.Max(0, travelled - cornerLength) / motionStride;
+    }
+
+    public long MovementAnimationElapsed(long now, int duration) => (long)(MovementPhaseAt(now) * duration);
+
+    public MirDirection MovementDirectionAt(long now) => !skillMovement && Action is MirAction.Walking or MirAction.Running &&
+        motionCornerFraction > 0 && now - MotionTime < MovementDuration(MoveDuration) * motionCornerFraction ? motionCornerDirection : Direction;
 
     public System.Numerics.Vector2 PositionAt(long now, int duration)
     {
         var end = new System.Numerics.Vector2(Location.X, Location.Y);
-        if (Action is not (MirAction.Walking or MirAction.Running or MirAction.Pushed or MirAction.Jump or MirAction.DashAttack)) return end;
-        var progress = Math.Clamp((now - MotionTime) / (float)Math.Max(1, MovementDuration(duration)), 0, 1);
+        var settling = actionSettleDuration > 0;
+        if (!settling && Action is not (MirAction.Walking or MirAction.Running or MirAction.Pushed or MirAction.Jump or MirAction.DashAttack)) return end;
+        var progress = Math.Clamp((now - MotionTime) / (float)Math.Max(1, settling ? actionSettleDuration : MovementDuration(duration)), 0, 1);
         if (motionCornerFraction > 0)
             return progress < motionCornerFraction
                 ? System.Numerics.Vector2.Lerp(motionOrigin, motionCorner, progress / motionCornerFraction)
@@ -129,6 +161,7 @@ public sealed partial class GameState
     public readonly Dictionary<string, string> GroupMaps = new(StringComparer.OrdinalIgnoreCase);
     public readonly Dictionary<string, Point> GroupLocations = new(StringComparer.OrdinalIgnoreCase);
     public int GroupRevision, Ping;
+    public bool OfflineHostingEnabled;
     public AttackMode CurrentAttackMode { get; private set; } = AttackMode.Peace;
     public List<SelectInfo> Characters = new();
     public decimal InventoryWeight => User?.Inventory.Where(item => item?.Info != null).Sum(item => item.Weight) ?? 0;
@@ -144,6 +177,7 @@ public sealed partial class GameState
     private void NotifyItemMessage(string text, ChatType type = ChatType.System2)
     { Message?.Invoke(text); ItemMessage?.Invoke(text, type); }
     public Actor? Me => User != null ? Actors.GetValueOrDefault(User.ObjectID) : null;
+    public EquipmentSetCatalog EquipmentSets { get; private set; } = new();
     public void Reset()
     {
         PlayerTiming = PlayerActionTiming.Default;
@@ -151,7 +185,9 @@ public sealed partial class GameState
     }
     private void ClearCharacter()
     {
-        ResetItemOwnerNames();
+        OfflineHostingEnabled = false;
+        automaticCombatTargets.Clear(); recentAttackers.Clear(); automaticCombatUpdated = 0;
+        ResetItemOwnerNames(); EquipmentSets = new();
         InTrapRock = false; OpenDoors.Clear();
         PublicShop = null; PublicShopRevision++; QuestNavigation.Clear();
         User = null; Map = null; Actors.Clear(); ActiveSkills.Clear(); DisabledSkills.Clear(); UserBuffs.Clear(); BaseStats = null; NpcId = 0;
@@ -168,12 +204,14 @@ public sealed partial class GameState
 
     public void Apply(Packet packet)
     {
+        ObserveAutomaticCombat(packet);
         if (ApplyMovement(packet) || ApplySocial(packet) || ApplyPublicServices(packet)) return;
         ApplyTrade(packet);
         ApplyGuild(packet);
         ApplyGuildStorage(packet);
         switch (packet)
         {
+            case S.EquipmentSetsChanged p: EquipmentSets = p.Catalog; InventoryRevision++; break;
             case S.ChangeAMode p:
                 if (Enum.IsDefined(p.Mode)) { CurrentAttackMode = p.Mode; NotifyMessage($"攻击模式：{p.Mode.ToLocalizedString()}。", ChatType.System); }
                 break;
@@ -268,7 +306,7 @@ public sealed partial class GameState
                 if (newMonster) Actors[p.ObjectID] = monster = new Actor { Id = p.ObjectID, Kind = ObjectType.Monster, Location = p.Location, Previous = p.Location };
                 // 归属刷新复用原对象；只有位置、造型或生死变化才丢弃旧动作插值。
                 if (monster!.Location != p.Location || monster.Image != (int)p.Image || monster.Dead != p.Dead)
-                { monster.Move(p.Location, p.Direction, MirAction.Standing); monster.Previous = p.Location; monster.Casting = false; }
+                { monster.Move(p.Location, p.Direction, p.Dead ? MirAction.Dead : MirAction.Standing); monster.Previous = p.Location; monster.Casting = false; }
                 monster.Name = p.Name; monster.Direction = p.Direction; monster.Image = (int)p.Image;
                 monster.Dead = p.Dead; monster.Hidden = p.Hidden; monster.Harvested = p.Skeleton;
                 monster.Colour = p.NameColour; monster.AI = p.AI; monster.MasterObjectId = p.MasterObjectId; monster.Poison = p.Poison;
@@ -291,11 +329,11 @@ public sealed partial class GameState
             case S.ObjectWalk p: Move(p.ObjectID, p.Location, p.Direction, MirAction.Walking); break;
             case S.ObjectRun p: Move(p.ObjectID, p.Location, p.Direction, MirAction.Running); break;
             case S.ObjectDied p:
-                Move(p.ObjectID, p.Location, p.Direction, MirAction.Die);
-                if (Actors.TryGetValue(p.ObjectID, out var corpse)) corpse.Dead = true;
+                if (Actors.TryGetValue(p.ObjectID, out var corpse) && !corpse.Dead)
+                { corpse.Move(p.Location, p.Direction, MirAction.Die); corpse.Dead = true; corpse.Harvested = false; }
                 break;
             case S.ObjectHarvested p: if (Actors.TryGetValue(p.ObjectID, out var harvested)) harvested.Harvested = true; break;
-            case S.Death: if (Me != null) { Me.Dead = true; Me.Action = MirAction.Die; Me.ActionTime = Environment.TickCount64; } break;
+            case S.Death: if (Me is { Dead: false }) { Me.Move(Me.Location, Me.Direction, MirAction.Die); Me.Dead = true; Me.Harvested = false; } break;
             case S.Revived: if (Me != null) { Me.Dead = false; Me.Action = MirAction.Standing; } break;
             case S.ObjectRevived p: if (Actors.TryGetValue(p.ObjectID, out var revived)) { revived.Dead = false; revived.Action = MirAction.Standing; } break;
             case S.ObjectHealth p: if (Actors.TryGetValue(p.ObjectID, out var hp)) hp.Health = p.Percent; break;
@@ -375,6 +413,16 @@ public sealed partial class GameState
                     if (p.Equipment != null) { User.Equipment = p.Equipment; Bind(p.Equipment); }
                     RefreshLooks(); InventoryRevision++;
                 }
+                break;
+            case S.RefineItem p: Remove(p.UniqueID, int.MaxValue); InventoryRevision++; break;
+            case S.ItemUpgraded p:
+                Bind(p.Item);
+                if (User != null) { var upgraded = Array.FindIndex(User.Inventory, item => item?.UniqueID == p.Item.UniqueID); if (upgraded >= 0) User.Inventory[upgraded] = p.Item; }
+                InventoryRevision++; break;
+            case S.Awakening p:
+                if (p.removeID >= 0) { Remove((ulong)p.removeID, int.MaxValue); InventoryRevision++; }
+                if (p.result < 0) NotifyMessage(p.result switch { -2 => "觉醒等级已满。", -3 => "觉醒所需金币不足。", _ => "当前不能觉醒，请检查装备、材料及NPC条件。" }, ChatType.Hint);
+                else if (p.result == 0) NotifyMessage("觉醒失败，装备按原规则损坏。", ChatType.Hint);
                 break;
             case S.RefreshItem p:
                 Bind(p.Item);
@@ -491,6 +539,7 @@ public sealed partial class GameState
                 else NotifyMessage(p.Message, p.Type); break;
             case S.ObjectChat p: NotifyMessage(p.Text, p.Type); break;
             case S.LogOutSuccess p: ClearCharacter(); Characters = p.Characters; break;
+            case S.OfflineHostingStatus p: OfflineHostingEnabled = p.Enabled; break;
             case S.ReturnToLogin: ClearCharacter(); Characters.Clear(); break;
             case S.Disconnect: ClearCharacter(); break;
         }
@@ -575,15 +624,21 @@ public sealed partial class GameState
     }
     public Stats CalculateStats()
     {
-        // shortcut: 展示仍省略套装和部分被动公式；伤害与穿戴合法性由原服务端决定。
+        // shortcut: 展示仍省略旧固定套装和部分被动公式；伤害与穿戴合法性由原服务端决定。
         var stats = new Stats();
         if (User == null) return stats;
         foreach (var stat in BaseStats?.Stats ?? []) stats[stat.Type] = stat.Calculate(User.Class, User.Level);
         foreach (var item in User.Equipment.Where(item => item?.Info != null)) { stats.Add(item.Info.Stats); stats.Add(item.AddedStats); }
+        foreach (var set in EquipmentSets.Sets)
+        foreach (var bonus in set.Bonuses)
+            if (global::EquipmentSets.Active(set, bonus.Pieces, User.Equipment)) stats.Add(bonus.Stats);
         stats[Stat.MagicBlood] = 0; // 储量属于物品，不计入人物战斗属性。
         foreach (var buff in UserBuffs.Values.Where(buff => !buff.Paused && buff.Stats != null)) stats.Add(buff.Stats);
         stats[Stat.HP] += stats[Stat.HP] * stats[Stat.HPRatePercent] / 100;
         stats[Stat.MP] += stats[Stat.MP] * stats[Stat.MPRatePercent] / 100;
+        foreach (var (stat, rate) in new[] { (Stat.MaxAC, Stat.MaxACRatePercent), (Stat.MaxMAC, Stat.MaxMACRatePercent),
+            (Stat.MaxDC, Stat.MaxDCRatePercent), (Stat.MaxMC, Stat.MaxMCRatePercent), (Stat.MaxSC, Stat.MaxSCRatePercent) })
+            stats[stat] += stats[stat] * stats[rate] / 100;
         return stats;
     }
 }

@@ -18,7 +18,7 @@ public sealed partial class SystemSettings(DevelopmentFiles files)
         Validate(edit.Values);
         var document = files.Read(Setup);
         AdminChanges.Match(Version(document, Current()), edit.Version);
-        PublicShopCatalogRules.Validate(PublicShopCatalogRules.Current(Envir.Main), Envir.Main, loading: true, defaultPriceRate: (decimal)edit.Values.PublicShopPriceRate);
+        PublicShopCatalogRules.Validate(Envir.Main.PublicShopCatalog ?? PublicShopCatalogRules.Current(Envir.Main), Envir.Main, loading: true, defaultPriceRate: (decimal)edit.Values.PublicShopPriceRate);
         var restart = edit.Values.SafeZoneBorder != Settings.SafeZoneBorder || edit.Values.SafeZoneHealing != Settings.SafeZoneHealing || edit.Values.SkillCooldownRate != Settings.SkillCooldownRate ||
             edit.Values.PlayerMoveMilliseconds != Settings.PlayerTiming.MoveMilliseconds ||
             edit.Values.PlayerActionSpeedPercent != Settings.PlayerTiming.ActionSpeedPercent;
@@ -32,13 +32,15 @@ public sealed partial class SystemSettings(DevelopmentFiles files)
     {
         MaxUser = Settings.MaxUser, MaxIP = Settings.MaxIP,
         MaxAccountsPerIPHour = Settings.MaxAccountsPerIPHour, MaxCharactersPerIPHour = Settings.MaxCharactersPerIPHour,
+        MaxOfflineHostingHours = Settings.MaxOfflineHostingHours, MaxOfflineHostingOnline = Settings.MaxOfflineHostingOnline,
         AllowNewAccount = Settings.AllowNewAccount, AllowChangePassword = Settings.AllowChangePassword,
         AllowLogin = Settings.AllowLogin, AllowNewCharacter = Settings.AllowNewCharacter, AllowDeleteCharacter = Settings.AllowDeleteCharacter,
         AllowCreateWarrior = Settings.AllowCreateWarrior, AllowCreateWizard = Settings.AllowCreateWizard, AllowCreateTaoist = Settings.AllowCreateTaoist,
         AllowCreateAssassin = Settings.AllowCreateAssassin, AllowCreateArcher = Settings.AllowCreateArcher,
         RequireStoragePassword = Settings.RequireStoragePassword,
         PublicShopPriceRate = Settings.PublicShopPriceRate,
-        ExpRate = Settings.ExpRate, DropRate = Settings.DropRate, SaveDelay = Settings.SaveDelay,
+        ExpRate = Settings.ExpRate, DropRate = Settings.DropRate, AutoIdentifyEquipmentDrops = Settings.AutoIdentifyEquipmentDrops,
+        FreeQuestTeleport = Settings.FreeQuestTeleport, SaveDelay = Settings.SaveDelay,
         ItemTimeOut = Settings.ItemTimeOut, PlayerDiedItemTimeOut = Settings.PlayerDiedItemTimeOut, PKDelay = Settings.PKDelay,
         SafeZoneBorder = Settings.SafeZoneBorder, SafeZoneHealing = Settings.SafeZoneHealing, ExpMobLevelDifference = Settings.ExpMobLevelDifference,
         AutoLearnSkills = Settings.AutoLearnSkills, AutoLearnWarriorSkills = Settings.AutoLearnWarriorSkills.ToArray(),
@@ -48,16 +50,21 @@ public sealed partial class SystemSettings(DevelopmentFiles files)
     });
     private static void Apply(ServerSettings s)
     {
+        var enabledClasses = Settings.EnabledClasses;
         Settings.MaxUser = (ushort)s.MaxUser; Settings.MaxIP = (ushort)s.MaxIP;
         Settings.MaxAccountsPerIPHour = (ushort)s.MaxAccountsPerIPHour; Settings.MaxCharactersPerIPHour = (ushort)s.MaxCharactersPerIPHour;
+        Settings.MaxOfflineHostingHours = s.MaxOfflineHostingHours; Settings.MaxOfflineHostingOnline = s.MaxOfflineHostingOnline;
         Settings.AllowNewAccount = s.AllowNewAccount; Settings.AllowChangePassword = s.AllowChangePassword;
         Settings.AllowLogin = s.AllowLogin; Settings.AllowNewCharacter = s.AllowNewCharacter; Settings.AllowDeleteCharacter = s.AllowDeleteCharacter;
         Settings.AllowCreateWarrior = s.AllowCreateWarrior; Settings.AllowCreateWizard = s.AllowCreateWizard; Settings.AllowCreateTaoist = s.AllowCreateTaoist;
         Settings.AllowCreateAssassin = s.AllowCreateAssassin; Settings.AllowCreateArcher = s.AllowCreateArcher; Settings.RequireStoragePassword = s.RequireStoragePassword;
         var shopRateChanged = Settings.PublicShopPriceRate != s.PublicShopPriceRate;
         Settings.PublicShopPriceRate = s.PublicShopPriceRate;
-        if (shopRateChanged) foreach (var player in Envir.Main.Players) player.InvalidatePublicShop();
-        Settings.ExpRate = s.ExpRate; Settings.DropRate = s.DropRate; Settings.SaveDelay = s.SaveDelay;
+        if (enabledClasses != Settings.EnabledClasses)
+            foreach (var player in Envir.Main.Players) player.RefreshClassAvailability();
+        else if (shopRateChanged) foreach (var player in Envir.Main.Players) player.InvalidatePublicShop();
+        Settings.ExpRate = s.ExpRate; Settings.DropRate = s.DropRate; Settings.AutoIdentifyEquipmentDrops = s.AutoIdentifyEquipmentDrops;
+        Settings.FreeQuestTeleport = s.FreeQuestTeleport; Settings.SaveDelay = s.SaveDelay;
         Settings.ItemTimeOut = s.ItemTimeOut; Settings.PlayerDiedItemTimeOut = s.PlayerDiedItemTimeOut; Settings.PKDelay = s.PKDelay;
         Settings.SafeZoneBorder = s.SafeZoneBorder; Settings.SafeZoneHealing = s.SafeZoneHealing; Settings.ExpMobLevelDifference = s.ExpMobLevelDifference;
         Settings.AutoLearnSkills = s.AutoLearnSkills; Settings.AutoLearnWarriorSkills = s.AutoLearnWarriorSkills.ToArray();
@@ -78,6 +85,7 @@ public sealed partial class SystemSettings(DevelopmentFiles files)
         if (s is null) throw new InvalidDataException("缺少系统设置。");
         Range(s.MaxUser, 1, 65535, "最大在线连接数"); Range(s.MaxIP, 1, 65535, "同 IP 最大连接数");
         Range(s.MaxAccountsPerIPHour, 0, 65535, "同 IP 每小时注册次数"); Range(s.MaxCharactersPerIPHour, 0, 65535, "同 IP 每小时建角次数");
+        Range(s.MaxOfflineHostingHours, 1, 12, "离线托管连续时长"); Range(s.MaxOfflineHostingOnline, 0, 100, "同时托管人数");
         if (!float.IsFinite(s.ExpRate) || s.ExpRate < .01f || s.ExpRate > 1000)
             throw new InvalidDataException("经验倍率须为 0.01–1000。");
         if (!float.IsFinite(s.DropRate) || s.DropRate < .01f || s.DropRate > 100)
@@ -96,6 +104,7 @@ public sealed partial class SystemSettings(DevelopmentFiles files)
     {
         ["Network"] = new() { ["MaxUser"] = s.MaxUser.ToString(), ["MaxIP"] = s.MaxIP.ToString(),
             ["MaxAccountsPerIPHour"] = s.MaxAccountsPerIPHour.ToString(), ["MaxCharactersPerIPHour"] = s.MaxCharactersPerIPHour.ToString() },
+        ["Hosting"] = new() { ["MaxOfflineHostingHours"] = s.MaxOfflineHostingHours.ToString(), ["MaxOfflineHostingOnline"] = s.MaxOfflineHostingOnline.ToString() },
         ["Permission"] = new()
         {
             ["AllowNewAccount"] = s.AllowNewAccount.ToString(), ["AllowChangePassword"] = s.AllowChangePassword.ToString(), ["AllowLogin"] = s.AllowLogin.ToString(),
@@ -105,6 +114,8 @@ public sealed partial class SystemSettings(DevelopmentFiles files)
         },
         ["Game"] = new()
         {
+            ["AutoIdentifyEquipmentDrops"] = s.AutoIdentifyEquipmentDrops.ToString(),
+            ["FreeQuestTeleport"] = s.FreeQuestTeleport.ToString(),
             ["PublicShopPriceRate"] = s.PublicShopPriceRate.ToString(CultureInfo.CurrentCulture),
             ["ExpRate"] = s.ExpRate.ToString(CultureInfo.CurrentCulture), ["DropRate"] = s.DropRate.ToString(CultureInfo.CurrentCulture),
             ["ItemTimeOut"] = s.ItemTimeOut.ToString(), ["PlayerDiedItemTimeOut"] = s.PlayerDiedItemTimeOut.ToString(), ["PKDelay"] = s.PKDelay.ToString(),

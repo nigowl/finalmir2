@@ -13,7 +13,7 @@ public partial class Main
             var button = new SkillIconButton { Name = $"SkillShortcut{number}", Assets = Assets, Position = OriginalArt.QuickSlotPosition(number + 5),
                 Size = new Vector2(32, 32), ShowSlotFrame = true, FocusMode = FocusModeEnum.None };
             CellStyle(button); quickBars.AddChild(button); skillBar.Add(button);
-            var label = Text(button, $"F{number}", 1, 0, 28); label.AddThemeFontSizeOverride("font_size", 9); label.Size = new Vector2(28, 14);
+            var label = Text(button, $"F{number}", 1, 0, 28); label.AddThemeFontSizeOverride("font_size", ClientUi.Micro - 1); label.Size = new Vector2(28, 14);
             label.AddThemeColorOverride("font_shadow_color", Colors.Black); label.AddThemeConstantOverride("shadow_offset_x", 1); label.AddThemeConstantOverride("shadow_offset_y", 1);
             button.Pressed += () => { var index = State.User?.Magics.FindIndex(magic => magic.Key == key) ?? -1; if (index >= 0) Cast(index); };
         }

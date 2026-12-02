@@ -8,6 +8,34 @@ namespace Crystal.Native;
 
 public partial class NativeSmoke
 {
+    private async Task VerifyBusyConnection()
+    {
+        if (AssetsPortIsDefault()) throw new InvalidOperationException("繁忙连接检查仅允许隔离版本。");
+        stage = "original IP gate and bounded pre-welcome reconnect";
+        await Until(() => Client.HandshakeReady);
+        await ToSignal(GetTree().CreateTimer(5.2), SceneTreeTimer.SignalName.Timeout);
+        using var gate = new System.Net.Sockets.TcpClient();
+        await gate.ConnectAsync(Client.Assets.Host, Client.Assets.GamePort);
+        using var timeout = new CancellationTokenSource(10000);
+        var header = new byte[4]; await gate.GetStream().ReadExactlyAsync(header, timeout.Token);
+        if (BitConverter.ToUInt16(header, 0) != 4 || BitConverter.ToInt16(header, 2) != 0)
+            throw new Exception("原IP限流夹具未获得真实Connected。");
+        var began = Environment.TickCount64;
+        var reconnect = Client.Connect(Argument("--server"));
+        await Until(() => WindowField<string>("connectionError").Contains("繁忙"));
+        if (Client.HandshakeReady || WindowField<int>("connectionAttempt") != 1) throw new Exception("暂拒连接提前就绪或消耗整轮重试预算。");
+        await reconnect;
+        var elapsed = Environment.TickCount64 - began;
+        if (!Client.HandshakeReady || WindowField<int>("connectionAttempt") != 1 || elapsed is < 4000 or > 14000 || State.User != null)
+            throw new Exception($"繁忙连接没有在原首轮预算内完成版本握手：{elapsed}ms。");
+        var materials = Client.Assets.ItemCatalog.GroupBy(item => item.Name).Where(group => group.All(item => item.Material)).Select(group => group.Key).ToHashSet();
+        if (!State.PlayerTiming.Equals(Client.Assets.PlayerTiming) || materials.Count == 0 || !materials.SetEquals(State.MaterialItemNames))
+            throw new Exception("暂拒重连丢失服务端动作时序或材料目录。");
+        await Screenshot("connection-busy-recovered");
+        GD.Print($"PASS native original IP gate: pre-welcome rejection recovered in {elapsed}ms within first 30-second attempt; no login or asset request.");
+        await Client.Quit();
+    }
+
     private async Task VerifyConnectionFailures()
     {
         stage = "five real connection attempts and manual retry";
@@ -70,7 +98,8 @@ public partial class NativeSmoke
             {
                 await ToSignal(GetTree().CreateTimer(6), SceneTreeTimer.SignalName.Timeout);
                 var connect = Client.Connect(Argument("--server"));
-                if (Client.Assets.Ready || hud.Texture != original || Client.Theme.GetIcon("close", "Window") != originalClose)
+                // 缓存命中可立即就绪，是否闪空应核对实际界面纹理。
+                if (hud.Texture != original || Client.Theme.GetIcon("close", "Window") != originalClose)
                     throw new Exception("重连开始时 HUD 或窗口主题闪空。");
                 await connect;
             }

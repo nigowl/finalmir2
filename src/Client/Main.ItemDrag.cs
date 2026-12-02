@@ -52,7 +52,7 @@ public partial class Main
 
     private void ProcessItemDrag()
     {
-        var item = State.User?.Inventory.FirstOrDefault(item => item?.UniqueID == draggedItem);
+        var item = State.User?.Inventory.Concat(State.User.QuestInventory).FirstOrDefault(item => item?.UniqueID == draggedItem);
         item ??= State.Storage.FirstOrDefault(item => item?.UniqueID == draggedStorageItem);
         item ??= State.TradeItems.FirstOrDefault(item => item?.UniqueID == draggedTradeItem);
         item ??= State.GuildStorage.FirstOrDefault(entry => entry?.Item.UniqueID == draggedGuildItem)?.Item;
@@ -76,16 +76,24 @@ public partial class Main
     private void InventoryDragInput(InputEvent input)
     {
         if (input is InputEventMouseMotion motion) itemDragPosition = motion.Position;
-        if (SkillPreparationBusy || heroItemPending != null || appraisalPending != null) return;
+        if (SkillPreparationBusy || heroItemPending != null || appraisalPending != null || ActiveItemServiceRequest != null) return;
         if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse || State.User == null || scene != "game") return;
         itemDragPosition = mouse.Position;
         if (mouse.Pressed)
         {
             var hovered = GetViewport().GuiGetHoveredControl();
             var source = inventorySlots.FirstOrDefault(pair => pair.button == hovered && pair.button.IsVisibleInTree() && pair.button.GetGlobalRect().HasPoint(mouse.Position));
-            if (source.button == null) return;
-            if (selectingAppraisalScroll != 0)
-            { if (!appraisalScrollDialog.Visible) SelectAppraisalEquipment(State.User.Inventory.ElementAtOrDefault(source.slot)); GetViewport().SetInputAsHandled(); return; }
+            if (source.button == null)
+            {
+                var material = questBagButtons.FindIndex(button => button == hovered && button.IsVisibleInTree());
+                if (shopMode == PanelType.Refine && ItemServiceOpen && material >= 0)
+                {
+                    inventoryDragSource = State.User.Inventory.Length + material; inventoryDragShortcut = false;
+                    draggedItem = State.User.QuestInventory[material]?.UniqueID ?? 0; itemDragStart = mouse.Position;
+                    GetViewport().SetInputAsHandled();
+                }
+                return;
+            }
             inventoryDragSource = source.slot; itemDragStart = mouse.Position;
             inventoryDragShortcut = IsItemShortcut(source.button);
             draggedItem = State.User.Inventory.ElementAtOrDefault(source.slot)?.UniqueID ?? 0;
@@ -105,13 +113,14 @@ public partial class Main
 
     private void ReleaseInventoryDrag(Vector2 position)
     {
+        if (SelectRefineMaterialAt(position)) return;
         var from = Array.FindIndex(State.User!.Inventory, item => item?.UniqueID == draggedItem);
         if (from < 0) return;
         var destinationButton = InventoryDropAt(position, State.User.Inventory[from]);
         var storageSlot = StorageCellAtMouse(); var tradeSlot = TradeCellAtMouse(); var guildSlot = GuildCellAtMouse();
-        if (equipmentSlots.IsVisibleInTree() && equipmentSlots.GetGlobalRect().HasPoint(position) && ItemPresentation.Slots(State.User.Inventory[from].Info.Type).Length > 0)
+        if (repairCell.IsVisibleInTree() && repairCell.GetGlobalRect().HasPoint(position)) SelectRepairItem(draggedItem);
+        else if (equipmentSlots.IsVisibleInTree() && equipmentSlots.GetGlobalRect().HasPoint(position) && ItemPresentation.Slots(State.User.Inventory[from].Info.Type).Length > 0)
             UseItem(draggedItem);
-        else if (repairCell.IsVisibleInTree() && repairCell.GetGlobalRect().HasPoint(position)) SelectRepairItem(draggedItem);
         else if (guildSlot >= 0) StoreGuildItem(from, guildStorageRow * 8 + guildSlot);
         else if (tradeSlot >= 0) OfferTradeItem(from, tradeSlot);
         else if (storageSlot >= 0) StoreInventory(from, storagePage * Globals.StorageGridSize + storageSlot);

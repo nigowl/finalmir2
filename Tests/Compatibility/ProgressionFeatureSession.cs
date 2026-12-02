@@ -118,7 +118,10 @@ internal static class ProgressionFeatureSession
                     await connection.Send(new C.CallNPC { ObjectID = npc.Id, Key = "[@MAIN]" }); await Until(() => packets.OfType<S.NPCResponse>().Any());
                     await connection.Send(new C.AcceptQuest { NPCIndex = npc.Id, QuestIndex = Id("Quest") }); await Until(() => state.Quests.ContainsKey(Id("Quest")));
                     if (!state.Quests[Id("Quest")].Completed) throw new Exception("材料栏已有收集物未计入接取任务。");
+                    packets.Clear();
                     await connection.Send(new C.FinishQuest { QuestIndex = Id("Quest"), SelectedItemIndex = -1 }); await Until(() => state.CompletedQuests.Contains(Id("Quest")));
+                    if (packets.OfType<S.GainExperience>().Sum(packet => packet.Amount) != 17)
+                        throw new Exception("任务经验受怪物经验倍率影响，或实际经验回执与任务定义不一致。");
                     if (state.User.QuestInventory.Where(item => item?.ItemIndex == Id("Meat")).Sum(item => item.Count) != 1 || state.User.Gold != gold - 35 + 17)
                         throw new Exception("真实任务交付未准确扣材料/发金币或误删剩余材料。");
                     packets.Clear(); await connection.Send(new C.CallNPC { ObjectID = npc.Id, Key = "[@MAIN]" }); await Until(() => packets.OfType<S.NPCResponse>().Any());

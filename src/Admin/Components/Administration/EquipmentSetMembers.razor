@@ -1,0 +1,17 @@
+<MudTable T="EquipmentSetItem" Items="Members" Dense="true" RowsPerPage="10">
+    <HeaderContent><MudTh>部位</MudTh><MudTh>装备</MudTh><MudTh>穿戴要求</MudTh>@if(Remove.HasDelegate){<MudTh>操作</MudTh>}</HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.Type.ToLocalizedString()</MudTd>
+        <MudTd><img class="admin-item-icon" src="@($"/asset-preview?library=Items&index={context.Image}")" alt="" loading="lazy" />@context.Name (#@context.Id)</MudTd>
+        <MudTd>@context.Requirement</MudTd>
+        @if(Remove.HasDelegate){<MudTd Class="admin-row-actions"><MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" OnClick="@(()=>Remove.InvokeAsync(context.Id))">移除</MudButton></MudTd>}
+    </RowTemplate>
+    <NoRecordsContent><MudText>尚未添加装备。</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="每页条数" PageSizeOptions="new[]{10,20,50}" /></PagerContent>
+</MudTable>
+@code{
+    [Parameter,EditorRequired] public EquipmentSetDefinition Set{get;set;}=new();
+    [Parameter,EditorRequired] public EquipmentSetItem[] Items{get;set;}=[];
+    [Parameter] public EventCallback<int> Remove{get;set;}
+    private IEnumerable<EquipmentSetItem> Members=>Items.Where(item=>Set.Items.Contains(item.Id)).OrderBy(item=>item.Type).ThenBy(item=>item.Id);
+}

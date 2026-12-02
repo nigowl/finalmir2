@@ -87,3 +87,12 @@
 :where(.admin-compact,.admin-dialog) .mud-stack-row>.mud-button{align-self:center;flex-shrink:0}
 .admin-toolbar>.mud-input-control,.admin-resource-filters .mud-input-control{margin-block:0}
 .admin-resource-filters>.mud-grid-item{display:flex;align-items:center}
+
+.equipment-set-sidebar{border-right:1px solid var(--mud-palette-divider)}
+.equipment-set-names{max-height:70vh;overflow-y:auto}.equipment-set-bonus{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--mud-palette-divider)}
+@media(max-width:959px){.equipment-set-sidebar{border-right:0}.equipment-set-names{max-height:260px}}
+
+.admin-item-preview-target { display:inline-flex; align-items:center; cursor:help; }
+.admin-item-preview-target:focus-visible { outline:1px solid var(--mud-palette-primary); outline-offset:3px; }
+.admin-item-summary { min-width:220px; max-width:360px; max-height:65vh; overflow:auto; text-align:left; white-space:pre-line; line-height:1.6; }
+.admin-item-summary strong { display:block; margin-bottom:5px; }

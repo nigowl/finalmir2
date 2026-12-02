@@ -15,7 +15,7 @@ public partial class WorldView : Node2D
     private readonly List<(SpriteImage image, Vector2 position, float opacity)> glow = new();
     private GlowLayer glowLayer = null!;
     private CombatTextLayer combatTextLayer = null!;
-    private readonly List<(Actor Actor, float Depth)> drawActors = new();
+    private readonly List<(Actor Actor, float Depth, bool Ground)> drawActors = new();
     public uint Selected;
     private bool loadingMap;
     public bool Loading => loadingMap || Map != null && !initialTerrainReady;
@@ -155,6 +155,7 @@ public partial class WorldView : Node2D
         UpdateHover(GetGlobalMousePosition(), GetViewport().GuiGetHoveredControl() != null);
         PrefetchTerrain();
         ProcessEffects(frameTime);
+        ProcessActorVisuals(frameTime);
         combatTexts.RemoveAll(text => frameTime - text.Start >= text.Duration);
         QueueRedraw(); equipmentGlowLayer.QueueRedraw(); glowLayer.QueueRedraw(); combatTextLayer.QueueRedraw();
     }
@@ -185,9 +186,11 @@ public partial class WorldView : Node2D
         drawActors.Clear();
         foreach (var actor in State.Actors.Values)
         {
-            var depth = Visual(actor, now).Y;
-            if (depth >= fromY && depth < bounds.ObjectToY + 1) drawActors.Add((actor, depth));
+            var depth = DrawDepth(actor, now);
+            if (depth >= fromY && depth < bounds.ObjectToY + 1) drawActors.Add((actor, depth, GroundActor(actor, now)));
         }
+        foreach (var entry in actorVisuals.Values)
+            if (entry.RemovedAt >= 0) drawActors.Add((entry.Actor, entry.Actor.Location.Y, true));
         drawActors.Sort(CompareDrawOrder);
         var actorIndex = 0;
         for (var y = fromY; y <= bounds.FloorToY; y++)
@@ -206,7 +209,7 @@ public partial class WorldView : Node2D
         }
         for (var y = fromY; y <= bounds.ObjectToY; y++)
         {
-            while (actorIndex < drawActors.Count && (int)Math.Floor(drawActors[actorIndex].Depth) == y && (drawActors[actorIndex].Actor.Dead || drawActors[actorIndex].Actor.Kind == ObjectType.Item))
+            while (actorIndex < drawActors.Count && (int)Math.Floor(drawActors[actorIndex].Depth) == y && drawActors[actorIndex].Ground)
                 DrawActor(drawActors[actorIndex++].Actor, now);
             for (var x = fromX; x <= toX; x++)
             {
@@ -239,17 +242,24 @@ public partial class WorldView : Node2D
         DrawSpells(now);
     }
 
-    private static int CompareDrawOrder((Actor Actor, float Depth) a, (Actor Actor, float Depth) b)
+    private static int CompareDrawOrder((Actor Actor, float Depth, bool Ground) a, (Actor Actor, float Depth, bool Ground) b)
     {
         var order = Math.Floor(a.Depth).CompareTo(Math.Floor(b.Depth));
         if (order != 0) return order;
         var left = a.Actor; var right = b.Actor;
-        order = (right.Dead || right.Kind == ObjectType.Item).CompareTo(left.Dead || left.Kind == ObjectType.Item);
+        order = b.Ground.CompareTo(a.Ground);
         if (order != 0) return order;
         order = a.Depth.CompareTo(b.Depth);
         if (order != 0) return order;
         order = left.Location.X.CompareTo(right.Location.X);
         return order != 0 ? order : left.Id.CompareTo(right.Id);
+    }
+
+    internal float DrawDepth(Actor actor, long now)
+    {
+        var depth = Visual(actor, now).Y;
+        // 移动动画整段使用服务端确认格排序，避免角色插值经过相邻屋顶层时被地表图短暂盖住。
+        return actor.Kind == ObjectType.Player && actor.Action is MirAction.Walking or MirAction.Running ? actor.Location.Y : depth;
     }
 
     private static bool IsFloor(SpriteImage image) => image.Size == new Vector2(48, 32) || image.Size == new Vector2(96, 64);

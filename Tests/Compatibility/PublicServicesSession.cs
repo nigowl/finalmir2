@@ -42,6 +42,68 @@ internal static class PublicServicesSession
             using var http = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("MIR2_SERVER")!) };
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", File.ReadAllText(paths.AdminKeyFile).Trim());
             http.DefaultRequestHeaders.Add("X-Mir2-Version", paths.VersionId);
+            async Task SetFreeQuestTeleport(bool enabled)
+            {
+                var settings = (await http.GetFromJsonAsync<ServerSettingsDocument>("/management/settings"))!;
+                using var response = await http.PutAsJsonAsync("/management/settings", new ServerSettingsEdit(settings.Values with { FreeQuestTeleport = enabled }, settings.Version));
+                Check(response.IsSuccessStatusCode, "任务免费传送设置保存失败：" + await response.Content.ReadAsStringAsync());
+            }
+            async Task CheckQuestTeleport()
+            {
+                var shop = state.Actors.Values.Single(actor => actor.Kind == ObjectType.Merchant && actor.Name == "Native Shop");
+                packets.Clear(); await connection.Send(new C.CallNPC { ObjectID = shop.Id, Key = "[@MAIN]" });
+                await Until(() => packets.OfType<S.NPCResponse>().Any(response => response.Page.Count > 0));
+                await SetFreeQuestTeleport(true);
+                var scrollIndex = state.Items.Values.Single(item => item.Name == "RandomTeleport").Index;
+                int ScrollCount() => state.User!.Inventory.Where(item => item?.ItemIndex == scrollIndex).Sum(item => (int)item.Count);
+                packets.Clear(); await connection.Send(new C.QuestNavigationRequest { QuestIndex = 1, RequestId = 77 });
+                await Until(() => state.QuestNavigation.TryGetValue(1, out var navigation) && navigation.RequestId == 77);
+                var target = state.QuestNavigation[1].Targets.Single(item => item.Id == 0);
+                var initialScrolls = ScrollCount();
+                Check(initialScrolls is > 0 and <= 10 && target.MapIndex != state.Map!.MapIndex, "任务传送测试没有跨图目标或合理数量的随机传送卷轴。");
+                packets.Clear(); await connection.Send(new C.QuestTeleportRequest { QuestIndex = 1, TargetId = 0, RequestId = 1 });
+                await Until(() => packets.OfType<S.QuestTeleportResult>().Any(result => result.RequestId == 1));
+                var free = packets.OfType<S.QuestTeleportResult>().Single(result => result.RequestId == 1);
+                Check(free.Success && !free.ScrollConsumed && ScrollCount() == initialScrolls && state.Map!.MapIndex == target.MapIndex,
+                    "免费任务传送未跨图到达目标或错误消耗卷轴。");
+                Check(packets.OfType<S.NPCResponse>().Any(response => response.Page.Count == 0), "任务传送后没有清除原 NPC 对话会话。");
+                await SetFreeQuestTeleport(false);
+                packets.Clear(); await connection.Send(new C.QuestTeleportRequest { QuestIndex = 1, TargetId = 0, RequestId = 2 });
+                await Until(() => packets.OfType<S.QuestTeleportResult>().Any(result => result.RequestId == 2));
+                Check(packets.OfType<S.QuestTeleportResult>().Single(result => result.RequestId == 2).RequiresConfirmation && ScrollCount() == initialScrolls,
+                    "收费任务传送确认前移动或扣除了卷轴。");
+                packets.Clear(); await connection.Send(new C.QuestTeleportRequest { QuestIndex = 1, TargetId = 0, RequestId = 2 });
+                await Until(() => packets.OfType<S.QuestTeleportResult>().Any(result => result.RequestId == 2));
+                Check(packets.OfType<S.QuestTeleportResult>().Single(result => result.RequestId == 2).RequiresConfirmation && ScrollCount() == initialScrolls,
+                    "重复确认请求修改了传送或卷轴状态。");
+                for (var consumed = 0; consumed < initialScrolls; consumed++)
+                {
+                    var id = 3 + consumed;
+                    packets.Clear(); await connection.Send(new C.QuestTeleportRequest { QuestIndex = 1, TargetId = 0, RequestId = id, Confirmed = true });
+                    await Until(() => packets.OfType<S.QuestTeleportResult>().Any(result => result.RequestId == id));
+                    Check(packets.OfType<S.QuestTeleportResult>().Single(result => result.RequestId == id).Success && ScrollCount() == initialScrolls - consumed - 1,
+                        "确认后没有准确消耗1张随机传送卷轴。");
+                    if (consumed == 0)
+                    {
+                        packets.Clear(); await connection.Send(new C.QuestTeleportRequest { QuestIndex = 1, TargetId = 0, RequestId = id, Confirmed = true });
+                        await Until(() => packets.OfType<S.QuestTeleportResult>().Any(result => result.RequestId == id));
+                        Check(ScrollCount() == initialScrolls - 1, "重复成功传送回执重复扣除了卷轴。");
+                    }
+                }
+                var arrived = state.User!.Location; var noScrollId = 3 + initialScrolls; packets.Clear();
+                await connection.Send(new C.QuestTeleportRequest { QuestIndex = 1, TargetId = 0, RequestId = noScrollId, Confirmed = true });
+                await Until(() => packets.OfType<S.QuestTeleportResult>().Any(result => result.RequestId == noScrollId));
+                var noScroll = packets.OfType<S.QuestTeleportResult>().Single(result => result.RequestId == noScrollId);
+                Check(noScroll.ContinueNavigation && !noScroll.Success && ScrollCount() == 0 && state.User.Location == arrived,
+                    "无卷轴时没有继续步行导航，或擅自传送/扣除卷轴。");
+                await SetFreeQuestTeleport(true);
+            }
+            if (args.Contains("--quest-teleport-only"))
+            {
+                await CheckQuestTeleport();
+                packets.Clear(); await connection.Send(new C.LogOut()); await Until(() => packets.OfType<S.LogOutSuccess>().Any());
+                Console.WriteLine("PASS task target direct teleport, paid confirmation, single-scroll charge and no-scroll navigation over original TCP."); return;
+            }
             using (var prepared = await http.PostAsync("/management/development/public-shop/prepare", null))
                 Check(prepared.IsSuccessStatusCode, "补给规格保存失败：" + await prepared.Content.ReadAsStringAsync());
             async Task Rate(float rate)
@@ -144,10 +206,11 @@ internal static class PublicServicesSession
             await Until(() => state.QuestNavigation.TryGetValue(2, out var navigation) && navigation.RequestId == 77);
             var target = state.QuestNavigation[2].Targets.Single(item => item.Id == 1);
             Check(target.MapIndex == 2 && target.Reachable && target.NextLocation != target.Location && target.Name == "NativeDanger", "跨图任务未使用真实目标/正常出口。");
+            await CheckQuestTeleport();
             File.WriteAllText(record, Snapshot());
         }
         packets.Clear(); await connection.Send(new C.LogOut()); await Until(() => packets.OfType<S.LogOutSuccess>().Any());
         Console.WriteLine(args.Contains("--verify-save") ? "PASS public services original TCP restart: gold, XP, item IDs/counts preserved." :
-            "PASS public services original TCP: 46-to-80 slots, full-bag rejection/stack merge, guild horn fixed price, x100 cross-stack purchase, x10 amulet packs, magic blood stone, capacity/gold/price/replay rejection and quest waypoint.");
+            "PASS public services original TCP: 46-to-80 slots, full-bag rejection/stack merge, guild horn fixed price, x100 cross-stack purchase, x10 amulet packs, magic blood stone, permission-checked quest NPC teleport/fee, capacity/gold/price/replay rejection and quest waypoint.");
     }
 }

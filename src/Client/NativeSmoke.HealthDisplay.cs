@@ -9,7 +9,7 @@ public partial class NativeSmoke
 {
     private async Task VerifyHealthDisplay()
     {
-        var path = Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS") ?? "";
+        var path = WindowField<string>("settingsFile");
         if (!path.Contains("mir2-health.", StringComparison.Ordinal)) throw new InvalidOperationException("血量验证必须使用隔离设置。");
         stage = "血量原TCP登录";
         await Until(() => Client.HandshakeReady);
@@ -78,7 +78,7 @@ public partial class NativeSmoke
         var popup = curvature.GetPopup();
         await Until(() => popup.Visible);
         if (popup.ThemeTypeVariation != "GameOptionPopup" || !popup.TransparentBg ||
-            popup.GetThemeStylebox("panel") is not StyleBoxFlat { BgColor.A: > .5f and < 1, BorderWidthLeft: 1 })
+            popup.GetThemeStylebox("panel") is not StyleBoxFlat { BorderWidthLeft: 1 } || !FrameHasOpacity(popup.GetThemeStylebox("panel")))
             throw new Exception("选项下拉仍为花边框或非半透明背景。");
         await Screenshot("option-popup"); popup.Hide();
         await ClickSelectionControl(sound);

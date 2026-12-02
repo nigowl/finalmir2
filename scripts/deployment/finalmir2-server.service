@@ -3,9 +3,6 @@ Description=FinalMir2 游戏与资源服务
 After=network.target
 RequiresMountsFor=/devdata/finalmir2
 ConditionPathIsMountPoint=/devdata
-ConditionPathExists=/devdata/finalmir2/data/runtime/mir2.sqlite3
-ConditionPathExists=/devdata/finalmir2/data/assets/import-report.json
-ConditionPathIsDirectory=/devdata/finalmir2/data/world/Configs
 
 [Service]
 Type=simple
@@ -14,9 +11,11 @@ Group=finalmir2
 WorkingDirectory=/devdata/finalmir2/server
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=DOTNET_ENVIRONMENT=Production
+EnvironmentFile=-/etc/default/finalmir2
 Environment=MIR2_BIND_ADDRESS=0.0.0.0
 Environment=MIR2_GAME_PORT=7000
 Environment=MIR2_RESOURCE_PORT=5080
+ExecStartPre=/devdata/finalmir2/server/start.sh --check-data
 ExecStart=/devdata/finalmir2/server/start.sh
 Restart=on-failure
 RestartSec=10
@@ -29,7 +28,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/devdata/finalmir2/data
+ReadWritePaths=/devdata/finalmir2/data/versions
 
 [Install]
 WantedBy=multi-user.target

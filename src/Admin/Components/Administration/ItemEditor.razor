@@ -1,0 +1,43 @@
+@inject IDialogService Dialogs
+@using System.Text.Json
+<NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="BeforeNavigation" />
+<AdminDialog Title="物品属性" OnClose="Close" OnSave="Save" Busy="busy" Dirty="Dirty" CanSave="@(Dirty && valid)" SaveConfirmation="确认保存此物品的属性？将备份数据库、保存在线角色并正常重启游戏引擎，客户端需要重新连接。">
+    <DialogContent>
+        @if(error!=null){<MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@error</MudAlert>}
+        @if(busy){<MudProgressLinear Indeterminate="true" />}
+        @if(draft!=null)
+        {
+            <MudText Typo="Typo.h6"><img class="admin-item-icon" src="@($"/asset-preview?library=Items&index={draft.Image}")" alt="" />@draft.Name (#@Id)</MudText>
+            <MudText Typo="Typo.caption">@draft.Type.ToLocalizedString() · 外观 @draft.Shape · 图标 @draft.Image · 堆叠 @draft.StackSize</MudText>
+            <MudForm @bind-IsValid="valid">
+                <fieldset disabled="@busy" class="monster-drop-editor"><ItemAttributes Value="draft" Changed="Changed" /></fieldset>
+            </MudForm>
+        }
+    </DialogContent>
+</AdminDialog>
+@code{
+    [CascadingParameter] private IMudDialogInstance Dialog{get;set;}=null!;
+    [Parameter] public int Id{get;set;}
+    private ItemDefinition? draft;
+    private string original="";
+    private string? error;
+    private bool busy,valid=true;
+    private bool Dirty=>draft!=null&&JsonSerializer.Serialize(draft)!=original;
+    protected override async Task OnInitializedAsync()
+    {
+        busy=true;
+        try{draft=await Api.Get<ItemDefinition>($"management/admin/items/{Id}");original=JsonSerializer.Serialize(draft);}
+        catch(Exception e){error=e.Message;}finally{busy=false;}
+    }
+    private Task Changed(){StateHasChanged();return Task.CompletedTask;}
+    private async Task Save()
+    {
+        if(busy||draft==null||!Dirty||!valid)return;
+        busy=true;error=null;
+        try{var result=await Api.Put<ActionResult>($"management/admin/items/{Id}",draft);Dialog.Close(DialogResult.Ok(result.Message));}
+        catch(Exception e){error=e.Message;}finally{busy=false;}
+    }
+    private void Close(){if(!busy)Dialog.Cancel();}
+    private async Task BeforeNavigation(LocationChangingContext context)
+    {if(busy||Dirty&&!await AdminDialog.Confirm(Dialogs,"放弃未保存修改","离开将放弃当前物品的未保存修改。","放弃修改"))context.PreventNavigation();}
+}

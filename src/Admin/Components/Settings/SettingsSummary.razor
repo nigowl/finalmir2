@@ -21,6 +21,8 @@
             ("删除角色",On(value.AllowDeleteCharacter),"允许玩家删除角色"),("仓库密码",On(value.RequireStoragePassword),"存取前验证仓库密码")],
         "game"=>[
             ("经验倍率",$"{value.ExpRate:0.##} 倍","影响击杀和任务经验"),("掉落倍率",$"{value.DropRate:0.##} 倍","也影响任务金币奖励"),
+            ("掉落装备自动鉴定",On(value.AutoIdentifyEquipmentDrops),"仅鉴定开启后怪物新掉落的装备，已有装备保持原状"),
+            ("任务导航免费传送",On(value.FreeQuestTeleport),value.FreeQuestTeleport?"点击可达任务目标时不消耗卷轴":"每次点击可达任务目标消耗1张随机传送卷轴"),
             ("公共商店价格倍率",$"{value.PublicShopPriceRate:0.##} 倍","未单独设置倍率的商品跟随此值；商品倍率留空恢复跟随"),
             ("普通掉落保留",$"{value.ItemTimeOut} 分钟","应用于后续掉落"),("死亡掉落保留",$"{value.PlayerDiedItemTimeOut} 分钟","应用于后续死亡掉落"),
             ("PK 值衰减间隔",$"{value.PKDelay} 秒","下一次衰减后使用新间隔"),("怪物等级差经验",On(value.ExpMobLevelDifference),"按角色与怪物的等级差调整经验")],
@@ -29,6 +31,9 @@
             ("安全区边界",On(value.SafeZoneBorder),"安全区边界效果"),("安全区恢复",On(value.SafeZoneHealing),"安全区内自动恢复"),
             ("怪物召回",On(value.MonsterRecallEnabled),"怪物定义也须允许召回"),("召回距离",$"{value.MonsterRecallRange} 格","与目标的触发距离"),
             ("召回冷却",$"{value.MonsterRecallCooldown} 毫秒","两次召回的最小间隔")],
+        "hosting"=>[
+            ("最大连续托管时长",$"{value.MaxOfflineHostingHours} 小时","玩家启用托管后，角色连续登录的最长时间"),
+            ("同时托管人数",value.MaxOfflineHostingOnline==0?"关闭":value.MaxOfflineHostingOnline.ToString(),"0 关闭托管；按本服并发在线托管角色数限制")],
         _=>[]
     };
 }

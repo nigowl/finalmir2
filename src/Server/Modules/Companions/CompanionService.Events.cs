@@ -16,6 +16,7 @@ public sealed partial class CompanionService
             handshaken=true;return;
         }
         if(e.Kind=="worker-failed")throw new IOException(e.Reason);
+        if(HandleOfflineHosting(e))return;
         if(!live.TryGetValue(e.Id,out var current)||e.Session!=current.Session)return;
         var r=store.Get(e.Id);current.Heartbeat=DateTimeOffset.UtcNow;
         if(e.Kind is "llm"or"llm-goal"or"llm-duel"){RequestLlm(e,r,current);return;}

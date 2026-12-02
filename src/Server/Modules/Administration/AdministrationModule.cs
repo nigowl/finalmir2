@@ -7,6 +7,14 @@ public static class AdministrationModule
     public static void MapAdministration(this RouteGroupBuilder management)
     {
         var group = management.MapGroup("/admin");
+        group.MapGet("/items/{id:int}", (GameRuntime runtime, ItemDefinitions definitions, int id, CancellationToken token) =>
+            runtime.Invoke(() => definitions.Read(id), token));
+        group.MapPut("/items/{id:int}", async (GameRuntime runtime, ItemDefinitions definitions, int id, ItemDefinition edit, CancellationToken token) =>
+        {
+            await runtime.Invoke(() => { definitions.Save(id, edit); return true; }, token);
+            await runtime.Restart(CancellationToken.None);
+            return new ActionResult("物品属性已保存，游戏引擎已正常重启。");
+        });
         group.MapGet("/monsters/{id:int}", (GameRuntime runtime, MonsterDefinitions definitions, int id, CancellationToken token) =>
             runtime.Invoke(() => definitions.Read(id), token));
         group.MapPut("/monsters/{id:int}", async (GameRuntime runtime, MonsterDefinitions definitions, int id, MonsterDefinition edit, CancellationToken token) =>

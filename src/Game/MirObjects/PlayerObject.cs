@@ -425,6 +425,14 @@ namespace Server.MirObjects
 
             Info.LastIP = Connection.IPAddress;
             Info.LastLogoutDate = Envir.Now;
+            if (!Connection.OfflineHostingLogin && Info.OfflineHosting &&
+                reason is 21 or 22 or 23 && Envir.IsPasswordValid(Connection.LoginPassword))
+            {
+                OfflineHostingRegistry.Set(Account, Info, Connection.LoginPassword);
+                Info.OfflineHostingUntil = Envir.Now.AddHours(Settings.MaxOfflineHostingHours);
+                Account.OfflineHostingHandoff = reason == 23;
+                Envir.Main.SaveAccounts();
+            }
 
             Report.Disconnected(logReason);
             Connection.WorldMapSetupSent = false;
@@ -491,6 +499,7 @@ namespace Server.MirObjects
             base.Process();
 
             ProcessMagicBloodStone();
+            ProcessAutomaticCombatInformation();
 
             if (Settings.RestedPeriod > 0 && Envir.Time > RestedTime)
             {
@@ -591,16 +600,22 @@ namespace Server.MirObjects
             {
                 LastRevivalTime = Envir.Time + 300000;
 
-                for (var i = (int)EquipmentSlot.RingL; i <= (int)EquipmentSlot.RingR; i++)
+                for (var i = 0; i < Info.Equipment.Length; i++)
                 {
                     var item = Info.Equipment[i];
 
                     if (item == null) continue;
-                    if (!(item.Info.Unique.HasFlag(SpecialItemMode.Revival)) || item.CurrentDura < 1000) continue;
+                    var ringRevival = (i == (int)EquipmentSlot.RingL || i == (int)EquipmentSlot.RingR) && item.Info.Unique.HasFlag(SpecialItemMode.Revival);
+                    if (!(ringRevival || EquipmentAppraisal.SpecialMode(item).HasFlag(SpecialItemMode.Revival)) || item.CurrentDura < 1000) continue;
                     SetHP(Stats[Stat.HP]);
                     item.CurrentDura = (ushort)(item.CurrentDura - 1000);
                     Enqueue(new S.DuraChanged { UniqueID = item.UniqueID, CurrentDura = item.CurrentDura });
                     RefreshStats();
+                    ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.SecondChanceAtLife), ChatType.System);
+                    return;
+                }
+                if (TryConfiguredSetRevival())
+                {
                     ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.SecondChanceAtLife), ChatType.System);
                     return;
                 }
@@ -957,7 +972,7 @@ namespace Server.MirObjects
 
             for (int i = CurrentMap.NPCs.Count - 1; i >= 0; i--)
             {
-                if (Functions.InRange(CurrentMap.NPCs[i].CurrentLocation, CurrentLocation, Globals.DataRange))
+                if (Functions.InRange(CurrentMap.NPCs[i].CurrentLocation, CurrentLocation, Globals.NpcRange))
                     CurrentMap.NPCs[i].CheckVisible(this);
             }
             Report.Levelled(Level);
@@ -995,7 +1010,9 @@ namespace Server.MirObjects
         public void CheckQuestInfo(QuestInfo info)
         {
             if (Connection.SentQuestInfo.Contains(info)) return;
-            Enqueue(new S.NewQuestInfo { Info = info.CreateClientQuestInfo(this) });
+            var clientInfo = info.CreateClientQuestInfo(this);
+            sentQuestRewards[info.Index] = clientInfo.RewardsSelectItem.Select(reward => (reward.Item.Index, reward.Count)).ToArray();
+            Enqueue(new S.NewQuestInfo { Info = clientInfo });
             Connection.SentQuestInfo.Add(info);
         }
         public void CheckRecipeInfo(RecipeInfo info)
@@ -1079,6 +1096,16 @@ namespace Server.MirObjects
         }
         public void StartGame()
         {
+            if (!Connection.OfflineHostingLogin)
+            {
+                var changed=false;
+                foreach(var character in Account.Characters)
+                    if(character.OfflineHostingUntil!=DateTime.MinValue)
+                    {character.OfflineHostingUntil=DateTime.MinValue;changed=true;}
+                OfflineHostingRegistry.RemoveAccount(Account.Index);
+                if(changed)Envir.Main.SaveAccounts();
+            }
+            Account.OfflineHostingHandoff = false;
             Map temp = Envir.GetMap(CurrentMapIndex);
 
             if (temp != null && temp.Info.NoReconnect)
@@ -1195,6 +1222,7 @@ namespace Server.MirObjects
             GetItemInfo(Connection);
             GetMapInfo(Connection);
             GetUserInfo(Connection);
+            SendOfflineHostingStatus();
 
             Spawned();
 
@@ -1376,6 +1404,39 @@ namespace Server.MirObjects
                 Envir.OnlineRankingCount[(int)Class + 1]++;
             }
         }
+
+        public void SetOfflineHosting(C.OfflineHostingRequest request)
+        {
+            if (IsGM || Account == null)
+            {
+                SendOfflineHostingStatus(false, IsGM ? "GM角色不能使用离线托管。" : "当前角色账户状态不可用。", false);
+                if (request.Enabled) ReceiveChat(IsGM ? "GM角色不能使用离线托管。" : "当前角色账户状态不可用。", ChatType.System);
+                return;
+            }
+            if(request.Enabled&&Settings.MaxOfflineHostingOnline==0)
+            {
+                SendOfflineHostingStatus(reason: "服务器当前已关闭离线托管。", canEnable: false);
+                ReceiveChat("服务器当前已关闭离线托管。",ChatType.System);
+                return;
+            }
+            var changed = Info.OfflineHosting != request.Enabled || Info.OfflineHostingUntil != DateTime.MinValue;
+            Info.OfflineHosting = request.Enabled;
+            Info.OfflineHostingUntil = DateTime.MinValue;
+            Account.OfflineHostingHandoff = false;
+            if (!request.Enabled) OfflineHostingRegistry.Remove(Info.Index);
+            if (changed) Envir.Main.SaveAccounts();
+            SendOfflineHostingStatus();
+            if (changed) ReceiveChat(request.Enabled ? "已启用离线托管；下线后将继续发展，最长时长由服务器设置。" : "已关闭离线托管。", ChatType.System);
+        }
+
+        private void SendOfflineHostingStatus(bool? enabled=null, string reason="", bool? canEnable=null) => Enqueue(new S.OfflineHostingStatus
+        {
+            Enabled = enabled ?? Info.OfflineHosting,
+            CanEnable = canEnable ?? (!IsGM && Account != null && Settings.MaxOfflineHostingOnline > 0),
+            MaxHours = Settings.MaxOfflineHostingHours,
+            MaxOnline = Settings.MaxOfflineHostingOnline,
+            Reason = reason.Length > 0 ? reason : IsGM ? "GM角色不能使用离线托管。" : Settings.MaxOfflineHostingOnline == 0 ? "服务器当前已关闭离线托管。" : ""
+        });
 
         private void StartGameFailed()
         {
@@ -1773,12 +1834,12 @@ namespace Server.MirObjects
         }
         private void GetObjects()
         {
-            for (int y = CurrentLocation.Y - Globals.DataRange; y <= CurrentLocation.Y + Globals.DataRange; y++)
+            for (int y = CurrentLocation.Y - Globals.NpcRange; y <= CurrentLocation.Y + Globals.NpcRange; y++)
             {
                 if (y < 0) continue;
                 if (y >= CurrentMap.Height) break;
 
-                for (int x = CurrentLocation.X - Globals.DataRange; x <= CurrentLocation.X + Globals.DataRange; x++)
+                for (int x = CurrentLocation.X - Globals.NpcRange; x <= CurrentLocation.X + Globals.NpcRange; x++)
                 {
                     if (x < 0) continue;
                     if (x >= CurrentMap.Width) break;
@@ -1791,6 +1852,7 @@ namespace Server.MirObjects
                     for (int i = 0; i < cell.Objects.Count; i++)
                     {
                         MapObject ob = cell.Objects[i];
+                        if (!InViewRange(ob)) continue;
 
                         //if (ob.Race == ObjectType.Player && ob.Observer) continue;
 
@@ -1801,12 +1863,12 @@ namespace Server.MirObjects
         }
         private void GetObjectsPassive(MirConnection c = null)
         {
-            for (int y = CurrentLocation.Y - Globals.DataRange; y <= CurrentLocation.Y + Globals.DataRange; y++)
+            for (int y = CurrentLocation.Y - Globals.NpcRange; y <= CurrentLocation.Y + Globals.NpcRange; y++)
             {
                 if (y < 0) continue;
                 if (y >= CurrentMap.Height) break;
 
-                for (int x = CurrentLocation.X - Globals.DataRange; x <= CurrentLocation.X + Globals.DataRange; x++)
+                for (int x = CurrentLocation.X - Globals.NpcRange; x <= CurrentLocation.X + Globals.NpcRange; x++)
                 {
                     if (x < 0) continue;
                     if (x >= CurrentMap.Width) break;
@@ -1819,6 +1881,7 @@ namespace Server.MirObjects
                     for (int i = 0; i < cell.Objects.Count; i++)
                     {
                         MapObject ob = cell.Objects[i];
+                        if (!InViewRange(ob)) continue;
                         if (ob == this) continue;
 
                         if (ob.Race == ObjectType.Player)
@@ -2265,6 +2328,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
+                        if (!InViewRange(ob)) continue;
 
                                 switch (ob.Race)
                                 {
@@ -2437,6 +2501,7 @@ namespace Server.MirObjects
                             }
 
                             if (iInfo == null) { CommandError($"物品不存在：{parts[1]}。"); return; }
+                            if (!Settings.IsItemEnabled(iInfo)) { CommandError("该物品的适用职业已禁用。"); return; }
 
                             ushort itemCount = 1;
                             if (parts.Length >= 3 && (!ushort.TryParse(parts[2], out itemCount) || itemCount == 0))
@@ -3303,6 +3368,7 @@ namespace Server.MirObjects
 
                         player.SendMagicInfo(magic);
                         player.RefreshStats();
+                        player.RefreshQuestRewardAvailability(skill);
                         break;
 
                     case "FIND":
@@ -3446,7 +3512,7 @@ namespace Server.MirObjects
 
                         for (int f = CurrentMap.NPCs.Count - 1; f >= 0; f--)
                         {
-                            if (Functions.InRange(CurrentMap.NPCs[f].CurrentLocation, CurrentLocation, Globals.DataRange))
+                            if (Functions.InRange(CurrentMap.NPCs[f].CurrentLocation, CurrentLocation, Globals.NpcRange))
                                 CurrentMap.NPCs[f].CheckVisible(this);
                         }
 
@@ -4437,6 +4503,7 @@ namespace Server.MirObjects
                         for (int i = 0; i < cell.Objects.Count; i++)
                         {
                             MapObject ob = cell.Objects[i];
+                        if (!InViewRange(ob)) continue;
                             if (ob.Race != ObjectType.Monster || !ob.Dead || ob.Harvested) continue;
 
                             if (ob.EXPOwner != null && ob.EXPOwner != this && !IsMember(ob))
@@ -7369,6 +7436,7 @@ namespace Server.MirObjects
             for (int i = 0; i < cell.Objects.Count; i++)
             {
                 MapObject ob = cell.Objects[i];
+                        if (!InViewRange(ob)) continue;
 
                 if (ob.Race != ObjectType.Item) continue;
 
@@ -7750,7 +7818,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[i];
                 if (ob.ObjectID != objectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 ob.CheckVisible(this);
 
@@ -7802,7 +7870,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[i];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) { ReceiveChat("购买失败：距离商店过远。", ChatType.System); return; }
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) { ReceiveChat("购买失败：距离商店过远。", ChatType.System); return; }
 
                 if (type is PanelType.Buy or PanelType.BuySub)
                 {
@@ -7824,7 +7892,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[i];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 NPCScript script = NPCScript.Get(NPCScriptID);
                 script.Craft(this, index, count, slots);
@@ -7852,7 +7920,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[n];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 var inventory = Info.QuestInventory.Any(item => item?.UniqueID == uniqueID) ? Info.QuestInventory : Info.Inventory;
                 UserItem temp = null;
@@ -7959,7 +8027,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[n];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 UserItem temp = null;
                 int index = -1;
@@ -8073,7 +8141,7 @@ namespace Server.MirObjects
             return !Dead && NPCPage != null &&
                 String.Equals(NPCPage.Key, pageKey, StringComparison.CurrentCultureIgnoreCase) &&
                 CurrentMap != null && CurrentMap.NPCs.Any(npc => npc.ObjectID == NPCObjectID &&
-                    Functions.InRange(npc.CurrentLocation, CurrentLocation, Globals.DataRange));
+                    Functions.InRange(npc.CurrentLocation, CurrentLocation, Globals.NpcRange));
         }
 
         #endregion
@@ -8130,7 +8198,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[n];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 UserItem temp = null;
                 int index = -1;
@@ -8207,7 +8275,7 @@ namespace Server.MirObjects
                 {
                     NPCObject ob = CurrentMap.NPCs[n];
                     if (ob.ObjectID != NPCObjectID) continue;
-                    if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                    if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
                     failed = false;
                 }
 
@@ -8307,7 +8375,7 @@ namespace Server.MirObjects
                     NPCObject ob = CurrentMap.NPCs[n];
                     if (ob.ObjectID != NPCObjectID) continue;
 
-                    if (!Functions.InRange(CurrentLocation, ob.CurrentLocation, Globals.DataRange)) return;
+                    if (!Functions.InRange(CurrentLocation, ob.CurrentLocation, Globals.NpcRange)) return;
 
                     GetMarket(match, type);
                 }
@@ -8364,7 +8432,7 @@ namespace Server.MirObjects
                     NPCObject ob = CurrentMap.NPCs[n];
                     if (ob.ObjectID != NPCObjectID) continue;
 
-                    if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                    if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                     foreach (AuctionInfo auction in Search)
                     {
@@ -8473,7 +8541,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[n];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 foreach (AuctionInfo auction in Account.Auctions)
                 {
@@ -8611,7 +8679,7 @@ namespace Server.MirObjects
             {
                 NPCObject ob = CurrentMap.NPCs[n];
                 if (ob.ObjectID != NPCObjectID) continue;
-                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange)) return;
+                if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange)) return;
 
                 if (mode == 0)
                 {
@@ -8895,6 +8963,7 @@ namespace Server.MirObjects
                             newItem.WeddingRing = item.WeddingRing;
                             newItem.Identified = item.Identified;
                             newItem.EquipmentQuality = item.EquipmentQuality;
+                            newItem.QualityAffix = item.QualityAffix;
                             if (newItem.EquipmentQuality != EquipmentGrade.Legacy && newItem.Identified) newItem.AddedStats.Add(EquipmentAppraisal.Bonuses(newItem));
                             newItem.Cursed = item.Cursed;
 
@@ -11000,8 +11069,8 @@ namespace Server.MirObjects
                             {
                                 foreach (var dropitems in reward.Items)
                                 {
-                                    dropItem = Envir.CreateDropItem(drop.Item);
-                                    break;
+                                    dropItem = Envir.CreateDropItem(dropitems);
+                                    if (dropItem != null) break;
                                 }
                             }
                         }
@@ -11144,7 +11213,7 @@ namespace Server.MirObjects
             {
                 if (CurrentMap.NPCs[i].ObjectID != info.NpcIndex) continue;
 
-                if (!Functions.InRange(CurrentMap.NPCs[i].CurrentLocation, CurrentLocation, Globals.DataRange)) break;
+                if (!Functions.InRange(CurrentMap.NPCs[i].CurrentLocation, CurrentLocation, Globals.NpcRange)) break;
                 npc = CurrentMap.NPCs[i];
                 break;
             }
@@ -11244,11 +11313,13 @@ namespace Server.MirObjects
             {
                 if (CurrentMap.NPCs[i].ObjectID != quest.Info.FinishNpcIndex) continue;
 
-                if (!Functions.InRange(CurrentMap.NPCs[i].CurrentLocation, CurrentLocation, Globals.DataRange)) break;
+                if (!Functions.InRange(CurrentMap.NPCs[i].CurrentLocation, CurrentLocation, Globals.NpcRange)) break;
                 npc = CurrentMap.NPCs[i];
                 break;
             }
             if (npc == null || !npc.VisibleLog.TryGetValue(Info.Index, out bool visible) || !visible || !npc.Visible) return;
+
+            if (!TrySelectQuestReward(quest.Info, selectedItemIndex, out var selectedReward)) return;
 
             List<UserItem> rewardItems = new List<UserItem>();
             var questGold = quest.Info.ActualGoldReward;
@@ -11258,7 +11329,7 @@ namespace Server.MirObjects
                 return;
             }
 
-            foreach (var reward in quest.Info.FixedRewards)
+            foreach (var reward in quest.Info.EnabledFixedRewardsFor(this))
             {
                 ushort count = reward.Count;
 
@@ -11282,31 +11353,26 @@ namespace Server.MirObjects
                 }
             }
 
-            if (selectedItemIndex >= 0)
+            if (selectedReward != null)
             {
-                for (int i = 0; i < quest.Info.SelectRewards.Count; i++)
+                ushort count = selectedReward.Count;
+                UserItem rewardItem;
+
+                while (count > 0)
                 {
-                    if (selectedItemIndex != i) continue;
-
-                    ushort count = quest.Info.SelectRewards[i].Count;
-                    UserItem rewardItem;
-
-                    while (count > 0)
+                    rewardItem = Envir.CreateFreshItem(selectedReward.Item);
+                    if (selectedReward.Item.StackSize >= count)
                     {
-                        rewardItem = Envir.CreateFreshItem(quest.Info.SelectRewards[i].Item);
-                        if (quest.Info.SelectRewards[i].Item.StackSize >= count)
-                        {
-                            rewardItem.Count = count;
-                            count = 0;
-                        }
-                        else
-                        {
-                            rewardItem.Count = quest.Info.SelectRewards[i].Item.StackSize;
-                            count -= quest.Info.SelectRewards[i].Item.StackSize;
-                        }
-
-                        rewardItems.Add(rewardItem);
+                        rewardItem.Count = count;
+                        count = 0;
                     }
+                    else
+                    {
+                        rewardItem.Count = selectedReward.Item.StackSize;
+                        count -= selectedReward.Item.StackSize;
+                    }
+
+                    rewardItems.Add(rewardItem);
                 }
             }
 
@@ -11345,7 +11411,7 @@ namespace Server.MirObjects
             RecalculateQuestBag(quest.Info);
 
             GainGold(questGold);
-            GainExp((uint)(quest.Info.ExpReward * Settings.ExpRate));
+            GainExp(quest.Info.ExpReward);
             GainCredit(quest.Info.CreditReward);
 
             CallDefaultNPC(DefaultNPCType.OnFinishQuest, questIndex);
@@ -12148,6 +12214,7 @@ namespace Server.MirObjects
             if (iInfo == null) return false;
 
             UserItem item = Envir.CreateDropItem(iInfo);
+            if (item == null) return false;
             item.Count = 1;
 
             if (!CanGainItem(item))
@@ -12202,7 +12269,7 @@ namespace Server.MirObjects
                 }
             }
 
-            if (dropItem == null)
+            if (!Settings.IsItemEnabled(dropItem?.Info))
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NothingFound), ChatType.System);
                 return;
@@ -12423,7 +12490,7 @@ namespace Server.MirObjects
                 break;
             }
 
-            if (ob == null || !Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.DataRange))
+            if (ob == null || !Functions.InRange(ob.CurrentLocation, CurrentLocation, Globals.NpcRange))
             {
                 Enqueue(p);
                 return;
@@ -12544,13 +12611,15 @@ namespace Server.MirObjects
         }
         public static uint RefineCost(UserItem item) => (uint)((item.Info.RequiredAmount * 10) * Settings.RefineCost);
 
-        public void RefineItem(ulong uniqueID)
+        public void RefineItem(ulong uniqueID) => TryRefineItem(uniqueID);
+
+        private bool TryRefineItem(ulong uniqueID)
         {
             Enqueue(new S.RepairItem { UniqueID = uniqueID }); //CHECK THIS.
 
-            if (Dead) return;
+            if (Dead) return false;
 
-            if (!IsAtNPC(NPCScript.RefineKey) || Info.CurrentRefine != null) return;
+            if (!IsAtNPC(NPCScript.RefineKey) || Info.CurrentRefine != null) return false;
 
             int index = -1;
 
@@ -12561,34 +12630,34 @@ namespace Server.MirObjects
                 break;
             }
 
-            if (index == -1) return;
+            if (index == -1) return false;
 
             if (Info.Inventory[index].RefineAdded != 0)
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.CheckBeforeRefine), Info.Inventory[index].FriendlyName), ChatType.System);
-                return;
+                return false;
             }
 
             if ((Info.Inventory[index].Info.Type != ItemType.Weapon) && (Settings.OnlyRefineWeapon))
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.ItemCannotBeRefined), Info.Inventory[index].FriendlyName), ChatType.System);
-                return;
+                return false;
             }
 
             if (Info.Inventory[index].Info.Bind.HasFlag(BindMode.DontUpgrade))
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.ItemCannotBeRefined), Info.Inventory[index].FriendlyName), ChatType.System);
-                return;
+                return false;
             }
 
             if (Info.Inventory[index].RentalInformation != null && Info.Inventory[index].RentalInformation.BindingFlags.HasFlag(BindMode.DontUpgrade))
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.ItemCannotBeRefined), Info.Inventory[index].FriendlyName), ChatType.System);
-                return;
+                return false;
             }
 
 
-            if (index == -1) return;
+            if (index == -1) return false;
 
 
 
@@ -12599,7 +12668,7 @@ namespace Server.MirObjects
             if (cost > Account.Gold)
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.NotEnoughGoldToRefine), Info.Inventory[index].FriendlyName), ChatType.System);
-                return;
+                return false;
             }
 
             Account.Gold -= cost;
@@ -12671,7 +12740,7 @@ namespace Server.MirObjects
                     ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.ItemRefiningCheckLater), Info.CurrentRefine.FriendlyName, Settings.RefineTime), ChatType.System);
                 }
 
-                return;
+                return true;
             }
 
             if (oreAmount == 0)
@@ -12687,7 +12756,7 @@ namespace Server.MirObjects
                 {
                     ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.ItemRefiningCheckLater), Info.CurrentRefine.FriendlyName, Settings.RefineTime), ChatType.System);
                 }
-                return;
+                return true;
             }
 
 
@@ -12760,6 +12829,7 @@ namespace Server.MirObjects
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.ItemRefiningCheckLater), Info.CurrentRefine.FriendlyName, Settings.RefineTime), ChatType.System);
             }
+            return true;
         }
         public void CollectRefine()
         {
@@ -13652,7 +13722,7 @@ namespace Server.MirObjects
                 }
             }
 
-            if (Product == null || Product.Info == null || Product.Count < 1 || Product.Info.StackSize < 1)
+            if (Product == null || !Settings.IsItemEnabled(Product.Info) || Product.Count < 1 || Product.Info.StackSize < 1)
             {
                 ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouBuyItemNotInShop), ChatType.System);
                 MessageQueue.EnqueueDebugging(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.PlayerBuyNonexistentItem), Info.Name));
@@ -13824,6 +13894,7 @@ namespace Server.MirObjects
             for (int i = 0; i < Envir.GameShopList.Count; i++)
             {
                 var item = Envir.GameShopList[i];
+                if (!Settings.IsItemEnabled(item.Info)) continue;
 
                 if (item.Stock != 0)
                 {
@@ -14576,7 +14647,9 @@ namespace Server.MirObjects
 
         public void SendNPCGoods(List<UserItem> goods, float rate, PanelType panelType, bool hideAddedStats = false)
         {
-            Enqueue(new S.NPCGoods { List = goods, Rate = rate, Type = panelType, HideAddedStats = hideAddedStats });
+            var buyBack = NPCPage?.Key.Equals(NPCScript.BuyBackKey, StringComparison.OrdinalIgnoreCase) == true;
+            Enqueue(new S.NPCGoods { List = buyBack ? goods : goods.Where(item => Settings.IsItemEnabled(item.Info)).ToList(),
+                Rate = rate, Type = panelType, HideAddedStats = hideAddedStats });
         }
     }
 }

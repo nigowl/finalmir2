@@ -9,6 +9,17 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRo
 var paths = new ProjectPaths(versionDirectory: builder.Configuration["Mir2:VersionDirectory"]);
 Directory.CreateDirectory(paths.Data);
 using var instanceLock = new FileStream(Path.Combine(paths.Data, ".server.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+if (args.Contains("--classic-equipment") || args.Contains("--armour-genders"))
+{
+    if (args.Contains("--classic-equipment") && args.Contains("--armour-genders")) throw new ArgumentException("请分别执行装备经典化与衣服性别修正。");
+    if (!File.Exists(paths.Database)) throw new FileNotFoundException("缺少已有版本数据库，未修正装备。", paths.Database);
+    Directory.SetCurrentDirectory(paths.World);
+    using var database = new SqliteDatabaseStorage(paths.Database);
+    DatabaseStorage.Current = database;
+    try { Console.WriteLine(ClassicEquipmentRevision.Apply(paths, database, args.Contains("--check"), args.Contains("--armour-genders"))); }
+    finally { DatabaseStorage.Current = null; }
+    return;
+}
 if (args.Contains("--translate-chinese") || args.Contains("--organize-drop-scripts") || args.Contains("--compose-drop-scripts") || args.Contains("--balance-supplies"))
 {
     if (!File.Exists(paths.Database)) throw new FileNotFoundException("请先导入默认世界，再执行中文迁移。", paths.Database);

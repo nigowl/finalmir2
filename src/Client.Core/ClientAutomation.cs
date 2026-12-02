@@ -30,7 +30,7 @@ public sealed class ClientAutomation
             if (now - pendingSince >= 3000) { Paused = true; Notice = "自动保护回执超时，已暂停；不会自动重发，请检查连接。"; }
             return null;
         }
-        if (Paused || state.User == null || state.Me?.Dead != false || state.Trading || state.StorageActive) return null;
+        if (Paused || state.User == null || state.Me?.Dead != false || state.Trading) return null;
         var user = state.User; var stats = state.CalculateStats();
         bool Low(Stat stat, int value, int threshold) => value * 100L <= (long)Math.Max(value, stats[stat]) * threshold;
         var lowTown = preferences.AutoTown && Low(Stat.HP, user.HP, preferences.TownPercent);
@@ -84,7 +84,20 @@ public sealed class ClientAutomation
     public static ClientMagic? SkillFor(GameState state, ClientPreferences preferences, Actor target, long now)
         => ClassSkillRules.AttackMagic(state, preferences, target, now);
 
-    public static IEnumerable<Actor> Targets(GameState state) => state.User == null ? [] : state.Actors.Values
-        .Where(actor => actor.Kind == ObjectType.Monster && !actor.Dead && !actor.Hidden && actor.MasterObjectId == 0 && actor.AI is not (6 or 56 or 57 or 58 or 64 or 113))
-        .OrderBy(actor => Math.Max(Math.Abs(actor.Location.X - state.User.Location.X), Math.Abs(actor.Location.Y - state.User.Location.Y)));
+    public static bool CanTarget(GameState state, ClientPreferences? preferences, Actor actor, long now)
+    {
+        if (state.User == null || actor.Dead || actor.Hidden || actor.Id == state.User.ObjectID) return false;
+        var info = state.AutomaticCombatInfo(actor.Id, now);
+        if (actor.Kind == ObjectType.Player)
+            return preferences != null && info is { CanAttack: true } legal && legal.ControllerID != state.User.ObjectID &&
+                (preferences.AttackPlayers || preferences.AutoRetaliate && state.RecentAttacker(actor.Id, now));
+        return actor.Kind == ObjectType.Monster && actor.MasterObjectId == 0 && actor.AI is not (6 or 56 or 57 or 58 or 64 or 113) &&
+            (preferences?.SkipOwnedMonsters != true || info is { CanAttack: true, OwnedByOthers: false });
+    }
+
+    public static IEnumerable<Actor> Targets(GameState state, ClientPreferences? preferences = null, long? timestamp = null) => state.User == null ? [] : state.Actors.Values
+        .Where(actor => CanTarget(state, preferences, actor, timestamp ?? Environment.TickCount64))
+        .OrderByDescending(actor => preferences?.AutoRetaliate == true && state.RecentAttacker(actor.Id, timestamp ?? Environment.TickCount64))
+        .ThenByDescending(actor => preferences?.AttackPlayers == true && actor.Kind == ObjectType.Player)
+        .ThenBy(actor => Math.Max(Math.Abs(actor.Location.X - state.User.Location.X), Math.Abs(actor.Location.Y - state.User.Location.Y)));
 }

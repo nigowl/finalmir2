@@ -25,6 +25,7 @@ public partial class Main
         if (inventoryOrganizer.Pending != null) { if (!automatic) Log("正在整理背包，请稍候施法。", ChatType.Hint); return; }
         var materials = SkillMaterials.Required(State, magic.Spell, State.Actors.GetValueOrDefault(target));
         var equipped = materials.All(material => SkillMaterials.Equipped(State, material));
+        if (!equipped && appraisalPending != null) { if (!automatic) Log("鉴定完成后才能切换毒粉或护符。", ChatType.Hint); return; }
         if (!equipped && skillPreparationPaused) { if (!automatic) Log("毒符换装已暂停，请检查物品后重新保存职业设置。"); return; }
         var missing = SkillMaterials.Missing(State, materials);
         if (missing.Length > 0) { SkillPreparationFailed(missing, automatic); return; }
@@ -52,7 +53,7 @@ public partial class Main
         { preparedSkill = null; return false; }
         if (moving && now - moveTime >= 3000)
         { preparedSkill = null; StopTimedOutMove(now, "服务端未确认移动，已取消等待施法。"); return true; }
-        if (State.Trading || State.StorageActive || npc.Visible || GuildStorageOpen || automation.PendingItem != 0 || moving ||
+        if (State.Trading || InventoryTransferPending || automation.PendingItem != 0 || moving ||
             ClientSkillRules.CastBlocked(State.Me!.Poison)) return true;
         var equipped = request.Materials.All(material => SkillMaterials.Equipped(State, material));
         if ((request.Automatic || !equipped) && ActionInProgress(State.Me, now)) return true;
@@ -60,6 +61,7 @@ public partial class Main
         if (magic == null || State.DisabledSkills.Contains(request.Spell)) { preparedSkill = null; return false; }
         if (!equipped)
         {
+            if (appraisalPending != null) { preparedSkill = null; return false; }
             var change = SkillMaterials.NextChange(State, request.Materials);
             if (change == null) { preparedSkill = null; SkillPreparationFailed("无法安全完成毒符切换，请检查背包空位和耗材。", request.Automatic); return false; }
             if (change is C.EquipItem equip) { skillEquipmentPending = equip.UniqueID; skillEquipmentSlot = equip.To; skillEquipmentRemoving = false; }
@@ -80,7 +82,7 @@ public partial class Main
 
     private void CommitSkillCast(ClientMagic magic, uint target, Point point, bool automatic, bool profession, SkillMaterial[] materials)
     {
-        if (State.User == null || State.Me?.Dead != false || State.Trading || State.StorageActive) return;
+        if (State.User == null || State.Me?.Dead != false || State.Trading) return;
         var now = Environment.TickCount64;
         if (ClientSkillRules.TargetsGround(magic.Spell) && (World.Map == null || (uint)point.X >= World.Map.Width || (uint)point.Y >= World.Map.Height))
         { if (!automatic) Log("技能目标超出地图范围。", ChatType.Hint); return; }

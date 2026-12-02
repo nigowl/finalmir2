@@ -29,7 +29,7 @@ public partial class NativeSmoke
         try
         {
             var stack = new VBoxContainer(); stack.AddThemeConstantOverride("separation", 14); preview.AddChild(stack);
-            var heading = new Label { Text = "无字通用底图 · 原角色页签 / 原版操作按钮" }; heading.AddThemeFontSizeOverride("font_size", ClientUi.Title); stack.AddChild(heading);
+            var heading = new Label { Text = "无字通用底图 · 文字页签 / 原版操作按钮" }; heading.AddThemeFontSizeOverride("font_size", ClientUi.Title); stack.AddChild(heading);
             foreach (var tabs in new[] { true, false })
             {
                 var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 8); stack.AddChild(row);
@@ -41,11 +41,6 @@ public partial class NativeSmoke
                     row.AddChild(button);
                 }
             }
-            var art = new HBoxContainer(); art.AddThemeConstantOverride("separation", 18); stack.AddChild(art);
-            foreach (var state in new[] { "normal", "pressed" })
-                art.AddChild(new TextureRect { Texture = ((StyleBoxTexture)Client.Theme.GetStylebox(state, "GameTab")).Texture,
-                    CustomMinimumSize = new Vector2(48, 60), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.Nearest });
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             foreach (var button in preview.FindChildren("*", "Button", true, false).OfType<Button>())
                 if (button.Size != button.CustomMinimumSize) throw new Exception("不同尺寸的通用底图被文字或默认主题撑大。");

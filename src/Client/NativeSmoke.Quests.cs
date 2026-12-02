@@ -1,4 +1,5 @@
 using Godot;
+using S = ServerPackets;
 
 namespace Crystal.Native;
 
@@ -9,7 +10,7 @@ public partial class NativeSmoke
         if (!(Environment.GetEnvironmentVariable("MIR2_CLIENT_CACHE") ?? "").Contains("mir2-native.", StringComparison.Ordinal))
             throw new InvalidOperationException("任务界面检查必须使用隔离fixture。");
         await EnterUiFixture(); stage = "quest footer buttons and aligned green available status";
-        await Until(() => Client.Theme.GetStylebox("pressed", "GameTab") is StyleBoxTexture &&
+        await Until(() => Client.Theme.GetStylebox("pressed", "GameTab") is StyleBoxEmpty &&
             Client.Assets.Sprite("Prguse", 950) != null && Client.Assets.Sprite("Prguse", 960) != null && Client.Assets.Sprite("Prguse", 961) != null);
         var original = State.QuestDefinitions[3];
         // 仅替换本地显示样本，不发送接取/交付或改变服务器任务与资产。
@@ -44,6 +45,16 @@ public partial class NativeSmoke
             choices = Client.FindChildren("QuestRewardChoice", "Button", true, false).OfType<Button>().ToArray();
             if (!choices[0].ButtonPressed || !choices[0].Text.StartsWith("已选：") || choices[0].GetGlobalRect() != rect)
                 throw new Exception("奖励选择未高亮或选中后文字区域移动。");
+            State.Apply(new S.NewQuestInfo { Info = new ClientQuestInfo { Index = sample.Index, NPCIndex = sample.NPCIndex,
+                FinishNPCIndex = sample.FinishNPCIndex, Name = sample.Name, Group = sample.Group, Description = sample.Description,
+                MinLevelNeeded = sample.MinLevelNeeded, MaxLevelNeeded = sample.MaxLevelNeeded, ClassNeeded = sample.ClassNeeded,
+                RewardsSelectItem = sample.RewardsSelectItem.Skip(1).ToList() } });
+            await Until(() => Client.FindChildren("QuestRewardChoice", "Button", true, false).OfType<Button>().Count() == 1);
+            if (Client.FindChildren("QuestRewardChoice", "Button", true, false).OfType<Button>().Any(button => button.ButtonPressed))
+                throw new Exception("任务选项热更新后仍沿用旧选择。");
+            State.Apply(new S.NewQuestInfo { Info = sample });
+            await Until(() => Client.FindChildren("QuestRewardChoice", "Button", true, false).OfType<Button>().Count() == 2);
+            choices = Client.FindChildren("QuestRewardChoice", "Button", true, false).OfType<Button>().ToArray();
             foreach (var button in scroll.GetParent().FindChildren("*", "Button", true, false).OfType<Button>().Where(button => button is not OriginalButton))
             {
                 if (button.ThemeTypeVariation == "GameTab") continue;
@@ -55,8 +66,9 @@ public partial class NativeSmoke
                     continue;
                 }
                 if (button.GetThemeStylebox("normal") is not StyleBoxFlat normal || normal.BgColor.A != 0 ||
-                    button.GetThemeStylebox("hover") is not StyleBoxFlat hover || hover.BorderWidthBottom != 1 || hover.BgColor.A != 0)
-                    throw new Exception("任务窗口仍有图形文字按钮或缺少悬停下划线。");
+                    button.GetThemeStylebox("hover") is not StyleBoxFlat hover || hover.BorderWidthBottom != 0 || hover.BgColor.A != 0)
+                    throw new Exception("任务文字按钮仍有图形背景或边框。");
+                if (!button.HasMeta("text_link")) throw new Exception("任务文字链接未使用共用悬停下划线。");
             }
             await MoveMouse(choices[1].GetGlobalRect().GetCenter()); await CombatScreenshot("quest-text-actions");
             sample.Name = new string('测', 100) + "任务";

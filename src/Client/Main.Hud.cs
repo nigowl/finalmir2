@@ -67,7 +67,7 @@ public partial class Main
 
     private void BuildEquipment()
     {
-        equipment = Panel(game, 760, 35, 264, 380); equipment.Visible = false; equipment.ClipContents = true;
+        equipment = Panel(game, 428, 40, 263, 378); equipment.Visible = false; equipment.ClipContents = true;
         Picture(equipment, "Title", 504, 0, 0, nativeFrame: true);
         paperdoll = new OriginalArt { Assets = Assets, State = State, Page = "equipment" }; equipment.AddChild(paperdoll);
         equipmentName = WindowTitle(equipment, "", 208); equipmentName.Position = new Vector2(28, 4); equipmentName.HorizontalAlignment = HorizontalAlignment.Center;
@@ -88,8 +88,8 @@ public partial class Main
         for (var i = 0; i < 4; i++)
         {
             var page = i; var caption = new[] { "人物", "属性", "状态", "技能" }[i];
-            var tab = ArtButton(equipment, "Title", i == 0 ? 500 : -1, 11 + i * (58 + ClientUi.Gap), 68, caption, () => ShowEquipmentPage(page), caption);
-            TabStyle(tab, 58); tab.SetPressedNoSignal(i == 0);
+            var tab = ArtButton(equipment, "Title", i == 0 ? 500 : -1, 11 + i * (57 + ClientUi.Gap), 68, caption, () => ShowEquipmentPage(page), caption);
+            TabStyle(tab, 57); tab.SetPressedNoSignal(i == 0);
             tab.HoverIndex = tab.PressedIndex = 500 + i; equipmentTabs.Add(tab);
         }
     }

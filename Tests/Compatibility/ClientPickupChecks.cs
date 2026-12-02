@@ -41,7 +41,7 @@ internal static class ClientPickupChecks
         preferences.PickupNames = ["鲜鹿肉"];
         check(pickup.Next(state, preferences, 10000) == null, "金币溢出仍被自动选择"); state.User.Gold = 0;
         state.StorageActive = true;
-        check(pickup.Next(state, preferences, 10000) == null, "仓库交互中自动拣取"); state.StorageActive = false;
+        check(pickup.Next(state, preferences, 10000)?.Id == 3, "查看仓库界面阻塞了自动拣取"); state.StorageActive = false;
         Array.Fill(state.User.Inventory, new UserItem(new ItemInfo { Index = 7, Type = ItemType.Potion }) { UniqueID = 7 });
         check(pickup.Next(state, preferences, 10000)?.Id == 3, "背包满时金币被当作普通物品跳过");
         preferences.PickupWhitelist = true; preferences.PickupNames = ["鲜鹿肉"];

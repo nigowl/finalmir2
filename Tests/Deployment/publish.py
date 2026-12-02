@@ -11,6 +11,8 @@ with tempfile.TemporaryDirectory(prefix="mir2-publish-") as temporary:
     root.mkdir()
     for name in ("publish.sh", "LICENSE", "LICENSE-GPL-3.0.txt", "THIRD-PARTY-NOTICES.md"):
         shutil.copy2(repo / name, root / name)
+    (root / "scripts/deployment").mkdir(parents=True)
+    shutil.copy2(repo / "scripts/deployment/start-version.sh", root / "scripts/deployment/start-version.sh")
     version = root / "VERSION"
     version.write_text("1.0.0\n")
     tools = pathlib.Path(temporary) / "tools"
@@ -79,6 +81,18 @@ os.execv('/bin/mv', ['mv', source, destination])
         assert (output / "client/existing").read_text() == "client"
         assert not (root / "build/.publish.lock").exists()
         assert not list(output.glob(".publish.*"))
+    for name in ("default", "复古"):
+        data = root / "build/data/versions" / name
+        for relative, value in (("world/Configs/Setup.ini", "[General]\n"),
+                                ("runtime/mir2.sqlite3", "fixture"),
+                                ("assets/import-report.json", "[]")):
+            path = data / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(value)
+    subprocess.run([str(output / "server/start.sh"), "--check-data"], cwd="/tmp", env=environment, check=True)
+    subprocess.run([str(output / "server/start.sh"), "--data-version", "复古", "--check-data"], cwd="/tmp", env=environment, check=True)
+    assert subprocess.run([str(output / "admin/start.sh"), "--data-version", "missing", "--check-data"],
+                          cwd="/tmp", env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0
+    subprocess.run(["bash", "-n", str(output / "server/start.sh")], check=True)
+    subprocess.run(["bash", "-n", str(output / "admin/start.sh")], check=True)
     if os.uname().sysname == 'Darwin':
         app = pathlib.Path(temporary) / 'Godot.app/Contents'
         (app / 'MacOS').mkdir(parents=True)

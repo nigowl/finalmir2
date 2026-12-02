@@ -26,7 +26,7 @@ public partial class Main
     {
         var icon = ArtButton(game, "Prguse", 826, 922, 654, "商城", TogglePublicShop); icon.Name = "PublicShopButton";
         icon.ArtSize = ClientUi.HudActionSize; icon.Size = Vector2.One * icon.ArtSize;
-        publicShop = Panel(game, 292, 112, 440, 398); publicShop.Name = "PublicShopDialog"; publicShop.Hide();
+        publicShop = Panel(game, 248, 112, 440, 398); publicShop.Name = "PublicShopDialog"; publicShop.Hide();
         WindowTitle(publicShop, "商城", 370);
         ArtButton(publicShop, "Prguse2", 360, 413, 4, "关闭商城", ClosePublicShop);
         publicShopTabBar = new HBoxContainer { Position = new Vector2(22, 40), Size = new Vector2(396, 24) };

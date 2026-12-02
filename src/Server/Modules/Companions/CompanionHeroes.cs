@@ -9,7 +9,7 @@ public static class CompanionHeroes
     public static KnownGoal? Choose(PlayerObject player, NPCObject[] npcs, Dictionary<int, KnownExit?> routes, ISet<string>? blocked)
     {
         if (!Server.Settings.AllowNewHero || player.Level < Server.Settings.Hero_RequiredLevel ||
-            !Server.Settings.Hero_CanCreateClass.Any(enabled => enabled) || player.Info.MaximumHeroCount == 0 ||
+            !Enum.GetValues<MirClass>().Any(Server.Settings.CanCreateHeroClass) || player.Info.MaximumHeroCount == 0 ||
             player.Info.Heroes.Any(hero => hero != null) || player.Info.Inventory.Any(item => item?.Info.Type == ItemType.SealedHero)) return null;
         var seal = Envir.Main.GetItemInfo(Server.Settings.HeroSealItemName);
         if (seal != null && (!player.CanGainItem(new UserItem(seal)) || player.CurrentBagWeight + seal.UnitWeight > player.Stats[Stat.BagWeight])) return null;

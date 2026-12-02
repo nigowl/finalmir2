@@ -6,12 +6,11 @@ public partial class WorldView
 {
     internal void QueueSecondSlash(Actor actor) => AddSound(20921, actor.Location, Environment.TickCount64 + actor.PlayerTiming.Scale(276));
 
-    internal void QueueMonsterDeath(Actor actor) => AddSound(OriginalSoundRules.Dead((Monster)actor.Image), actor.Location, actor.ActionTime + ActionDuration(actor));
-
-    internal void QueueMonsterFootsteps(Actor actor)
+    internal void QueueMonsterDeath(Actor actor)
     {
-        AddSound(OriginalSoundRules.MonsterStep((Monster)actor.Image, false), actor.Location, actor.MotionTime + 100);
-        AddSound(OriginalSoundRules.MonsterStep((Monster)actor.Image, true), actor.Location, actor.MotionTime + 400);
+        var entry = VisualState(actor);
+        if (entry.DeathSoundAction == actor.ActionTime) return;
+        entry.DeathSoundAction = actor.ActionTime; entry.DeathSoundPending = true;
     }
 
     internal void QueueMonsterSounds(Actor actor)

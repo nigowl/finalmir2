@@ -372,10 +372,11 @@ public static class Functions
     }
     public static ItemInfo GetClassBasedItem(ItemInfo Origin, MirClass job, List<ItemInfo> ItemList)
     {
+        var prefix = ClassItemName(Origin.Name);
         for (int i = 0; i < ItemList.Count; i++)
         {
             ItemInfo info = ItemList[i];
-            if (info.Name.StartsWith(Origin.Name))
+            if (ClassItemName(info.Name).StartsWith(prefix, StringComparison.Ordinal))
                 if (((byte)info.RequiredClass == (1 << (byte)job)) && (Origin.RequiredGender == info.RequiredGender))
                     return info;
         }
@@ -385,16 +386,22 @@ public static class Functions
     public static ItemInfo GetClassAndLevelBasedItem(ItemInfo Origin, MirClass job, ushort level, List<ItemInfo> ItemList)
     {
         ItemInfo output = Origin;
+        var prefix = ClassItemName(Origin.Name);
         for (int i = 0; i < ItemList.Count; i++)
         {
             ItemInfo info = ItemList[i];
-            if (info.Name.StartsWith(Origin.Name))
+            if (ClassItemName(info.Name).StartsWith(prefix, StringComparison.Ordinal))
                 if ((byte)info.RequiredClass == (1 << (byte)job))
                     if ((info.RequiredType == RequiredType.Level) && (info.RequiredAmount <= level) && (output.RequiredAmount <= info.RequiredAmount) && (Origin.RequiredGender == info.RequiredGender))
                         output = info;
         }
         return output;
     }
+
+    // 原库中文职业款有同一阶数的异体写法和单处空格，不改存档名及脚本引用。
+    private static string ClassItemName(string name) => name.Replace("(寶物)", "(寶)", StringComparison.Ordinal)
+        .Replace("(聖物)", "(聖)", StringComparison.Ordinal).Replace("(神物)", "(神)", StringComparison.Ordinal)
+        .Replace("不稳定 珍珠(", "不稳定珍珠(", StringComparison.Ordinal);
 
     public static string StringOverLines(string line, int maxWordsPerLine, int maxLettersPerLine)
     {

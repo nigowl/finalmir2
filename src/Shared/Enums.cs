@@ -41,6 +41,10 @@ public enum PanelType : byte
     Reset,
     CollectRefine,
     ReplaceWedRing,
+    Appraise,
+    ScrollAppraise,
+    Recycle,
+    Awakening,
 }
 
 public enum MarketItemType : byte
@@ -1727,6 +1731,11 @@ public enum ServerPacketIds : short
     ObjectEquipmentGlow,
     ManualItemDropped,
     ItemPriceChanged,
+    EquipmentSetsChanged,
+    NpcItemServiceResult,
+    AutomaticCombatTargets,
+    OfflineHostingStatus,
+    QuestTeleportResult,
 }
 
 public enum ClientPacketIds : short
@@ -1904,6 +1913,12 @@ public enum ClientPacketIds : short
     AppraiseEquipment,
     StorageRequest,
     ItemPricesRequest,
+    EquipmentSetsRequest,
+    NpcItemService,
+    AutomaticCombatRequest,
+    OfflineHostingRequest,
+    OfflineHostingClaim,
+    QuestTeleportRequest,
 }
 
 public enum ConquestType : byte

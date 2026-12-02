@@ -2476,10 +2476,15 @@ namespace Server.MirEnvir
             {
                 PlayerObject player = Players[i];
 
-                if (Functions.InRange(location, player.CurrentLocation, Globals.DataRange))
+                if (Functions.InRange(location, player.CurrentLocation, Globals.NpcRange))
                     player.Enqueue(p);
 
             }
+        }
+
+        public void BroadcastNPC(Packet p, Point location, PlayerObject player)
+        {
+            if (p != null && Functions.InRange(location, player.CurrentLocation, Globals.NpcRange)) player.Enqueue(p);
         }
 
 

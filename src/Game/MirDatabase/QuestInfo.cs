@@ -416,10 +416,20 @@ namespace Server.MirDatabase
                 RewardGold = GoldReward,
                 RewardExp = ExpReward,
                 RewardCredit = CreditReward,
-                RewardsFixedItem = FixedRewards,
-                RewardsSelectItem = SelectRewards
+                RewardsFixedItem = EnabledFixedRewardsFor(viewer).ToList(),
+                RewardsSelectItem = EnabledSelectRewardsFor(viewer).ToList()
             };
         }
+
+        public IEnumerable<QuestItemReward> EnabledFixedRewards => FixedRewards.Where(reward => Settings.IsItemEnabled(reward.Item)).Select(CatalogReward);
+        public IEnumerable<QuestItemReward> EnabledSelectRewards => SelectRewards.Where(reward => Settings.IsItemEnabled(reward.Item)).Select(CatalogReward).DistinctBy(reward => (reward.Item.Index, reward.Count));
+        public IEnumerable<QuestItemReward> EnabledFixedRewardsFor(PlayerObject viewer) => FixedRewards.Where(reward => IsRewardEnabled(reward, viewer)).Select(CatalogReward);
+        public IEnumerable<QuestItemReward> EnabledSelectRewardsFor(PlayerObject viewer) => SelectRewards.Where(reward => IsRewardEnabled(reward, viewer)).Select(CatalogReward).DistinctBy(reward => (reward.Item.Index, reward.Count));
+
+        private static bool IsRewardEnabled(QuestItemReward reward, PlayerObject viewer) =>
+            Settings.IsItemEnabled(reward.Item) && (viewer == null || reward.Item.Type != ItemType.Book || !viewer.Info.Magics.Any(magic => !magic.IsTempSpell && (int)magic.Spell == reward.Item.Shape));
+
+        private static QuestItemReward CatalogReward(QuestItemReward reward) => new() { Item = reward.Item.CatalogItem, Count = reward.Count };
 
         private void EnsureLinkInfo(PlayerObject viewer, string linkType, int index)
         {

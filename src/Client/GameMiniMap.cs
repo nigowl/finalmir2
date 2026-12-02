@@ -5,6 +5,7 @@ namespace Crystal.Native;
 
 public partial class GameMiniMap : Control
 {
+    private const int Border = FloatingStyle.GameBorder, HeaderHeight = 22, FooterHeight = 20;
     public ResourceCache Assets = null!;
     public GameState State = null!;
     private ImageTexture? texture;
@@ -19,6 +20,8 @@ public partial class GameMiniMap : Control
     public IReadOnlyList<Point> Route = [];
     public event Action<Point>? DestinationSelected;
     public event Action<Point>? TeleportRequested;
+    private Vector2 Padding => new(Border * 2, Border * 2 + (Expanded ? HeaderHeight + FooterHeight : 0));
+    private Rect2 CloseRect => new(Size.X - Border - 22, Border, 22, HeaderHeight);
     public override void _Ready()
     {
         caption = new Label { Name = "MapCaption", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
@@ -30,8 +33,8 @@ public partial class GameMiniMap : Control
         get
         {
             if (texture == null) return new Rect2();
-            var top = Expanded ? 23 : 3;
-            var available = Size - new Vector2(6, Expanded ? 42 : 6);
+            var top = Border + (Expanded ? HeaderHeight : 0);
+            var available = Size - Padding;
             var size = texture.GetSize() * Math.Min(available.X / texture.GetWidth(), available.Y / texture.GetHeight());
             return new Rect2(new Vector2((Size.X - size.X) / 2, top + (available.Y - size.Y) / 2), size);
         }
@@ -51,15 +54,15 @@ public partial class GameMiniMap : Control
     private void Layout()
     {
         var imageSize = texture?.GetSize() ?? new Vector2(3, 2);
-        var padding = new Vector2(6, Expanded ? 42 : 6);
+        var padding = Padding;
         var available = (Expanded ? new Vector2(820, 560) : new Vector2(180, 140)) - padding;
         Size = imageSize * Math.Min(available.X / imageSize.X, available.Y / imageSize.Y) + padding;
         Position = Expanded ? (new Vector2(1024, 616) - Size) / 2 : new Vector2(1016 - Size.X, 8);
         if (caption == null) return;
         caption.Visible = Expanded;
         caption.HorizontalAlignment = Expanded ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        caption.Position = Expanded ? new Vector2(24, 2) : new Vector2(24, Size.Y - 19);
-        caption.Size = Expanded ? new Vector2(Size.X - 54, 20) : new Vector2(Size.X - 48, 16);
+        caption.Position = new Vector2(Border + 8, Border);
+        caption.Size = new Vector2(CloseRect.Position.X - caption.Position.X - 4, HeaderHeight);
     }
 
     internal Point? CellAt(Vector2 local)
@@ -80,7 +83,7 @@ public partial class GameMiniMap : Control
             if (CellAt(mouse.Position) is { } destination) TeleportRequested?.Invoke(destination);
             return;
         }
-        var point = new Rect2(Size.X - 26, 0, 26, 22).HasPoint(mouse.Position) ? null : CellAt(mouse.Position);
+        var point = CloseRect.HasPoint(mouse.Position) ? null : CellAt(mouse.Position);
         SetExpanded(false);
         if (point.HasValue) DestinationSelected?.Invoke(point.Value);
     }
@@ -125,12 +128,14 @@ public partial class GameMiniMap : Control
     }
     public override void _Draw()
     {
-        // 角饰抠底后由地图或原面板底色填满，不能透出后面的场景。
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color("0e0c0b"));
+        var style = Expanded ? "GameExpandedMap" : "GameMiniMap";
+        if (HasThemeStylebox("panel", style)) GetThemeStylebox("panel", style).Draw(GetCanvasItem(), new Rect2(Vector2.Zero, Size));
+        if (texture == null) DrawRect(new Rect2(new Vector2(Border, Border), Size - new Vector2(Border * 2, Border * 2)), new Color("17130f") with { A = Expanded ? 1 : .8f });
         if (texture != null)
         {
             var rect = ImageRect;
-            DrawTextureRect(texture, rect, false);
+            // 小地图只合成一次半透明地图，不在其下重复铺底而抵消透明度。
+            DrawTextureRect(texture, rect, false, Colors.White with { A = Expanded ? 1 : .8f });
             DrawRoute(rect);
             if (State.User != null && width > 0 && height > 0)
             {
@@ -138,14 +143,19 @@ public partial class GameMiniMap : Control
                 DrawCircle(rect.Position + new Vector2((point.X + .5f) / width * rect.Size.X, (point.Y + .5f) / height * rect.Size.Y), 3, Colors.Yellow);
             }
         }
-        if (HasThemeStylebox("panel", "GameMiniMap")) GetThemeStylebox("panel", "GameMiniMap").Draw(GetCanvasItem(), new Rect2(Vector2.Zero, Size));
+        if (Expanded)
+        {
+            var line = new Color("68583b");
+            DrawLine(new Vector2(Border, Border + HeaderHeight - .5f), new Vector2(Size.X - Border, Border + HeaderHeight - .5f), line);
+            DrawLine(new Vector2(Border, Size.Y - Border - FooterHeight + .5f), new Vector2(Size.X - Border, Size.Y - Border - FooterHeight + .5f), line);
+        }
         if (Expanded)
         {
             var close = Assets.Sprite("Prguse2", 360);
-            if (close != null) DrawTexture(close.Texture, new Vector2(Size.X - 23, 2));
+            if (close != null) DrawTexture(close.Texture, CloseRect.Position + new Vector2(2, 1));
             var point = CellAt(GetLocalMousePosition());
             var text = error.Length > 0 ? "地图加载失败，将自动重试" : texture == null ? "地图加载中…" : point.HasValue ? $"目标坐标 {point.Value.X},{point.Value.Y}" : "黄色标记为当前位置";
-            DrawString(ThemeDB.FallbackFont, new Vector2(24, Size.Y - 5), text, fontSize: 12, modulate: Colors.Wheat);
+            DrawString(ThemeDB.FallbackFont, new Vector2(Border + 8, Size.Y - Border - 5), text, fontSize: 12, modulate: Colors.Wheat);
         }
     }
 

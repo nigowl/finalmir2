@@ -8,6 +8,7 @@ internal static class ClientAnimationChecks
 {
     public static void Run(Action<bool, string> check)
     {
+        ClientWorldPresentationChecks.Run(check);
         GridMovement(check);
         var state = new GameState();
         state.Apply(new S.UserInformation { ObjectID = 1, Location = new Point(10, 10), Inventory = [], Equipment = new UserItem[14], QuestInventory = [] });

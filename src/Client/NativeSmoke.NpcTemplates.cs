@@ -31,10 +31,10 @@ public partial class NativeSmoke
         var text = (VBoxContainer)Client.FindChild("NpcText", true, false);
         var panel = (Control)Client.FindChild("NpcDialog", true, false);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        var labels = text.FindChildren("*", "Label", true, false).Cast<Label>().ToArray();
+        var labels = text.FindChildren("*", "RichTextLabel", true, false).Cast<RichTextLabel>().ToArray();
         var links = text.FindChildren("*", "LinkButton", true, false).Cast<LinkButton>().ToArray();
-        if (!panel.IsVisibleInTree() || labels.Any(label => label.Text.Contains("<$") || label.Text.Contains("/KHAKI}")) ||
-            !labels.Any(label => label.Text.Contains(State.User.Name) && label.Text.Contains(npc.Name)) ||
+        if (!panel.IsVisibleInTree() || labels.Any(label => label.GetParsedText().Contains("<$") || label.GetParsedText().Contains("/KHAKI}")) ||
+            !labels.Any(label => label.GetParsedText().Contains(State.User.Name) && label.GetParsedText().Contains(npc.Name)) ||
             !links.Any(link => link.Text == "购买"))
             throw new Exception("模板已传输但Godot对话文本/购买按钮显示错误。");
         GetWindow().GrabFocus();

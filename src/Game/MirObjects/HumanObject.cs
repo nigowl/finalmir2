@@ -940,6 +940,7 @@ namespace Server.MirObjects
                     var info = Envir.GetItemInfo(Drop.Item.Index);
 
                     UserItem item = Envir.CreateDropItem(info);
+                    if (item == null) continue;
                     if (item.Info.Type == ItemType.Ore)
                     {
                         item.CurrentDura = (ushort)Math.Min(ushort.MaxValue, (Drop.MinDura + Envir.Random.Next(Math.Max(0, Drop.MaxDura - Drop.MinDura))) * 1000);
@@ -1749,6 +1750,7 @@ namespace Server.MirObjects
             RefreshEquipmentStats();
             RefreshItemSetStats();
             RefreshMirSetStats();
+            RefreshConfiguredSetStats();
             RefreshSkills();
             RefreshBuffs();
             RefreshGuildBuffs();
@@ -1883,6 +1885,7 @@ namespace Server.MirObjects
                 Stats[Stat.MP] += temp.Awake.GetHPMP();
 
                 if (realItem.Light > Light) Light = realItem.Light;
+                SpecialMode |= EquipmentAppraisal.SpecialMode(temp);
                 if (realItem.Unique != SpecialItemMode.None)
                 {
                     SpecialMode |= realItem.Unique;
@@ -7892,6 +7895,11 @@ namespace Server.MirObjects
             RefreshStats();
         }
 
+        protected bool InViewRange(MapObject ob) => Functions.InRange(CurrentLocation, ob.CurrentLocation,
+            ob.Race == ObjectType.Merchant ? Globals.NpcRange : Globals.DataRange);
+        protected void AddInView(MapObject ob) { if (ob.Race != ObjectType.Merchant && InViewRange(ob)) ob.Add(this); }
+        protected void RemoveInView(MapObject ob) { if (ob.Race != ObjectType.Merchant && InViewRange(ob)) ob.Remove(this); }
+
         public void RemoveObjects(MirDirection dir, int count)
         {
             switch (dir)
@@ -7915,7 +7923,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -7939,7 +7947,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -7962,7 +7970,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -7986,7 +7994,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8010,7 +8018,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8033,7 +8041,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8056,7 +8064,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8080,7 +8088,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8103,7 +8111,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8126,7 +8134,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8150,7 +8158,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
@@ -8173,12 +8181,18 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Remove(this);
+                                RemoveInView(ob);
                             }
                         }
                     }
                     break;
             }
+            var nextLocation = Functions.PointMove(CurrentLocation, dir, count);
+            foreach (var npc in CurrentMap.NPCs)
+                if (Functions.InRange(npc.CurrentLocation, CurrentLocation, Globals.NpcRange) &&
+                    !Functions.InRange(npc.CurrentLocation, nextLocation, Globals.NpcRange) &&
+                    npc.VisibleLog.TryGetValue(Info.Index, out var visible) && visible)
+                { npc.Remove(this); npc.VisibleLog[Info.Index] = false; }
         }
         public void AddObjects(MirDirection dir, int count)
         {
@@ -8202,7 +8216,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8226,7 +8240,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8249,7 +8263,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8272,7 +8286,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8296,7 +8310,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8319,7 +8333,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8343,7 +8357,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8367,7 +8381,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8390,7 +8404,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8414,7 +8428,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8438,7 +8452,7 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
@@ -8461,12 +8475,16 @@ namespace Server.MirObjects
                             for (int i = 0; i < cell.Objects.Count; i++)
                             {
                                 MapObject ob = cell.Objects[i];
-                                ob.Add(this);
+                                AddInView(ob);
                             }
                         }
                     }
                     break;
             }
+            var oldLocation = Functions.PointMove(CurrentLocation, Functions.ShiftDirection(dir, 4), count);
+            foreach (var npc in CurrentMap.NPCs)
+                if (!Functions.InRange(npc.CurrentLocation, oldLocation, Globals.NpcRange) &&
+                    Functions.InRange(npc.CurrentLocation, CurrentLocation, Globals.NpcRange)) npc.Add(this);
         }
         public override void Remove(HumanObject player)
         {

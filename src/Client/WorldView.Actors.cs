@@ -7,13 +7,15 @@ namespace Crystal.Native;
 
 public partial class WorldView
 {
-    private Actor? drawnPlayer;
-    private SpriteImage? drawnPlayerBody;
     internal Vector2 Visual(Actor actor, long? timestamp = null)
     {
-        var duration = actor.Kind is ObjectType.Monster or ObjectType.Merchant
-            ? Assets.Frames(ActorLibrary(actor))?.Frames.GetValueOrDefault(actor.Action)?.Duration ?? Actor.MoveDuration : Actor.MoveDuration;
-        var point = actor.PositionAt(timestamp ?? Environment.TickCount64, duration);
+        // 元数据只更新后续动作的默认时长，不能中途改变已经显示的移动进度。
+        if (actor.Kind is ObjectType.Monster or ObjectType.Merchant && Assets.Frames(ActorLibrary(actor))?.Frames is { } frames)
+        {
+            if (frames.GetValueOrDefault(MirAction.Walking) is { } walk) actor.WalkAnimationDuration = walk.Duration;
+            if (frames.GetValueOrDefault(OriginalActorFrames.Resolve(frames, MirAction.Running)) is { } run) actor.RunAnimationDuration = run.Duration;
+        }
+        var point = actor.PositionAt(timestamp ?? Environment.TickCount64, Actor.MoveDuration);
         return new Vector2(point.X, point.Y);
     }
 
@@ -29,7 +31,7 @@ public partial class WorldView
         if (!actor.Casting && actor.ActionSpell == Spell.DoubleSlash && actor.Action == MirAction.Attack1) return actor.PlayerTiming.Scale(552);
         var frames = Assets.Frames(ActorLibrary(actor))?.Frames;
         var duration = frames?.GetValueOrDefault(OriginalActorFrames.Resolve(frames, actor.Action))?.Duration ?? Actor.MoveDuration;
-        if (actor.Action is MirAction.Walking or MirAction.Running or MirAction.Pushed) return actor.MovementDuration(duration);
+        if (actor.Action is MirAction.Walking or MirAction.Running or MirAction.Pushed) return actor.MovementDuration(Actor.MoveDuration);
         return actor.Kind == ObjectType.Player ? actor.PlayerTiming.Scale(duration) : duration;
     }
 
@@ -84,13 +86,13 @@ public partial class WorldView
     {
         index = 0;
         var renderAction = RenderAction(actor, now);
-        if (actor.IsShinsu && renderAction == MirAction.Dead) return null;
+        if (actor.IsShinsu && renderAction is MirAction.Dead or MirAction.Skeleton) return null;
         var frames = Assets.Frames(ActorLibrary(actor, renderAction));
         if (frames == null) return null;
-        var action = actor.IsShinsu ? renderAction : actor.Dead ? MirAction.Die : actor.Action;
+        var action = renderAction;
         if (actor.Kind == ObjectType.Player) action = OriginalPlayerArt.Animation(actor.Class, actor.Weapon, action);
         else action = OriginalActorFrames.Resolve(frames.Frames, action);
-        var elapsed = Math.Max(0, now - actor.ActionTime);
+        var elapsed = actor.Dead && actor.Action == MirAction.Die ? DeathElapsed(actor, now) : Math.Max(0, now - actor.ActionTime);
         if (actor.Kind == ObjectType.Player && action is not (MirAction.Walking or MirAction.Running or MirAction.WalkingBow or MirAction.RunningBow)) elapsed = elapsed * actor.PlayerTiming.ActionSpeedPercent / 100;
         if (!actor.Casting && actor.ActionSpell == Spell.DoubleSlash && action == MirAction.Attack1)
         {
@@ -100,27 +102,43 @@ public partial class WorldView
         if (frames.Frames.TryGetValue(action, out var active))
         {
             var stepping = action is MirAction.Walking or MirAction.Running or MirAction.WalkingBow or MirAction.RunningBow;
-            var duration = stepping ? actor.MovementDuration(actor.Kind == ObjectType.Player ? Actor.MoveDuration : active.Duration) : active.Duration;
+            var duration = stepping ? actor.MovementDuration(Actor.MoveDuration) : active.Duration;
             if (elapsed >= duration)
-                action = actor.Dead ? MirAction.Dead : IdleAction(actor, now);
+                action = actor.Dead ? actor.Harvested ? MirAction.Skeleton : MirAction.Dead : IdleAction(actor, now);
             else if (stepping)
-                elapsed = actor.Kind == ObjectType.Player ? actor.MovementAnimationElapsed(now, active.Duration) % active.Duration : elapsed * active.Duration / duration;
+                elapsed = actor.MovementAnimationElapsed(now, active.Duration) % active.Duration;
         }
-        if (!frames.Frames.TryGetValue(action, out var frame)) { action = MirAction.Standing; frames.Frames.TryGetValue(action, out frame); }
+        if (!frames.Frames.TryGetValue(OriginalActorFrames.Resolve(frames.Frames, action), out var frame))
+        {
+            if (actor.Dead)
+            {
+                if (!frames.Frames.TryGetValue(MirAction.Die, out frame)) return null;
+                elapsed = frame.Duration;
+            }
+            else { action = MirAction.Standing; frames.Frames.TryGetValue(action, out frame); }
+        }
         if (action == MirAction.Standing)
             frame = actor.Kind == ObjectType.Player ? frame : OriginalActorFrames.Idle(frames.Frames, actor.Id, actor.Kind == ObjectType.Merchant, now, out elapsed);
         else if (action == MirAction.Stance) elapsed = 0;
         if (frame == null) return null;
-        index = frame.Start + (int)actor.Direction * frame.OffSet + frame.IndexAt(action == MirAction.Standing && actor.Kind == ObjectType.Player ? now * actor.PlayerTiming.ActionSpeedPercent / 100 : elapsed, action == MirAction.Standing);
+        index = frame.Start + (int)actor.MovementDirectionAt(now) * frame.OffSet + frame.IndexAt(action == MirAction.Standing && actor.Kind == ObjectType.Player ? now * actor.PlayerTiming.ActionSpeedPercent / 100 : elapsed, action == MirAction.Standing);
         return frame;
     }
 
     private MirAction RenderAction(Actor actor, long now)
     {
-        var action = actor.Dead ? MirAction.Die : actor.Action;
+        if (actor.Dead)
+        {
+            if (actor.Action != MirAction.Die) return actor.Harvested ? MirAction.Skeleton : MirAction.Dead;
+            var deathFrames = Assets.Frames(ActorLibrary(actor, MirAction.Die))?.Frames;
+            if (deathFrames != null && !deathFrames.ContainsKey(MirAction.Die)) return actor.Harvested ? MirAction.Skeleton : MirAction.Dead;
+            var dying = deathFrames?.GetValueOrDefault(MirAction.Die)?.Duration ?? 1000;
+            if (actor.Kind == ObjectType.Player) dying = actor.PlayerTiming.Scale(dying);
+            return DeathElapsed(actor, now) < dying ? MirAction.Die : actor.Harvested ? MirAction.Skeleton : MirAction.Dead;
+        }
+        var action = actor.Action;
         if (actor.IsShinsu)
         {
-            if (actor.Dead && actor.Action != MirAction.Die) return MirAction.Dead;
             if (action is MirAction.Die or MirAction.Show or MirAction.Hide or MirAction.Appear)
             {
                 var clipDuration = Assets.Frames(ActorLibrary(actor, action))?.Frames.GetValueOrDefault(action)?.Duration ?? 1000;
@@ -161,7 +179,13 @@ public partial class WorldView
         if (frame == null) return null;
         var library = ActorLibrary(actor, RenderAction(actor, now));
         if (actor.Kind != ObjectType.Merchant)
-            return Assets.Sprite(library, index + (actor.Kind == ObjectType.Player ? PlayerArt(actor, RenderAction(actor, now)).BodyOffset : 0));
+        {
+            var entry = VisualState(actor);
+            var body = Assets.Sprite(library, index + (actor.Kind == ObjectType.Player ? PlayerArt(actor, RenderAction(actor, now)).BodyOffset : 0));
+            // 原空尸体帧表示消失，不能误当成下载未完成而保留旧躯体。
+            if (body != null || actor.Dead && Assets.PrepareSprite(library, index)) entry.Body = body;
+            return body ?? entry.Body;
+        }
         var frames = Assets.Frames(library)!.Frames;
         frames.TryGetValue(MirAction.Standing, out var standing);
         frames.TryGetValue(MirAction.Harvest, out var gesture);
@@ -219,8 +243,7 @@ public partial class WorldView
         if (position.X < -250 || position.X > 1300 || position.Y < -250 || position.Y > 900) return;
         if (actor.Kind == ObjectType.Item)
         {
-            var item = Assets.Sprite("DNItems", actor.Image);
-            if (item != null) DrawTexture(item.Texture, position + (new Vector2(48, 32) - item.Size) / 2);
+            DrawGroundItem(actor, position, now);
             return;
         }
         if (actor.Kind == ObjectType.Spell)
@@ -230,29 +253,31 @@ public partial class WorldView
             return;
         }
         if (actor.IsShinsu) PrepareShinsu(actor, now);
+        if (!actor.Dead && actor.Kind is ObjectType.Player or ObjectType.Monster) VisualState(actor).DeathReady = PrepareDeath(actor);
         var library = ActorLibrary(actor, RenderAction(actor, now));
         var frame = ActorFrame(actor, now, out var index);
         if (frame == null) return;
+        var direction = actor.MovementDirectionAt(now);
         var originalTint = OriginalSpellEffects.PoisonColour(actor.Poison);
         var tint = GColor.Color8(originalTint.R, originalTint.G, originalTint.B);
         if (actor.Kind == ObjectType.Player)
         {
             var art = PlayerArt(actor, RenderAction(actor, now));
-            Assets.PrepareAnimation(library, frame, actor.Direction, art.BodyOffset);
+            Assets.PrepareAnimation(library, frame, direction, art.BodyOffset);
+            Assets.PrepareAnimation(art.Hair, frame, direction, art.BodyOffset);
+            if (art.Weapon.Length > 0) Assets.PrepareAnimation(art.Weapon, frame, direction, art.WeaponOffset);
+            if (art.SecondWeapon.Length > 0) Assets.PrepareAnimation(art.SecondWeapon, frame, direction, art.WeaponOffset);
             var opacity = actor.Hidden ? .5f : 1f;
             var body = Assets.Sprite(library, index + art.BodyOffset);
-            if (actor == State.Me)
+            var entry = VisualState(actor);
+            if (body != null || actor.Dead && Assets.PrepareSprite(library, index + art.BodyOffset)) entry.Body = body;
+            else if ((entry.Body ?? (actor.Dead ? null : NameBody(actor))) is { } previous)
             {
-                if (actor != drawnPlayer) { drawnPlayer = actor; drawnPlayerBody = null; }
-                if (body != null) drawnPlayerBody = body;
-                else if ((drawnPlayerBody ?? NameBody(actor)) is { } previous)
-                {
-                    DrawTexture(previous.Texture, position + previous.Offset, new GColor(tint, opacity));
-                    DrawPlayerEffects(actor, now, position);
-                    return;
-                }
+                DrawTexture(previous.Texture, position + previous.Offset, new GColor(tint, opacity));
+                DrawPlayerEffects(actor, now, position);
+                return;
             }
-            var weaponBehind = actor.Direction is MirDirection.Left or MirDirection.Up or MirDirection.UpLeft or MirDirection.DownLeft;
+            var weaponBehind = direction is MirDirection.Left or MirDirection.Up or MirDirection.UpLeft or MirDirection.DownLeft;
             if (weaponBehind && actor.Weapon >= 0) DrawSprite(art.Weapon, index + art.WeaponOffset, position, opacity, tint);
             if (!weaponBehind && art.SecondWeapon.Length > 0) DrawSprite(art.SecondWeapon, index + art.WeaponOffset, position, opacity, tint);
             if (body != null) DrawTexture(body.Texture, position + body.Offset, new GColor(tint, opacity));
@@ -264,7 +289,11 @@ public partial class WorldView
         }
         else if (actor.Kind == ObjectType.Merchant)
         { if (ActorBody(actor, now) is { } body) DrawTexture(body.Texture, position + body.Offset, tint); }
-        else { Assets.PrepareAnimation(library, frame, actor.Direction); DrawSprite(library, index, position, 1, tint); }
+        else
+        {
+            Assets.PrepareAnimation(library, frame, direction);
+            if (ActorBody(actor, now) is { } body) DrawTexture(body.Texture, position + body.Offset, tint);
+        }
         if (actor.Kind == ObjectType.Merchant && State.QuestsAt(actor.Id).FirstOrDefault() is { } quest)
         {
             var progress = State.Quests.GetValueOrDefault(quest.Index);

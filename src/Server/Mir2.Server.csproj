@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Localization/*.zh-CN.json" WithCulture="false" />
+    <EmbeddedResource Include="Modules/Development/ClassicEquipmentRevision.json" LogicalName="Mir2.Server.ClassicEquipmentRevision.json" />
+    <EmbeddedResource Include="Modules/Development/ArmourGenderRevision.json" LogicalName="Mir2.Server.ArmourGenderRevision.json" />
     <ProjectReference Include="../Game/Mir2.Game.csproj" />
     <ProjectReference Include="../Resources/Mir2.Resources.csproj" />
     <ProjectReference Include="../Companion/Mir2.Companion.csproj" ReferenceOutputAssembly="false" />

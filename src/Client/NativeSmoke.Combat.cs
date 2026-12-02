@@ -81,8 +81,16 @@ public partial class NativeSmoke
             panel = SettingsPanel(); SelectSetting(curvature, 5); CloseSettingsPanel(panel);
             using var curved = await CombatFrame();
             var edge = new Vector2I(2, centre.Y / 2);
-            if (flat.GetPixelv(edge).R < .03f || curved.GetPixelv(edge).R > .01f) throw new Exception("弧面0/5级没有独立改变屏幕边缘。");
-            var saved = System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS")!))!;
+            if (flat.GetPixelv(edge).R < .03f || curved.GetPixelv(edge).R < .03f) throw new Exception("CRT弧面仍把屏幕边缘压成黑边。");
+            var dimensions = curved.GetSize();
+            for (var axis = 0; axis < 2; axis++)
+            for (var offset = 2; offset < (axis == 0 ? dimensions.X : dimensions.Y) - 2; offset += 16)
+            foreach (var far in new[] { false, true })
+            {
+                var point = axis == 0 ? new Vector2I(offset, far ? dimensions.Y - 3 : 2) : new Vector2I(far ? dimensions.X - 3 : 2, offset);
+                if (curved.GetPixelv(point).R < .03f) throw new Exception("CRT四边出现黑边或缺角：" + point);
+            }
+            var saved = System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(WindowField<string>("settingsFile")))!;
             if (saved.CrtCurvature != 5 || saved.CrtStrength != 5) throw new Exception("CRT两个参数未自动保存。");
             panel = SettingsPanel(); SelectSetting(curvature, 3); CloseSettingsPanel(panel);
             panel = SettingsPanel(); toggle.ButtonPressed = false; CloseSettingsPanel(panel);

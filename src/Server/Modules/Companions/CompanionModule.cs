@@ -10,7 +10,7 @@ public static class CompanionModule
         var group=management.MapGroup("/companions");
         group.MapGet("/world-checks",(GameRuntime runtime,CancellationToken token)=>runtime.Invoke(CompanionWorldChecks.Read,token));
         group.MapGet("/overview",(GameRuntime runtime,CompanionService service,CancellationToken token)=>runtime.Invoke(service.Overview,token));
-        group.MapGet("",(GameRuntime runtime,CompanionService service,int? page,string? search,int? pageSize,string? status,CancellationToken token)=>runtime.Invoke(()=>service.List(page??0,search,pageSize??20,status),token));
+        group.MapGet("",(GameRuntime runtime,CompanionService service,int? page,string? search,int? pageSize,string? status,string? kind,CancellationToken token)=>runtime.Invoke(()=>service.List(page??0,search,pageSize??20,status,kind),token));
         group.MapGet("/{id:guid}",(GameRuntime runtime,CompanionService service,Guid id,CancellationToken token)=>runtime.Invoke(()=>service.Detail(id),token));
         group.MapPost("/selected-command", (GameRuntime runtime, CompanionService service, CompanionSelectedCommand value, CancellationToken token) =>
             runtime.Invoke(() => new ActionResult($"已为 {service.CommandSelected(value)} 个选中角色保存{(value.Action == "start" ? "上线意愿；仍遵守总开关、日程、休息与名额" : "下线意愿；本次窗口内不自动重连")}。"), token));

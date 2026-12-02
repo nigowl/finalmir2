@@ -39,7 +39,9 @@
 
         LogDelay = 10000,
 
-        DataRange = 16;//Was 24
+        DataRange = 16,
+
+        NpcRange = 24;
 
     public static float Commission = 0.05F;
 

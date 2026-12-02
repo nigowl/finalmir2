@@ -10,8 +10,8 @@ public partial class Main
     private int nextEffect;
     private int effectGeneration;
     private readonly Dictionary<int, long> soundPlayedAt = new();
-    private long lastStepMotion;
-    private int lastStepPhase = -1;
+    private Actor? lastStepActor;
+    private long lastStepPhase = -1, lastStepMotion;
     internal event Action<int>? EffectPlayed;
 
     private void BuildAudio()
@@ -52,16 +52,18 @@ public partial class Main
     private void ProcessFootsteps()
     {
         var me = State.Me;
-        if (me == null || me.Dead || World.Map == null || me.Action is not (MirAction.Walking or MirAction.Running)) return;
-        var elapsed = Environment.TickCount64 - me.MotionTime;
-        var duration = me.MovementDuration(Actor.MoveDuration);
-        if (elapsed < duration / 6 || elapsed >= duration) return;
-        var phase = elapsed >= duration * 2 / 3 ? 1 : 0;
-        if (lastStepMotion == me.MotionTime && lastStepPhase == phase) return;
-        lastStepMotion = me.MotionTime; lastStepPhase = phase;
+        if (me == null || me.Dead || World.Map == null || me.Action is not (MirAction.Walking or MirAction.Running))
+        { lastStepActor = null; lastStepPhase = -1; return; }
+        var now = Environment.TickCount64;
+        if (now - me.MotionTime >= me.MovementDuration(Actor.MoveDuration)) return;
+        if (lastStepMotion != me.MotionTime && me.MovementPhaseAt(me.MotionTime) == 0) lastStepPhase = -1;
+        lastStepMotion = me.MotionTime;
+        var phase = (long)Math.Floor((me.MovementPhaseAt(now) - 1d / 6) * 2);
+        if (phase < 0 || lastStepActor == me && lastStepPhase == phase) return;
+        lastStepActor = me; lastStepPhase = phase;
         var x = Math.Clamp(me.Location.X & ~1, 0, World.Map.Width - 1);
         var y = Math.Clamp(me.Location.Y & ~1, 0, World.Map.Height - 1);
-        _ = PlaySound(OriginalSoundRules.Step(World.Map.MapCells[x, y], me.Action == MirAction.Running, phase == 1));
+        _ = PlaySound(OriginalSoundRules.Step(World.Map.MapCells[x, y], me.Action == MirAction.Running, phase % 2 == 1));
     }
 
     internal void AudioPacket(Packet packet)
@@ -86,8 +88,6 @@ public partial class Main
                 if (actor.Kind == ObjectType.Monster) World.QueueMonsterDeath(actor); break;
             case S.ObjectShow show when State.Actors.GetValueOrDefault(show.ObjectID) is { Kind: ObjectType.Monster } actor:
                 ActorSound(actor, OriginalSoundRules.Popup((Monster)actor.Image)); break;
-            case S.ObjectWalk walk when State.Actors.GetValueOrDefault(walk.ObjectID) is { Kind: ObjectType.Monster } actor:
-                World.QueueMonsterFootsteps(actor); break;
             case S.ObjectRun run when State.Actors.GetValueOrDefault(run.ObjectID) is { Kind: ObjectType.Monster, Image: (int)Monster.HardenRhino } actor:
                 ActorSound(actor, actor.Image * 10 + 8); break;
             case S.ObjectRevived revived when State.Actors.TryGetValue(revived.ObjectID, out var actor):

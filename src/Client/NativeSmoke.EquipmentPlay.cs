@@ -87,13 +87,13 @@ public partial class NativeSmoke
         await DoubleClickBag(scroll.UniqueID);
         var cell = await VisibleBagCell(Array.IndexOf(State.User.Inventory, target)); await MoveMouse(cell.GetGlobalRect().GetCenter());
         if (cell.MouseDefaultCursorShape != Control.CursorShape.Cross) throw new Exception("双击鉴定卷轴后没有进入十字光标选择。");
-        var confirm = (ConfirmationDialog)Client.FindChild("AppraisalScrollConfirmation", true, false);
-        await ClickSelectionControl(cell); await Until(() => confirm.Visible);
-        if (!confirm.DialogText.Contains(target.Info.FriendlyName) || target.Identified || scroll.Count != 3) throw new Exception("鉴定确认内容错误或提前消耗。");
+        var confirm = (ConfirmationDialog)Client.FindChild("ItemServiceConfirmation", true, false);
+        await DragServiceItem(target.UniqueID); await ShowServiceConfirmation();
+        if (!WindowField<Label>("itemServiceConfirmationText").Text.Contains(target.Info.FriendlyName) || target.Identified || scroll.Count != 3) throw new Exception("鉴定确认内容错误或提前消耗。");
         await Screenshot("scroll-confirmation"); await ClickSelectionControl(confirm.GetCancelButton());
         if (target.Identified || scroll.Count != 3 || cell.MouseDefaultCursorShape != Control.CursorShape.Arrow) throw new Exception("取消鉴定没有恢复光标或改变资产。");
         await DoubleClickBag(scroll.UniqueID); cell = await VisibleBagCell(Array.IndexOf(State.User.Inventory, target));
-        await ClickSelectionControl(cell); await Until(() => confirm.Visible);
+        await DragServiceItem(target.UniqueID); await ShowServiceConfirmation();
         packets.RemoveAll(packet => packet is S.EquipmentAppraisalResult); await ClickSelectionControl(confirm.GetOkButton());
         var result = await Packet<S.EquipmentAppraisalResult>();
         target = State.User.Inventory.Single(item => item?.UniqueID == target.UniqueID);
@@ -101,7 +101,7 @@ public partial class NativeSmoke
             throw new Exception("卷轴没有一次鉴定、准确消耗或重复扣金币。");
         Client.Send(new C.AppraiseEquipment { ScrollID = scroll.UniqueID, ItemID = target.UniqueID });
         if ((await Packet<S.EquipmentAppraisalResult>()).Success || scroll.Count != 2) throw new Exception("重放确认重复消耗卷轴。");
-        GD.Print("PASS native scroll: shop x3/15000 gold, real double-click crosshair, target click and confirmation/cancel, one scroll consumed after success, exact quality and replay refusal.");
+        GD.Print("PASS native scroll: shop x3/15000 gold, real double-click crosshair, target drag and confirmation/cancel, one scroll consumed after success, exact quality and replay refusal.");
     }
 
     private async Task VerifyWornEquipmentGlow()
@@ -216,8 +216,8 @@ public partial class NativeSmoke
         var panel = new PanelContainer { Position = new Vector2(600, 160) }; panel.AddThemeStyleboxOverride("panel", Client.Theme.GetStylebox("panel", "GameItemTooltip"));
         panel.AddChild(control); Client.AddChild(panel);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        var label = (RichTextLabel)control.FindChild("ItemDetails", true, false); var text = label.GetParsedText();
-        if (text.Contains("品质加成") || text.Contains("手持负重") || text.Contains("穿戴负重") || text.Contains("要求等级") || text.Contains("类型 ") || !text.Contains("负重 "))
+        var text = TooltipContent(control);
+        if (text.Contains("品质加成") || text.Contains("手持负重") || text.Contains("穿戴负重") || text.Contains("要求等级") || text.Contains("类型 ") || !text.Contains("重量："))
             throw new Exception("装备详情仍含冗余标签。");
         await MoveMouse(new Vector2(700, 420)); await Screenshot("compact-info-white-npc"); panel.QueueFree();
         GD.Print("PASS native compact equipment tooltip and white NPC roles rendered; quality bonus numbers retained.");

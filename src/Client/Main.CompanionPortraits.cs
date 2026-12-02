@@ -5,6 +5,7 @@ using C = ClientPackets;
 public partial class Main
 {
     private HeroPortraitButton heroPortrait = null!;
+    private Control heroHudFrame = null!;
     private readonly Button[] petPortraits = new Button[3];
     private readonly IntelligentCreatureType[] portraitPets = new IntelligentCreatureType[3];
     private readonly uint[] portraitSummons = new uint[3];
@@ -13,7 +14,10 @@ public partial class Main
 
     private void BuildCompanionPortraits()
     {
-        heroPortrait = new HeroPortraitButton { Name = "HeroShortcut", Position = new Vector2(906, 516), Size = new Vector2(108, 78) };
+        heroHudFrame = Panel(game, 902, 512, 116, 116); heroHudFrame.Name = "HeroHudFrame";
+        heroHudFrame.MouseFilter = Control.MouseFilterEnum.Ignore;
+        heroPortrait = new HeroPortraitButton { Name = "HeroShortcut", Position = new Vector2(906, 512), Size = new Vector2(108, 90) };
+        heroPortrait.SetMeta("no_selection_outline", true);
         heroPortrait.Pressed += () => { ToggleSocial(3); _ = PlaySound(10103); }; game.AddChild(heroPortrait);
         hudHeroMode = HudMode("HeroPortraitMode", 962, 600);
         hudHeroMode.ThemeTypeVariation = "HeroHudMode";
@@ -23,7 +27,7 @@ public partial class Main
         summonHero = Button(game, "召唤", 906, 600, 52, () => SetHeroSummoned(State.HeroState != HeroSpawnState.Summoned)); summonHero.Name = "SummonHero";
         summonHero.AddThemeFontSizeOverride("font_size", ClientUi.Small); summonHero.Size = new Vector2(52, 21);
         summonHero.ThemeTypeVariation = "HeroHudButton";
-        heroPortrait.Visible = summonHero.Visible = hudHeroMode.Visible = false;
+        heroHudFrame.Visible = heroPortrait.Visible = summonHero.Visible = hudHeroMode.Visible = false;
 
         for (var i = 0; i < petPortraits.Length; i++)
         {
@@ -70,11 +74,12 @@ public partial class Main
     private void RefreshCompanionPortraits()
     {
         if (State.User is not { } user) return;
-        heroPortrait.Visible = summonHero.Visible = hudHeroMode.Visible = user.HasHero;
+        heroHudFrame.Visible = heroPortrait.Visible = summonHero.Visible = hudHeroMode.Visible = user.HasHero;
         var hero = State.Hero;
         var job = hero?.Class ?? State.ActiveHero?.Class; var gender = hero?.Gender ?? State.ActiveHero?.Gender;
         heroPortrait.Portrait = !user.HasHero || job == null ? null : Assets.Sprite("Prguse", 1400 + (int)job + 10 * (int)gender!)?.Texture;
         heroPortrait.FrameSource = Assets.Sprite("Prguse", 1)?.Texture;
+        heroPortrait.ClassName = job?.ToLocalizedString() ?? "";
         heroPortrait.Level = hero?.Level ?? State.ActiveHero?.Level ?? 0; heroPortrait.SpawnState = State.HeroState;
         heroPortrait.TooltipText = hero != null ? $"{hero.Name} · {hero.Level}级{hero.Class.ToLocalizedString()} · 点击查看英雄" :
             State.ActiveHero is { } saved ? $"{saved.Name} · {saved.Level}级{saved.Class.ToLocalizedString()} · 休息中" : "暂无英雄资料 · 前往盟重英雄使者管理英雄";

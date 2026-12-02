@@ -12,6 +12,7 @@ public partial class HumanObject
         Info.Magics.Add(magic);
         SendMagicInfo(magic);
         RefreshStats();
+        if (this is PlayerObject player) player.RefreshQuestRewardAvailability(spell);
         return true;
     }
 

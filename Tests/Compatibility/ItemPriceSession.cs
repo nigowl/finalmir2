@@ -38,7 +38,7 @@ internal static class ItemPriceSession
         if(args.Contains("--verify-save"))
         {
             Check(Snapshot()==File.ReadAllText(record),"价格交易资产重启后丢失");
-            var held=state.User!.Inventory.Single(item=>item!=null);await Until(()=>held.Info.TradingPrices!=null);
+            var held=state.User!.Inventory.Single(item=>item?.Info.Type==ItemType.Potion);await Until(()=>held.Info.TradingPrices!=null);
             Check(held.Info.TradingPrices is { Buy:100,Sell:37,Recycle:19 },"价格重启后未下发");
         }
         else
@@ -90,6 +90,21 @@ internal static class ItemPriceSession
             using(var response=await http.PutAsJsonAsync("/management/settings",new ServerSettingsEdit(system.Values,latest.Version)))Check(response.IsSuccessStatusCode,"恢复系统倍率失败");
             doc=(await http.GetFromJsonAsync<PublicShopDocument>("/management/shop"))!;doc.Catalog.Tabs[0].Products[0].PriceRate=1.1m;
             using(var response=await http.PutAsJsonAsync("/management/shop",new PublicShopEdit(doc.Catalog,doc.Version)))Check(response.IsSuccessStatusCode,"恢复单独倍率失败");
+            var originalShop=(await http.GetFromJsonAsync<PublicShopDocument>("/management/shop"))!;
+            var robeShop=originalShop.Catalog with { Tabs=[new() { Id=0,Name="归并验证",Products=[new() { ItemIndex=384,PriceRate=1m }] }] };
+            using(var response=await http.PutAsJsonAsync("/management/shop",new PublicShopEdit(robeShop,originalShop.Version)))
+                Check(response.IsSuccessStatusCode,"保存旧编号职业重复款失败");
+            packets.Clear();await connection.Send(new C.PublicShopCatalogRequest());await Until(()=>packets.OfType<S.PublicShop>().Any());
+            var robeOffer=state.PublicShop!.Items.Single();Check(robeOffer.ItemIndex==383,"重复职业款未映射通用报价");
+            before=state.User.Gold;packets.Clear();
+            await connection.Send(new C.PublicShopBuy { RequestId=4,ItemIndex=robeOffer.ItemIndex,UnitPrice=robeOffer.Price,Count=1 });
+            await Until(()=>packets.OfType<S.PublicShopResult>().Any());
+            var robe=state.User.Inventory.SingleOrDefault(item=>item?.ItemIndex==383);
+            Check(packets.OfType<S.PublicShopResult>().Last().Success&&robe?.UniqueID>0&&state.User.Gold==before-robeOffer.Price,
+                $"通用装备未沿原TCP扣款/发物：{packets.OfType<S.PublicShopResult>().Last().Message}；金币 {before}->{state.User.Gold}，报价{robeOffer.Price}，背包 {string.Join(",",state.User.Inventory.Where(item=>item!=null).Select(item=>item.ItemIndex))}");
+            var restore=(await http.GetFromJsonAsync<PublicShopDocument>("/management/shop"))!;
+            using(var response=await http.PutAsJsonAsync("/management/shop",new PublicShopEdit(originalShop.Catalog,restore.Version)))
+                Check(response.IsSuccessStatusCode,"恢复原商城失败");
             File.WriteAllText(record,Snapshot());
         }
         await connection.Send(new C.LogOut());await Until(()=>packets.OfType<S.LogOutSuccess>().Any());

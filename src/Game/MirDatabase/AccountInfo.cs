@@ -76,6 +76,8 @@ namespace Server.MirDatabase
         
         public LinkedList<AuctionInfo> Auctions = new LinkedList<AuctionInfo>();
         public bool AdminAccount;
+        public bool OfflineHostingHandoff;
+
 
         // Restore captured hashes directly; assigning Password again would hash the hash.
         public Action CaptureCredentials()

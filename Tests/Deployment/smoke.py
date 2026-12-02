@@ -24,9 +24,9 @@ def call(address, path='/health', key=None, method='GET', value=None, headers=No
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
 
-def start(role, variables, label):
+def start(role, variables, label, arguments=()):
     log = open(root / (label + '.log'), 'w'); logs.append(log)
-    child = subprocess.Popen([str(root / 'build' / role / 'start.sh')], cwd='/tmp', env=environment | variables, stdout=log, stderr=subprocess.STDOUT)
+    child = subprocess.Popen([str(root / 'build' / role / 'start.sh'), *arguments], cwd='/tmp', env=environment | variables, stdout=log, stderr=subprocess.STDOUT)
     children.append(child)
     return child, pathlib.Path(log.name)
 
@@ -83,7 +83,7 @@ try:
     subprocess.run(['dotnet', str(repo / 'tests/Compatibility/bin/Release/net8.0/Compatibility.dll'), '--fixture', str(original), '--guild-fixture'], cwd='/tmp', env=os.environ | {'MIR2_DATA_ROOT': str(reference)}, check=True)
     game_a, resource_a, admin_port = port(), port(), port()
     address_a, admin_address = 'http://127.0.0.1:' + str(resource_a), 'http://127.0.0.1:' + str(admin_port)
-    server_a = start('server', {'MIR2_GAME_PORT': str(game_a), 'MIR2_RESOURCE_PORT': str(resource_a)}, 'server-original')
+    server_a = start('server', {'MIR2_GAME_PORT': str(game_a), 'MIR2_RESOURCE_PORT': str(resource_a)}, 'server-original', ['--data-version', 'default'])
     assert ready(server_a, address_a)['gameVersion'] == 'default'
     key = (original / 'runtime/admin.key').read_text().strip()
     assert call(address_a, '/management/status', key)['databasePath'] == str(original / 'runtime/mir2.sqlite3')
@@ -91,7 +91,7 @@ try:
     companion=call(address_a,'/management/companions',key,'POST',{'name':'PublishedBot'},companion_headers)
     call(address_a, '/management/admin/accounts', key, 'POST', {'accountID': 'OriginalOnly', 'password': 'Native123'})
     settings('admin', 'default', address_a)
-    admin = start('admin', {'MIR2_ADMIN_PORT': str(admin_port)}, 'admin-original')
+    admin = start('admin', {'MIR2_ADMIN_PORT': str(admin_port)}, 'admin-original', ['--data-version', 'default'])
     assert ready(admin, admin_address)['gameVersion'] == 'default'
     browser, page = login(admin_address, key)
     assert 'default' in page and version_error not in page
@@ -104,7 +104,7 @@ try:
     shutil.copyfile(classic / 'assets/maps/0.map', classic / 'assets/maps/classic-only.map')
     settings('server', '复古')
     game_b, resource_b = port(), port(); address_b = 'http://127.0.0.1:' + str(resource_b)
-    server_b = start('server', {'MIR2_GAME_PORT': str(game_b), 'MIR2_RESOURCE_PORT': str(resource_b)}, 'server-classic')
+    server_b = start('server', {'MIR2_GAME_PORT': str(game_b), 'MIR2_RESOURCE_PORT': str(resource_b)}, 'server-classic', ['--data-version', '复古'])
     assert ready(server_b, address_b)['gameVersion'] == '复古'
     assert call(address_b, '/management/status', key)['databasePath'] == str(classic / 'runtime/mir2.sqlite3')
     call(address_b, '/management/admin/accounts', key, 'POST', {'accountID': 'ClassicOnly', 'password': 'Native123'})
@@ -128,7 +128,7 @@ try:
     ready(admin, admin_address); _, page = login(admin_address, key)
     assert version_error in page
     stop(admin); settings('admin', '复古', address_b)
-    admin = start('admin', {'MIR2_ADMIN_PORT': str(admin_port)}, 'admin-classic')
+    admin = start('admin', {'MIR2_ADMIN_PORT': str(admin_port)}, 'admin-classic', ['--data-version', '复古'])
     assert ready(admin, admin_address)['gameVersion'] == '复古'
     _, page = login(admin_address, key)
     assert '复古' in page and version_error not in page

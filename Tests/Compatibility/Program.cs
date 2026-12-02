@@ -10,12 +10,23 @@ using Mir2.Management;
 
 if (args.Contains("--guild-war-soak"))
 { var at = Array.IndexOf(args, "--guild-war-soak"); await GuildWarSoak.Run(int.Parse(args[at + 1]), int.Parse(args[at + 2]), args[at + 3]); return; }
+if (args.Contains("--equipment-set-audit")) { EquipmentSetAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--equipment-set-audit")+1]); return; }
+if (args.Contains("--hero-skill-reload-fixture")) { HeroSkillReloadFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--hero-skill-reload-session")) { await HeroSkillReloadSession.Run(args); return; }
+if (args.Contains("--world-content-audit")) { WorldContentAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--world-content-audit")+1]); return; }
+if (args.Contains("--item-name-audit")) { ItemNameAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--item-name-audit")+1]); return; }
+if (args.Contains("--equipment-set-fixture")) { EquipmentSetFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--fixture"))
 {
-    Fixture.Create(args[Array.IndexOf(args, "--fixture") + 1], args.Contains("--trade-fixture"), args.Contains("--guild-fixture"), args.Contains("--catalog-fixture"), args.Contains("--guided-companions"), args.Contains("--gm-fixture"), args.Contains("--skill-fixture"), args.Contains("--companion-fixture"), args.Contains("--public-services-fixture"), args.Contains("--action-items-fixture"), args.Contains("--social-fixture"), args.Contains("--movement-state-fixture"), args.Contains("--guild-war-fixture"), args.Contains("--guild-creation-fixture"), args.Contains("--object-name-fixture"), args.Contains("--item-owner-fixture"), args.Contains("--health-display-fixture"), args.Contains("--item-price-fixture"));
+    Fixture.Create(args[Array.IndexOf(args, "--fixture") + 1], args.Contains("--trade-fixture"), args.Contains("--guild-fixture"), args.Contains("--catalog-fixture"), args.Contains("--guided-companions"), args.Contains("--gm-fixture"), args.Contains("--skill-fixture"), args.Contains("--companion-fixture"), args.Contains("--public-services-fixture"), args.Contains("--action-items-fixture"), args.Contains("--social-fixture"), args.Contains("--movement-state-fixture"), args.Contains("--guild-war-fixture"), args.Contains("--guild-creation-fixture"), args.Contains("--object-name-fixture"), args.Contains("--item-owner-fixture"), args.Contains("--health-display-fixture"), args.Contains("--item-price-fixture"), args.Contains("--class-availability-fixture"));
     return;
 }
+if (args.Contains("--equipment-set-session")) { await EquipmentSetSession.Run(args); return; }
+if (args.Contains("--class-availability-session")) { await ClassAvailabilitySession.Run(args); return; }
 if (args.Contains("--item-price-session")) { await ItemPriceSession.Run(args); return; }
+if (args.Contains("--classic-equipment-session")) { await ClassicEquipmentSession.Run(args); return; }
+if (args.Contains("--armour-gender-session")) { await ArmourGenderSession.Run(args); return; }
+if (args.Contains("--armour-gender-fixture")) { ArmourGenderFixture.Prepare(new ProjectPaths(), args[Array.IndexOf(args, "--armour-gender-fixture") + 1]); return; }
 if (args.Contains("--admin-session")) { await AdminSession.Run(args); return; }
 if (args.Contains("--city-travel-tcp")) { await CityTravelSession.Run(args); return; }
 if (args.Contains("--city-travel-fixture")) { CityTravelFixture.Prepare(new ProjectPaths()); return; }
@@ -28,6 +39,10 @@ if (args.Contains("--hero-fixture")) { HeroFixture.Prepare(new ProjectPaths()); 
 if (args.Contains("--hero-movement-fixture")) { HeroFixture.PrepareMovement(new ProjectPaths()); return; }
 if (args.Contains("--equipment-appraisal-fixture")) { EquipmentAppraisalFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--equipment-play-fixture")) { EquipmentPlayFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--item-service-fixture")) { ItemServiceFixture.Prepare(new ProjectPaths(), args.Contains("--item-presentation-fixture")); return; }
+if (args.Contains("--equipment-slot-fixture")) { ItemServiceFixture.PrepareEquipmentSlots(new ProjectPaths()); return; }
+if (args.Contains("--interaction-fixture")) { InteractionFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--window-polish-fixture")) { WindowPolishFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--equipment-appraisal-upgrade")) { EquipmentAppraisalChecks.Upgrade(new ProjectPaths()); return; }
 if (args.Contains("--npc-name-audit")) { var at = Array.IndexOf(args, "--npc-name-audit"); NpcLabelChecks.Audit(args[at + 1], args[at + 2]); return; }
 if (args.Contains("--hero-archer-fixture")) { HeroFixture.Prepare(new ProjectPaths(), true); return; }
@@ -98,12 +113,24 @@ void Check(bool result, string message)
     if (!result) throw new Exception(message);
     checks++;
 }
+if (args.Contains("--item-service-checks"))
+{ ItemServiceChecks.Run(Check); CityTravelChecks.Run(Check); Console.WriteLine($"PASS {checks} item-service/bulk-appraisal/capacity-only-travel checks."); return; }
+if (args.Contains("--client-window-checks"))
+{ ClientWindowChecks.Run(Check); Console.WriteLine($"PASS {checks} client window, appraisal concurrency, cursor and public guild directory checks."); return; }
 if (args.Contains("--client-polish-checks"))
 { ClientPolishChecks.Run(Check); ClassSkillChecks.Run(Check); ClassCombatChecks.Run(Check); ClassComboEdgeChecks.Run(Check); ClientMovementChecks.Run(Check); CompanionKnowledgeSchedulingChecks.Run(Check); CompanionPlanningChecks.Run(Check); Console.WriteLine($"PASS {checks} keyboard/organization/class combo/planning checks."); return; }
 if (args.Contains("--town-combat-checks"))
 { TownCombatChecks.Run(Check); Console.WriteLine($"PASS {checks} town guard and revival checks."); return; }
 if (args.Contains("--action-item-checks"))
-{ ClientActionItemsChecks.Run(Check); ClientMovementChecks.Run(Check); ItemRecycleChecks.Run(Check); Console.WriteLine($"PASS {checks} action/target/items/movement checks."); return; }
+{ ClientActionItemsChecks.Run(Check); ClientMovementChecks.Run(Check); ItemRecycleChecks.Run(Check); EquipmentRecycleChecks.Run(Check); Console.WriteLine($"PASS {checks} action/target/items/movement checks."); return; }
+if (args.Contains("--npc-dialogue-checks"))
+{
+    NpcDialoguePresentationChecks.Run(Check); NpcShopPresentationChecks.Run(Check);
+    if (args.Contains("--npc-dialogue-audit")) NpcDialoguePresentationChecks.Audit(args[Array.IndexOf(args, "--npc-dialogue-audit") + 1]);
+    Console.WriteLine($"PASS {checks} NPC dialogue text/highlight/grouping/action checks."); return;
+}
+if (args.Contains("--interaction-checks"))
+{ NpcShopPresentationChecks.Run(Check); NpcDialoguePresentationChecks.Run(Check); AutomaticCombatChecks.Run(Check); Console.WriteLine($"PASS {checks} NPC shop and automatic combat permission/ownership checks."); return; }
 if (args.Contains("--audio-checks"))
 {
     AudioChecks.Run(Check);
@@ -149,15 +176,38 @@ if (args.Contains("--item-ui-checks"))
 if (args.Contains("--settings-checks"))
 {
     SystemDefaultsChecks.Run(Check);
+    OfflineHostingChecks.Run(Check);
     var folder = Path.Combine(Path.GetTempPath(), "mir2-settings-checks-" + Guid.NewGuid().ToString("N"));
     try { SystemSettingsChecks.Run(Check, folder); ClassSelectionChecks.Run(Check); }
     finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     Console.WriteLine($"PASS {checks} system defaults, class permissions and settings safety checks."); return;
 }
+if (args.Contains("--class-availability-checks"))
+{ ClassAvailabilityChecks.Run(Check); Console.WriteLine($"PASS {checks} global class availability checks."); return; }
+if (args.Contains("--item-name-checks"))
+{ ItemNameChecks.Run(Check); EquipmentCatalogChecks.Run(Check); Console.WriteLine($"PASS {checks} item naming and saved rule safety checks."); return; }
+if (args.Contains("--classic-equipment-checks"))
+{ ClassicEquipmentChecks.Run(Check); Console.WriteLine($"PASS {checks} classic equipment migration checks."); return; }
+if (args.Contains("--armour-gender-checks"))
+{ ArmourGenderChecks.Run(Check); Console.WriteLine($"PASS {checks} armour gender checks."); return; }
+if (args.Contains("--item-definition-checks"))
+{
+    var folder = Path.Combine(Path.GetTempPath(), "mir2-item-definition-checks-" + Guid.NewGuid().ToString("N"));
+    try { ItemDefinitionChecks.Run(Check, folder); }
+    finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    Console.WriteLine($"PASS {checks} item definition editing checks."); return;
+}
+if (args.Contains("--item-description-checks"))
+{
+    var folder = Path.Combine(Path.GetTempPath(), "mir2-item-description-checks-" + Guid.NewGuid().ToString("N"));
+    try { ItemDescriptionChecks.Run(Check, folder); }
+    finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    Console.WriteLine($"PASS {checks} item description, persistence and rollback checks."); return;
+}
 if (args.Contains("--npc-template-checks"))
 { NpcTemplateChecks.Run(Check); NpcSessionChecks.Run(Check); Console.WriteLine($"PASS {checks} NPC template/session checks."); return; }
 if(args.Contains("--auto-learn-checks"))
-{AutoLearnSkillChecks.Run(Check);Console.WriteLine($"PASS {checks} automatic skill learning/settings checks.");return;}
+{AutoLearnSkillChecks.Run(Check);HeroSkillBookChecks.Run(Check);QuestMessageChecks.Run(Check);Console.WriteLine($"PASS {checks} automatic skill learning/settings checks.");return;}
 if (args.Contains("--shadow-checks"))
 { ShadowPixelChecks.Run(Check); ShadowPixelChecks.RunAssets(new ProjectPaths(), Check); Console.WriteLine($"PASS {checks} shadow pixel checks."); return; }
 if(args.Contains("--companion-logout-checks"))
@@ -209,6 +259,7 @@ var temporary = Path.Combine(Path.GetTempPath(), "mir2-test-" + Guid.NewGuid());
 Directory.CreateDirectory(temporary);
 try
 {
+    if(args.Contains("--equipment-set-checks")){EquipmentSetChecks.Run(Check,temporary);Console.WriteLine($"PASS {checks} equipment set checks.");return;}
     if(args.Contains("--item-price-checks")){ItemPriceChecks.Run(Check,temporary);ShopCatalogChecks.Run(Check);Console.WriteLine($"PASS {checks} item price/catalog/persistence/protocol checks.");return;}
     if(args.Contains("--companion-management-checks")){CompanionChecks.Run(Check,temporary);CompanionManagementChecks.Run(Check,temporary);CompanionStorageCredentialChecks.Run(Check,temporary);await CompanionLlmChecks.Run(Check);Console.WriteLine($"PASS {checks} companion selected operations/schedule/nicknames/model checks.");return;}
     if(args.Contains("--companion-supervision-checks")){CompanionSupervisionChecks.Run(Check,temporary);CompanionRecoveryChecks.Run(Check,temporary);Console.WriteLine($"PASS {checks} companion supervision checks.");return;}
@@ -269,6 +320,7 @@ try
         Check(Directory.GetFiles(upgradeBackups, "mir2.sqlite3", SearchOption.AllDirectories).Length == 1, "Current player format repeatedly creates upgrade backups");
     }
 
+    EquipmentSetChecks.Run(Check, temporary);
     ItemPriceChecks.Run(Check, temporary);
     AdministrationChecks.Run(Check, temporary);
     DataBootstrapChecks.Run(Check);
@@ -277,6 +329,9 @@ try
     CompanionManagementChecks.Run(Check, temporary);
     CompanionStorageCredentialChecks.Run(Check, temporary);
     SystemSettingsChecks.Run(Check, temporary);
+    ClassAvailabilityChecks.Run(Check);
+    ItemNameChecks.Run(Check); EquipmentCatalogChecks.Run(Check); ClassicEquipmentChecks.Run(Check); ArmourGenderChecks.Run(Check); ClientWindowChecks.Run(Check);
+    ItemDefinitionChecks.Run(Check, temporary);
     CompanionAllChecks.Run(Check, temporary);
     CompanionDispatchChecks.Run(Check, temporary);
     await CompanionLlmChecks.Run(Check);

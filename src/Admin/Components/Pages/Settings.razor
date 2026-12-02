@@ -15,6 +15,7 @@
     </MudStack>
     <MudTabs>
         <MudTabPanel Text="连接与权限"><SettingsSummary Settings="document.Values" Group="access" /></MudTabPanel>
+        <MudTabPanel Text="托管"><SettingsSummary Settings="document.Values" Group="hosting" /></MudTabPanel>
         <MudTabPanel Text="成长与掉落"><SettingsSummary Settings="document.Values" Group="game" /></MudTabPanel>
         <MudTabPanel Text="自动学习"><AutoLearnSettings Settings="document.Values" Options="document.SkillOptions" ReadOnly="true" /></MudTabPanel>
         <MudTabPanel Text="战斗平衡"><SettingsSummary Settings="document.Values" Group="combat" /></MudTabPanel>
@@ -49,11 +50,20 @@
                         <MudItem xs="6"><MudCheckBox T="bool" Dense="true" Label="要求仓库密码" @bind-Value="draft.RequireStoragePassword" /></MudItem>
                     </MudGrid>
                 </MudTabPanel>
+                <MudTabPanel Text="托管">
+                    <MudGrid Spacing="2" Class="my-2">
+                        <MudItem xs="12" sm="6"><MudNumericField T="int" Label="最大连续托管时长（小时）" Min="1" Max="12" @bind-Value="draft.MaxOfflineHostingHours" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" HelperText="每次离线托管最长1–12小时" /></MudItem>
+                        <MudItem xs="12" sm="6"><MudNumericField T="int" Label="同时托管人数上限" Min="0" Max="100" @bind-Value="draft.MaxOfflineHostingOnline" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" HelperText="0表示关闭；最多100个同时在线托管角色" /></MudItem>
+                    </MudGrid>
+                    <MudText Typo="Typo.caption">玩家在游戏设置中启用后，角色下线时由陪玩进程使用该账号登录。登录凭据仅在服务进程和托管会话内存中使用，不写入版本数据。托管占用陪玩并发名额；玩家重新登录时托管先退出，等待后重试即可。</MudText>
+                </MudTabPanel>
                 <MudTabPanel Text="成长与掉落">
                     <MudGrid Spacing="2" Class="my-2">
                         <MudItem xs="12"><MudNumericField T="float" Label="公共商店价格倍率" Min="1f" Max="10f" Step=".1f" @bind-Value="draft.PublicShopPriceRate" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" HelperText="相对 NPC 最低售价，1.5 表示贵 50%；保存后立即生效" /></MudItem>
                         <MudItem xs="6"><MudNumericField T="float" Label="经验倍率" Min=".01f" Max="1000f" Step=".1f" @bind-Value="draft.ExpRate" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" /></MudItem>
                         <MudItem xs="6"><MudNumericField T="float" Label="掉落倍率" Min=".01f" Max="100f" Step=".1f" @bind-Value="draft.DropRate" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" /></MudItem>
+                        <MudItem xs="12"><MudCheckBox T="bool" Dense="true" Label="掉落装备自动鉴定" @bind-Value="draft.AutoIdentifyEquipmentDrops" /><MudText Typo="Typo.caption">仅影响开启后怪物新掉落的装备，不改变已有装备；保存立即生效。</MudText></MudItem>
+                        <MudItem xs="12"><MudCheckBox T="bool" Dense="true" Label="任务导航免费传送" @bind-Value="draft.FreeQuestTeleport" /><MudText Typo="Typo.caption">关闭后，点击可达任务目标会消耗背包中的1张随机传送卷轴；没有卷轴时不会传送。</MudText></MudItem>
                         <MudItem xs="6"><MudNumericField T="int" Label="普通掉落保留（分钟）" Min="1" Max="1440" @bind-Value="draft.ItemTimeOut" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" /></MudItem>
                         <MudItem xs="6"><MudNumericField T="int" Label="死亡掉落保留（分钟）" Min="1" Max="1440" @bind-Value="draft.PlayerDiedItemTimeOut" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" /></MudItem>
                         <MudItem xs="6"><MudNumericField T="int" Label="PK 值衰减间隔（秒）" Min="1" Max="3600" @bind-Value="draft.PKDelay" Margin="Margin.Dense" Variant="Variant.Outlined" Immediate="true" /></MudItem>

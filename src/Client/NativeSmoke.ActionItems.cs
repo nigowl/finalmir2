@@ -101,16 +101,16 @@ public partial class NativeSmoke
         GD.Print($"PROFILE action speed: move baseline=600ms, configured={State.PlayerTiming.MoveMilliseconds}ms, actual={string.Join(',', intervals)}ms.");
         await ToSignal(GetTree().CreateTimer(.65), SceneTreeTimer.SignalName.Timeout);
         stage = "item checkbox table and persisted independent rules";
-        await Until(() => Client.Theme.GetStylebox("pressed", "GameTab") is StyleBoxTexture);
+        await Until(() => Client.Theme.GetStylebox("pressed", "GameTab") is StyleBoxEmpty);
         var panel = SettingsPanel();
         var tabs = panel.GetChildren().OfType<TabContainer>().Single();
-        if (tabs.GetTabCount() != 5 || tabs.GetTabTitle(4) != "物品") throw new Exception("缺少物品页。");
-        tabs.CurrentTab = 4;
+        if (tabs.GetTabCount() != 6 || tabs.GetTabTitle(5) != "物品") throw new Exception("缺少物品页。");
+        tabs.CurrentTab = 5;
         var table = (Tree)panel.FindChild("ItemRuleTable", true, false);
         if (table.Columns != 4 || table.GetColumnTitle(0) != "显示" || table.GetColumnTitle(1) != "拣取" || table.GetColumnTitle(2) != "回收" || Client.Assets.ItemCatalog.Length < 1000)
             throw new Exception("物品目录或三列勾选表格不完整。");
         if (((CheckBox)panel.FindChild("AutoPickup", true, false)).GetParent() != tabs.GetChild<Control>(2) ||
-            ((CheckBox)panel.FindChild("AutoRecycle", true, false)).GetParent() != tabs.GetChild<Control>(4))
+            ((CheckBox)panel.FindChild("AutoRecycle", true, false)).GetParent() != tabs.GetChild<Control>(5))
             throw new Exception("自动拣取应位于挂机页，自动回收应位于物品页。");
         ((CheckBox)panel.FindChild("AutoPickup", true, false)).ButtonPressed = true;
         ((CheckBox)panel.FindChild("AutoRecycle", true, false)).ButtonPressed = true;
@@ -118,7 +118,7 @@ public partial class NativeSmoke
         await ClickItemRule(panel, "检查余装", 1, false);
         await ClickItemRule(panel, "检查余装", 2, true);
         await ClickItemRule(panel, "检查保留", 2, true);
-        if (!tabs.GetChild<Control>(4).GetGlobalRect().Encloses(table.GetGlobalRect())) throw new Exception("物品表格超出背景。");
+        if (!tabs.GetChild<Control>(5).GetGlobalRect().Encloses(table.GetGlobalRect())) throw new Exception("物品表格超出背景。");
         await CombatScreenshot("settings-items");
         ((LineEdit)panel.FindChild("ItemRuleSearch", true, false)).Text = "";
         ((LineEdit)panel.FindChild("ItemRuleSearch", true, false)).EmitSignal(LineEdit.SignalName.TextChanged, "");
@@ -126,7 +126,7 @@ public partial class NativeSmoke
         CloseSettingsPanel(panel);
         prefs = (ClientPreferences)typeof(Main).GetField("preferences", flags)!.GetValue(Client)!;
         prefs.AutoSell = false;
-        var saved = JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS")!))!;
+        var saved = JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(WindowField<string>("settingsFile")))!;
         if (!saved.AutoSell || saved.ForItem("检查余装") != (ItemActions.Display | ItemActions.Recycle)) throw new Exception("物品三列没有独立保存。");
         stage = "remote auto recycling without NPC or full bag";
         prefs.SmartBattle = false;

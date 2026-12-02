@@ -16,8 +16,8 @@ public partial class Main
 
     private void BuildGroup()
     {
-        group = Panel(game, 18, 290, 228, 250); group.Hide();
-        Picture(group, "Prguse", 120, 0, 0); WindowTitle(group, "组队", 160);
+        group = Panel(game, 12, 60, 228, 250); group.Hide();
+        WindowTitle(group, "组队", 160);
         ArtButton(group, "Prguse2", 360, 206, 3, "关闭组队 P", () => group.Hide());
         for (var i = 0; i < Globals.MaxGroup; i++)
         {
@@ -31,12 +31,12 @@ public partial class Main
         groupAdd = ArtButton(group, "Title", 130, 70, 219, "创建队伍 / 邀请成员", () => ShowGroupTarget(false), "邀请");
         groupRemove = ArtButton(group, "Title", 136, 140, 219, "移除成员（队长）", () => ShowGroupTarget(true), "移除");
         groupAdd.Size = groupRemove.Size = new Vector2(60, ClientUi.ButtonHeight);
-        groupTarget = Panel(game, 355, 275, 314, 155); groupTarget.Hide();
+        groupTarget = Panel(game, 250, 365, 314, 155); groupTarget.Hide();
         groupPrompt = WindowTitle(groupTarget, "", 286);
         groupName = Edit(groupTarget, 14, 43, 286, "角色名称"); groupName.MaxLength = Globals.MaxCharacterNameLength;
         groupName.TextSubmitted += _ => SubmitGroupTarget();
-        Button(groupTarget, "确认", 14, 93, 132, SubmitGroupTarget);
-        Button(groupTarget, "取消", 168, 93, 132, () => groupTarget.Hide());
+        Button(groupTarget, "确认", 14, 121, 132, SubmitGroupTarget);
+        Button(groupTarget, "取消", 168, 121, 132, () => groupTarget.Hide());
         groupInvitation = new ConfirmationDialog { Title = "组队邀请" }; game.AddChild(groupInvitation); groupInvitation.GetOkButton().Text = "确定"; groupInvitation.GetCancelButton().Text = "取消";
         groupInvitation.Confirmed += () => RespondGroupInvitation(true);
         groupInvitation.Canceled += () => RespondGroupInvitation(false);

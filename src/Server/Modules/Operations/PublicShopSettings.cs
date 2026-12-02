@@ -7,7 +7,7 @@ namespace Server.ConsoleHost;
 
 public sealed class PublicShopSettings(SqliteDatabaseStorage storage, AdminChanges changes)
 {
-    public CatalogRow[] Items() => Envir.Main.ItemInfoList.Where(item => PublicShopCatalogRules.CanList(item) &&
+    public CatalogRow[] Items() => Envir.Main.ItemInfoList.Where(item => item.CatalogAlias == null && PublicShopCatalogRules.CanList(item) &&
         PublicShopCatalogRules.SkillBookAllowed(item, Envir.Main))
         .OrderBy(item => item.Index).Select(item => new CatalogRow(item.Index, item.FriendlyName,
             $"{item.Type.ToLocalizedString()} · 基础买价 {ItemPriceRules.Get(item).Buy:N0} · {PublicShopRules.UnitText(item)}")).ToArray();

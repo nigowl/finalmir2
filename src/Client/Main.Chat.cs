@@ -31,7 +31,7 @@ public partial class Main
             var index = (int)channel;
             var button = Button(chatChannels, ChatChannels.Caption(channel), index * 52, 0, 48, () => SelectChat(channel));
             button.Name = "ChatChannel" + channel; button.TooltipText = ChatChannels.Caption(channel) + "频道";
-            TabStyle(button, 48); button.AddThemeFontSizeOverride("font_size", ClientUi.Small);
+            TabStyle(button, 48, "GameChatTab"); button.AddThemeFontSizeOverride("font_size", ClientUi.Small);
             button.CustomMinimumSize = new Vector2(48, 20); button.SetDeferred(Control.PropertyName.Size, button.CustomMinimumSize);
             button.SetPressedNoSignal(channel == currentChat); chatChannelTabs.Add(button);
         }

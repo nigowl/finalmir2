@@ -46,6 +46,13 @@ public static class ItemPresentation
         ItemType.Boots => [11], ItemType.Stone => [12], ItemType.Mount => [13], _ => []
     };
 
+    public static int EquipSlot(ItemType type, UserItem[] equipment, int previousSlot = -1)
+    {
+        var slots = Slots(type);
+        return slots.Length == 0 ? -1 : slots.FirstOrDefault(slot => equipment.ElementAtOrDefault(slot) == null,
+            slots[(Array.IndexOf(slots, previousSlot) + 1) % slots.Length]);
+    }
+
     public static IEnumerable<string> Stats(UserItem item) => StatLines(item).Select(line => string.Concat(line.Select(part => part.Text)));
 
     public static IEnumerable<(string Text, bool Quality)[]> StatLines(UserItem item)
@@ -69,6 +76,8 @@ public static class ItemPresentation
             if (max.HasValue) { parts.Add((" - ", false)); Value(max.Value); }
             yield return parts.ToArray();
         }
+        if (EquipmentAppraisal.SpecialText(item) is { Length: > 0 } special)
+            yield return [("特殊效果：", false), (special, false)];
     }
 
     public static IEnumerable<(string text, int change)> Comparison(UserItem item, UserItem worn)
@@ -93,7 +102,7 @@ public static class ItemPresentation
         .SelectMany(item => new[] { item }.Concat(item.Slots ?? []))
         .Where(item => item?.Info != null && (item.Info.Type is ItemType.Weapon or ItemType.Torch) == hand).Sum(item => item.Weight);
 
-    public static IEnumerable<ItemRequirement> Requirements(UserItem item, GameState state, bool hero = false)
+    public static IEnumerable<ItemRequirement> Requirements(UserItem item, GameState state, bool hero = false, int? equipmentSlot = null)
     {
         var user = hero ? state.Hero : state.User;
         if (user == null || item.Info is not { } info) yield break;
@@ -114,7 +123,7 @@ public static class ItemPresentation
         if (item.SoulBoundId >= 0) yield return new($"绑定：{state.ItemOwnerName(item.SoulBoundId)}", item.SoulBoundId == state.User?.RealId);
         var slots = Slots(info.Type);
         if (slots.Length == 0) yield break;
-        var slot = slots.FirstOrDefault(slot => user.Equipment.ElementAtOrDefault(slot) == null, slots[^1]);
+        var slot = equipmentSlot ?? slots.FirstOrDefault(slot => user.Equipment.ElementAtOrDefault(slot) == null, slots[^1]);
         var hand = info.Type is ItemType.Weapon or ItemType.Torch;
         var weight = item.Weight - (user.Equipment.ElementAtOrDefault(slot)?.Weight ?? 0) + EquipmentWeight(user, hand);
         yield return new($"负重 {weight:0.##}/{stats[hand ? Stat.HandWeight : Stat.WearWeight]}", weight <= stats[hand ? Stat.HandWeight : Stat.WearWeight]);

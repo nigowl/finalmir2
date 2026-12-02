@@ -1,4 +1,8 @@
 using Godot;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Mir2.Hosting;
+using Mir2.Management;
 using C = ClientPackets;
 using S = ServerPackets;
 
@@ -6,6 +10,46 @@ namespace Crystal.Native;
 
 public partial class NativeSmoke
 {
+    private async Task VerifyQuestTeleportUiOnly()
+    {
+        if (!(Environment.GetEnvironmentVariable("MIR2_CLIENT_CACHE") ?? "").Contains("mir2-native.", StringComparison.Ordinal))
+            throw new InvalidOperationException("任务传送界面检查必须使用隔离fixture。");
+        stage = "paid quest teleport confirmation";
+        await Until(() => Client.HandshakeReady); Client.Login("NativeGM", "Native123"); await Packet<S.LoginSuccess>();
+        Client.Send(new C.StartGame { CharacterIndex = State.Characters.Single(role => role.Name == "NativeGM").Index });
+        await Until(() => State.User != null && !Client.World.Loading && State.QuestNavigation.Count >= 2);
+        using var management = new System.Net.Http.HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("MIR2_SERVER")!) };
+        var paths = new ProjectPaths();
+        management.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", File.ReadAllText(paths.AdminKeyFile).Trim());
+        management.DefaultRequestHeaders.Add("X-Mir2-Version", paths.VersionId);
+        var settings = (await management.GetFromJsonAsync<ServerSettingsDocument>("/management/settings"))!;
+        var shop = State.Actors.Values.Single(actor => actor.Kind == ObjectType.Merchant && actor.Name == "Native Shop");
+        Client.Send(new C.CallNPC { ObjectID = shop.Id, Key = "[@MAIN]" });
+        await Packet<S.NPCResponse>();
+        var npcDialog = (Control)Client.FindChild("NpcDialog", true, false);
+        await Until(() => npcDialog.Visible);
+        using (var response = await management.PutAsJsonAsync("/management/settings", new ServerSettingsEdit(settings.Values with { FreeQuestTeleport = false }, settings.Version)))
+            if (!response.IsSuccessStatusCode) throw new Exception("无法关闭隔离免费任务传送设置。");
+        var scrollIndex = State.Items.Values.Single(item => item.Name == "RandomTeleport").Index;
+        int ScrollCount() => State.User!.Inventory.Where(item => item?.ItemIndex == scrollIndex).Sum(item => (int)item.Count);
+        var scrolls = ScrollCount(); if (scrolls == 0) throw new Exception("隔离任务缺少随机传送卷轴。");
+        var tracker = (RichTextLabel)Client.FindChild("QuestTracker", true, false);
+        await Until(() => tracker.Text.Contains("url=2:1")); tracker.EmitSignal(RichTextLabel.SignalName.MetaClicked, "2:1");
+        var prompt = (ConfirmationDialog)Client.FindChild("QuestTeleportConfirmation", true, false);
+        await Until(() => prompt.Visible);
+        if (!prompt.DialogText.Contains("消耗1张随机传送卷轴") || prompt.GetOkButton().Text != "确认传送" || prompt.GetCancelButton().Text != "继续导航")
+            throw new Exception("收费任务传送确认内容或按钮错误。");
+        prompt.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
+        await Until(() => State.Map?.MapIndex == 2 && !Client.World.Loading);
+        await Until(() => ScrollCount() == scrolls - 1);
+        await Until(() => !npcDialog.Visible);
+        settings = (await management.GetFromJsonAsync<ServerSettingsDocument>("/management/settings"))!;
+        using (var response = await management.PutAsJsonAsync("/management/settings", new ServerSettingsEdit(settings.Values with { FreeQuestTeleport = true }, settings.Version)))
+            if (!response.IsSuccessStatusCode) throw new Exception("无法恢复隔离免费任务传送设置。");
+        GD.Print("PASS native task teleport confirmation: paid click opens the Chinese prompt; confirmation reaches the target and consumes one scroll.");
+        await Client.Quit();
+    }
+
     private async Task VerifyPublicServices()
     {
         if (!(Environment.GetEnvironmentVariable("MIR2_CLIENT_CACHE") ?? "").Contains("mir2-native.", StringComparison.Ordinal))
@@ -14,6 +58,18 @@ public partial class NativeSmoke
         await Until(() => Client.HandshakeReady); Client.Login("NativeGM", "Native123"); await Packet<S.LoginSuccess>();
         Client.Send(new C.StartGame { CharacterIndex = State.Characters.Single(role => role.Name == "NativeGM").Index });
         await Until(() => State.User != null && !Client.World.Loading && State.QuestNavigation.Count >= 2);
+        using var management = new System.Net.Http.HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("MIR2_SERVER")!) };
+        var paths = new ProjectPaths();
+        management.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", File.ReadAllText(paths.AdminKeyFile).Trim());
+        management.DefaultRequestHeaders.Add("X-Mir2-Version", paths.VersionId);
+        async Task FreeQuestTeleport(bool enabled)
+        {
+            var settings = (await management.GetFromJsonAsync<ServerSettingsDocument>("/management/settings"))!;
+            using var response = await management.PutAsJsonAsync("/management/settings", new ServerSettingsEdit(settings.Values with { FreeQuestTeleport = enabled }, settings.Version));
+            if (!response.IsSuccessStatusCode) throw new Exception("保存隔离任务传送设置失败：" + await response.Content.ReadAsStringAsync());
+        }
+        using (var prepared = await management.PostAsync("/management/development/public-shop/prepare", null))
+            if (!prepared.IsSuccessStatusCode) throw new Exception("准备隔离公共商店失败：" + await prepared.Content.ReadAsStringAsync());
         var start = State.User!.Location;
         stage = "public shop original artwork and confirmed purchase";
         var icon = (OriginalButton)Client.FindChild("PublicShopButton", true, false);
@@ -135,16 +191,28 @@ public partial class NativeSmoke
         if (!tracker.Text.Contains("[color=#ffffff][url=2:1][u]")) throw new Exception("任务链接悬停没有变色及下划线。");
         await CombatScreenshot("quest-navigation-hover");
         tracker.EmitSignal(RichTextLabel.SignalName.MetaHoverEnded, "2:1");
+        await FreeQuestTeleport(false);
+        var teleportPrompt = (ConfirmationDialog)Client.FindChild("QuestTeleportConfirmation", true, false);
+        var scrollIndex = State.Items.Values.Single(item => item.Name == "RandomTeleport").Index;
+        int ScrollCount() => State.User!.Inventory.Where(item => item?.ItemIndex == scrollIndex).Sum(item => (int)item.Count);
+        var scrollsBefore = ScrollCount();
+        if (scrollsBefore == 0) throw new Exception("隔离任务缺少随机传送卷轴。");
         tracker.EmitSignal(RichTextLabel.SignalName.MetaClicked, "2:1");
+        await Until(() => teleportPrompt.Visible);
+        if (!teleportPrompt.DialogText.Contains("消耗1张随机传送卷轴") || teleportPrompt.GetOkButton().Text != "确认传送" ||
+            teleportPrompt.GetCancelButton().Text != "继续导航") throw new Exception("付费任务传送确认内容或按钮错误。");
+        teleportPrompt.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
         await Until(() => State.Map?.MapIndex == 2 && !Client.World.Loading);
+        await Until(() => ScrollCount() == scrollsBefore - 1);
+        await FreeQuestTeleport(true);
         await Until(() => State.QuestNavigation.GetValueOrDefault(2)?.OriginMap == 2);
         await Until(() => State.User.Location == State.QuestNavigation[2].Targets.Single(target => target.Id == 1).NextLocation);
         tracker.EmitSignal(RichTextLabel.SignalName.MetaClicked, "2:0");
         await Until(() => State.Map?.MapIndex == 1 && !Client.World.Loading);
         await Until(() => packets.OfType<S.NPCResponse>().Any());
-        if (State.User.Gold != gold - offer.Price * 2 || !State.Quests.ContainsKey(2)) throw new Exception("任务导航改变金币或伪造完成任务。");
+        if (State.User.Gold != gold - offer.Price * 2 - 1234 || !State.Quests.ContainsKey(2)) throw new Exception("任务导航没有按已授权NPC传送扣费，或伪造完成任务。");
         await CombatScreenshot("quest-navigation-npc");
-        GD.Print("PASS native public services: original mall/menu icons, five spaced tabs and header/footer, grouped variants, x1/x10/x100 editable confirmation, cancel-safe instant purchase, transparent right-aligned notices, real kill XP chat, hover links, cross-map monster navigation and return to NPC via walking exits.");
+        GD.Print("PASS native public services: original mall/menu icons, five spaced tabs and header/footer, grouped variants, x1/x10/x100 editable confirmation, cancel-safe instant purchase, transparent right-aligned notices, real kill XP chat, hover links, cross-map monster navigation and permission-checked NPC teleport with exact fee.");
         await Client.Quit();
     }
 }

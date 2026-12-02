@@ -26,6 +26,7 @@ public partial class Main : Control
     private OriginalArt paperdoll = null!, characterPreview = null!;
     private Label equipmentName = null!, attributes = null!, bagGold = null!;
     private Label selectionLocation = null!;
+    private SelectionOutlineOverlay selectionOutlines = null!;
     private readonly List<Button> equipmentButtons = new();
     private int selectedCharacter;
     private readonly List<(Button button, int slot)> inventorySlots = new();
@@ -63,8 +64,11 @@ public partial class Main : Control
         var theme = new Theme { DefaultFont = font, DefaultFontSize = ClientUi.Body };
         Theme = theme;
         GetWindow().Theme = theme;
+        selectionOutlines = new SelectionOutlineOverlay { Name = "ClientSelectionOutlines", MouseFilter = MouseFilterEnum.Ignore, ZIndex = 4094 };
+        selectionOutlines.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); AddChild(selectionOutlines);
         GetTree().NodeAdded += StyleOptionPopup;
-        BuildScreenEffects(); BuildLogin(); BuildSelection(); BuildGame();
+        BuildScreenEffects(); BuildLogin(); BuildSelection(); BuildGame(); BuildGameCursors();
+        selectionOutlines.Register(settingsTabs.GetTabBar());
         Assets.Sprite("ChrSel", 0);
         Assets.Sprite("Prguse", 65);
         PrepareButtonTheme();
@@ -78,8 +82,8 @@ public partial class Main : Control
         var address = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--server="))?[9..]
             ?? Environment.GetEnvironmentVariable("MIR2_SERVER") ?? "http://127.0.0.1:5080";
         _ = Connect(address);
-        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
-        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-client-polish" or "--verify-city-travel" or "--verify-connection-failures" or "--verify-resource-startup" or "--verify-visual-fixes" or "--verify-locomotion" or "--verify-action-items" or "--verify-audio" or "--smoke" or "--verify-save" or "--reference-world" or "--verify-auto-login" or "--verify-ui" or "--verify-quest-ui" or "--verify-public-services" or "--verify-storage-pages" or "--profile-actors" or "--verify-actors" or "--profile-motion" or "--verify-smooth" or "--verify-movement" or "--verify-automation" or "--verify-accounts" or "--verify-combat" or "--verify-npc-templates" or "--verify-shadows" or "--verify-item-ui" or "--verify-inventory" or "--verify-item-weight" or "--verify-npc-shop" or "--verify-class-selection"))
+        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
+        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-connection-busy" or "--verify-client-polish" or "--verify-city-travel" or "--verify-connection-failures" or "--verify-resource-startup" or "--verify-visual-fixes" or "--verify-locomotion" or "--verify-action-items" or "--verify-audio" or "--smoke" or "--verify-save" or "--reference-world" or "--verify-auto-login" or "--verify-ui" or "--verify-quest-ui" or "--verify-quest-teleport" or "--verify-public-services" or "--verify-storage-pages" or "--profile-actors" or "--verify-actors" or "--profile-motion" or "--verify-smooth" or "--verify-movement" or "--verify-automation" or "--verify-accounts" or "--verify-combat" or "--verify-npc-templates" or "--verify-shadows" or "--verify-item-ui" or "--verify-inventory" or "--verify-item-weight" or "--verify-npc-shop" or "--verify-class-selection"))
             AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--spell-effects" or "--class-combos")) AddChild(new NativeSpellSmoke { Client = this });
     }
@@ -92,7 +96,7 @@ public partial class Main : Control
     private Button Button(Control parent, string text, float x, float y, float width, Action action)
     {
         var button = new Button { Text = text, Position = new Vector2(x, y), Size = new Vector2(width, ClientUi.ButtonHeight), FocusMode = FocusModeEnum.None };
-        button.Pressed += () => { action(); _ = PlaySound(10103); }; parent.AddChild(button);
+        button.Pressed += () => { action(); _ = PlaySound(10103); }; parent.AddChild(button); selectionOutlines.Register(button);
         // 先继承中文主题再定尺寸，避免默认字体的最小高度把按钮撑大后不再缩回。
         button.Size = new Vector2(width, ClientUi.ButtonHeight); return button;
     }
@@ -100,7 +104,7 @@ public partial class Main : Control
     {
         var button = new OriginalButton { Assets = Assets, Library = library, Index = index, Text = caption ?? "", Position = new Vector2(x, y),
             Size = caption == null ? new Vector2(24, 20) : new Vector2(84, ClientUi.ButtonHeight), TooltipText = hint };
-        button.Pressed += () => { action(); _ = PlaySound(10103); }; parent.AddChild(button);
+        button.Pressed += () => { action(); _ = PlaySound(10103); }; parent.AddChild(button); selectionOutlines.Register(button);
         if (caption != null) button.Size = new Vector2(84, ClientUi.ButtonHeight);
         return button;
     }
@@ -142,11 +146,7 @@ public partial class Main : Control
     {
         var normal = new StyleBoxEmpty { ContentMarginLeft = inset, ContentMarginRight = inset, ContentMarginTop = verticalInset, ContentMarginBottom = verticalInset };
         foreach (var state in new[] { "normal", "disabled", "focus" }) button.AddThemeStyleboxOverride(state, normal);
-        var hover = new StyleBoxFlat { BgColor = new GColor(1, 1, 0.5f, 0.12f), BorderColor = new GColor("b59b5d"), BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = inset, ContentMarginRight = inset, ContentMarginTop = verticalInset, ContentMarginBottom = verticalInset };
-        button.AddThemeStyleboxOverride("hover", hover);
-        var pressed = (StyleBoxFlat)hover.Duplicate(); pressed.BgColor = new GColor(1, 1, 0.5f, 0.25f);
-        button.AddThemeStyleboxOverride("pressed", pressed); button.AddThemeStyleboxOverride("hover_pressed", pressed);
+        foreach (var state in new[] { "hover", "pressed", "hover_pressed" }) button.AddThemeStyleboxOverride(state, normal);
     }
     private void BuildLogin()
     {
@@ -203,25 +203,34 @@ public partial class Main : Control
         BuildPublicShop(); BuildQuests(); BuildGroup(); BuildTrade(); BuildGuild(); BuildSocial();
         BuildSettings();
         BuildItemDrag();
-        BuildSkillLearning(); BuildAppraisalScroll();
+        BuildItemContext();
+        BuildSkillLearning(); BuildAppraisalScroll(); BuildAutoEquip();
         BuildAutoBattleConfirmation();
+        BuildQuestTeleportConfirmation();
         foreach (var dialog in new[] { inventory, equipment, npc }) Draggable(dialog);
     }
-    private static void Draggable(Control panel)
+    private void Draggable(Control panel)
     {
+        panel.GetParent().AddChild(new FloatingShadow { Name = "FloatingWindowShadow", Target = panel });
         var dragging = false;
+        panel.VisibilityChanged += () =>
+        {
+            if (!panel.IsVisibleInTree() || panel.GetParent() != game) return;
+            panel.Position = WindowPosition(panel, panel.Position);
+            panel.CallDeferred(CanvasItem.MethodName.MoveToFront);
+        };
         panel.GuiInput += input =>
         {
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } button) dragging = button.Pressed && button.Position.Y < 28;
             if (dragging && input is InputEventMouseMotion motion)
-                panel.Position = (panel.Position + motion.Relative).Clamp(Vector2.Zero, new Vector2(1024, 768) - panel.Size);
+                panel.Position = WindowPosition(panel, panel.Position + motion.Relative).Round();
         };
     }
     private void BuildInventory()
     {
-        inventory = Panel(game, 700, 35, 316, 236 + ClientUi.InventoryExtraHeight); inventory.Visible = false;
-        Picture(inventory, "Title", 196, 0, 0, nativeFrame: true); WindowTitle(inventory, "背包", 90);
-        var questTab = ArtButton(inventory, "Title", 739, 112, 4, "材料物品", () => { questBag.Visible = !questBag.Visible; RenderQuestBag(); }, "材料物品");
+        inventory = Panel(game, 700, 40, 313, 235 + ClientUi.InventoryExtraHeight); inventory.Visible = false;
+        Picture(inventory, "Title", 196, 0, 0, nativeFrame: true); WindowTitle(inventory, "背包", 80);
+        var questTab = ArtButton(inventory, "Title", 739, 112, 4, "材料物品", ToggleMaterialBag, "材料物品");
         questTab.Name = "InventoryQuestItems"; questTab.Size = new Vector2(82, ClientUi.ButtonHeight);
         questTab.HoverIndex = questTab.PressedIndex = 198;
         var warehouse = Button(inventory, "仓库物品", 198, 4, 82, OpenInventoryStorage); warehouse.Name = "InventoryStorage";
@@ -247,7 +256,7 @@ public partial class Main : Control
             item.Size = new Vector2(32, 32); item.SlotAssets = Assets;
             inventorySlots.Add((item, i));
             var key = Text(item, (i + 1).ToString(), 1, 0, 26);
-            key.AddThemeFontSizeOverride("font_size", ClientUi.Micro); key.Size = new Vector2(26, 14);
+            key.AddThemeFontSizeOverride("font_size", ClientUi.Micro - 1); key.Size = new Vector2(26, 14);
             key.AddThemeColorOverride("font_shadow_color", Colors.Black); key.AddThemeConstantOverride("shadow_offset_x", 1); key.AddThemeConstantOverride("shadow_offset_y", 1);
         }
     }
@@ -268,8 +277,13 @@ public partial class Main : Control
     }
     private Button ItemButton(Control parent, int slot, float x, float y)
     {
-        var button = new OriginalItemButton { Position = new Vector2(x, y), Size = new Vector2(36, 32), FocusMode = FocusModeEnum.None, ExpandIcon = true };
-        ItemCellStyle(button);
+        var button = new OriginalItemButton { ShowQualityTint = true, Position = new Vector2(x, y), Size = new Vector2(36, 32), FocusMode = FocusModeEnum.None, ExpandIcon = true };
+        ItemCellStyle(button); selectionOutlines.Register(button);
+        button.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && State.User?.Inventory.ElementAtOrDefault(slot) is { } item)
+            { ShowItemContext(item); button.AcceptEvent(); }
+        };
         parent.AddChild(button); return button;
     }
 
@@ -290,6 +304,7 @@ public partial class Main : Control
     }
     public void Send(Packet packet)
     {
+        if (ActiveItemServiceRequest is { } serviceRequest && ClientAppraisal.Blocks(serviceRequest, packet)) { Log("正在等待物品服务回执，请稍候。", ChatType.Hint); return; }
         if (BlockAppraisalConflict(packet)) { Log("正在等待鉴定结果，请稍候。", ChatType.Hint); return; }
         if (BlockHeroItemConflict(packet)) { Log("正在等待英雄物品回执，请稍候。", ChatType.Hint); return; }
         if (packet is C.CallNPC call) { CloseNpcInput(); InvalidateNpcPurchase(); npcDialogueId = call.ObjectID; }
@@ -316,21 +331,24 @@ public partial class Main : Control
         if (Assets.Errors.TryDequeue(out var resourceError)) { lastResourceError = resourceError; GD.PrintErr(resourceError); }
         pictures.RemoveAll(p => !IsInstanceValid(p.rect));
         foreach (var (rect, library, index) in pictures) PreparePicture(rect, library, index);
+        if (State.User != null && scene == "game")
+        {
+            hudRefresh -= delta;
+            if (hudRefresh <= 0) { UpdateHud(); RefreshSkillBar(); RefreshCompanionPortraits(); hudRefresh = .1; }
+            if (revision != State.InventoryRevision) { RenderInventory(); RenderStorage(); RenderQuestBag(); RenderTrade(); RenderGuildStorage(); if (settingsDialog.Visible && itemRuleOwnedOnly.ButtonPressed) FillItemRuleRows(); revision = State.InventoryRevision; }
+            ProcessAutoEquip(Environment.TickCount64);
+            ProcessPublicShop(); ProcessQuestNavigation(); ProcessStorage(); ProcessQuests(); ProcessGroup(); ProcessTrade(); ProcessGuild(); ProcessSocial(); ProcessAutomation(); ProcessActions(); ProcessFootsteps();
+            ProcessNpc(); ProcessAppraisal(); ProcessInventoryOrganization(Environment.TickCount64);
+        }
+        // 所有库存/人物/仓库刷新完成后在同帧补齐图标，避免回执刷新留下整帧空白。
         foreach (var (button, item) in icons)
             if (IsInstanceValid(button) && item.Info != null)
             {
                 if (button is OriginalItemButton { SlotAssets: not null } slot) slot.SlotIcon ??= Assets.Sprite("Items", item.Info.Image)?.Texture;
                 else if (button.Icon == null) button.Icon = Assets.Sprite("Items", item.Info.Image)?.Texture;
             }
-        if (State.User != null && scene == "game")
-        {
-            hudRefresh -= delta;
-            if (hudRefresh <= 0) { UpdateHud(); RefreshSkillBar(); RefreshCompanionPortraits(); hudRefresh = .1; }
-            if (revision != State.InventoryRevision) { RenderInventory(); RenderStorage(); RenderQuestBag(); RenderTrade(); RenderGuildStorage(); if (settingsDialog.Visible && itemRuleOwnedOnly.ButtonPressed) FillItemRuleRows(); revision = State.InventoryRevision; }
-            ProcessPublicShop(); ProcessQuestNavigation(); ProcessStorage(); ProcessQuests(); ProcessGroup(); ProcessTrade(); ProcessGuild(); ProcessSocial(); ProcessAutomation(); ProcessActions(); ProcessFootsteps();
-            ProcessNpc(); ProcessAppraisal(); ProcessInventoryOrganization(Environment.TickCount64);
-        }
         ProcessItemDrag();
+        UpdateGameCursor();
         ProcessItemNotices(Environment.TickCount64);
         QueueRedraw();
     }
@@ -342,7 +360,9 @@ public partial class Main : Control
     }
     private void Handle(Packet packet)
     {
-        AppraisalPacket(packet);
+        CharacterSettingsPacket(packet); AutoEquipPacket(packet);
+        EquipmentSlotPacket(packet);
+        AppraisalPacket(packet); ItemServicePacket(packet);
         HeroManagementPacket(packet);
         if (packet is S.ManageHeroes or S.ChangeHero) RequestHeroRecovery();
         SkillLearningPacket(packet);
@@ -368,7 +388,7 @@ public partial class Main : Control
         ClassSkillPacket(packet);
         switch (packet)
         {
-            case S.Connected: Send(new C.ClientVersion { VersionHash = [] }); break;
+            case S.Connected: connectionAccepted = true; Send(new C.ClientVersion { VersionHash = [] }); break;
             case S.Disconnect p:
                 HandshakeReady = false; Connection.Dispose(); ResetAccountRequests(); SetScene("login");
                 status.Text = $"服务端断开连接：{p.Reason}。";
@@ -398,7 +418,10 @@ public partial class Main : Control
             case S.NewCharacter p: CharacterCreationFailed(p.Result); break;
             case S.DeleteCharacterSuccess p: CharacterDeleted(p.CharacterIndex); break;
             case S.DeleteCharacter p: CharacterDeletionFailed(p.Result); break;
-            case S.StartGame p: if (p.Result != 4) Log($"进入游戏失败：{p.Result}"); break;
+            case S.StartGame p:
+                if (p.Result == 5) status.Text = "角色仍有连接正在退出，请稍候重新选择进入。";
+                else if (p.Result != 4) Log($"进入游戏失败：{p.Result}");
+                break;
             case S.UserInformation p: healthDisplayRequested = false; RequestHealthDisplay(); RequestEquipmentGlow(); SetScene("game"); MiniMap.SetExpanded(false); pendingAttack = null; destination = null; actionTarget = 0; moveTime = lastAcceptedMoveTime = 0; moving = false; confirmedLocation = p.Location; lastMoved = 0; ResetRouteRetry(); RenderInventory(); RenderSkills(); SetMapMusic(); break;
             case S.MapInformation p: _ = World.Load(p.FileName); break;
             case S.MapChanged p: doorRequests.Clear(); MiniMap.SetExpanded(false); MiniMap.Route = []; pendingAttack = null; moveTime = lastAcceptedMoveTime = 0; npc.Hide(); shopMode = null; CloseStorage(); CloseQuests(); destination = null; actionTarget = 0; moving = false; lastMoved = 0; confirmedLocation = p.Location; ResetRouteRetry(); _ = World.Load(p.FileName); SetMapMusic(); break;
@@ -423,13 +446,26 @@ public partial class Main : Control
             case S.StorageUnlockResult: case S.StoragePasswordResult: StoragePasswordResult(packet); break;
             case S.StoreItem: case S.TakeBackItem: storageBusy = false; RenderStorage(); break;
             case S.MoveItem p: if (p.Grid == MirGridType.Storage) { storageBusy = false; RenderStorage(); } break;
-            case S.NPCSell: shopMode = PanelType.Sell; Log("双击背包物品，确认数量后出售。"); inventory.Show(); break;
+            case S.NPCSell: if (!npcCombinedBuy) OpenItemService(PanelType.Sell); break;
+            case S.NPCRefine p: OpenItemService(PanelType.Refine, p.Rate, p.Refining); break;
+            case S.NPCCheckRefine: OpenItemService(PanelType.CheckRefine); break;
+            case S.NPCDisassemble: OpenItemService(PanelType.Disassemble); break;
+            case S.NPCDowngrade: OpenItemService(PanelType.Downgrade); break;
+            case S.NPCReset: OpenItemService(PanelType.Reset); break;
+            case S.NPCReplaceWedRing p: OpenItemService(PanelType.ReplaceWedRing, p.Rate); break;
+            case S.NPCAwakening: OpenItemService(PanelType.Awakening); break;
             case S.NPCRepair p: OpenRepair(p.Rate, false); break;
             case S.NPCSRepair p: OpenRepair(p.Rate, true); break;
             case S.RepairItem p: if (p.UniqueID == pendingRepair) { pendingRepair = 0; RefreshRepair(); } break;
             case S.ItemRepaired p: if (p.UniqueID == repairItem) { repairItem = 0; RefreshRepair(); } break;
             case S.LogOutSuccess: SetScene("selection"); RenderCharacters(); break;
             case S.LogOutFailed: Log("战斗中暂时无法退出角色，请稍候。"); break;
+            case S.OfflineHostingStatus p:
+                offlineHosting?.SetPressedNoSignal(p.Enabled);
+                if (offlineHosting != null) offlineHosting.Disabled = !p.CanEnable;
+                if (offlineHostingInfo != null)
+                    offlineHostingInfo.Text = p.Reason.Length > 0 ? p.Reason : $"使用真实账号运行；最长 {p.MaxHours} 小时，全服同时最多 {p.MaxOnline} 个。重新登录会接管角色；需启用服务器陪玩服务。";
+                break;
             case S.ChangeAMode: RefreshAttackModes(); break;
             case S.ReturnToLogin: HandshakeReady = true; SetScene("login"); break;
             case S.ChangeHero or S.UpdateHeroSpawnState when HeroInventoryContext: RenderInventory(); RenderSkills(); break;
@@ -442,6 +478,8 @@ public partial class Main : Control
     }
     private void SetScene(string name)
     {
+        CancelAutoEquip(false);
+        CloseItemService();
         doorRequests.Clear();
         CloseNpcInput();
         StopKeyboardMovement();
@@ -482,7 +520,7 @@ public partial class Main : Control
             Text(row, character.Class switch { MirClass.Warrior => "战士", MirClass.Wizard => "法师", MirClass.Taoist => "道士", _ => character.Class.ToLocalizedString() }, 182, 29, 96).Size = new Vector2(96, 18);
             var button = Button(row, "", 0, 0, 288, () => { selectedCharacter = index; RenderCharacters(); });
             button.Name = "CharacterChoice"; button.ToggleMode = true; button.ButtonPressed = index == selectedCharacter;
-            CellStyle(button, 0, 0); button.Size = new Vector2(288, 54);
+            CellStyle(button, 0, 0); button.Size = new Vector2(288, 54); button.ZIndex = 1;
         }
         selectionLocation.Text = State.Characters.Count == 0 ? "" : Assets.SupportsCharacterLocation ? "正在读取角色位置…" : "位置查询需要更新服务端";
         if (Assets.SupportsCharacterLocation && State.Characters.ElementAtOrDefault(selectedCharacter) is { } selected)
@@ -540,6 +578,7 @@ public partial class Main : Control
         if (inventoryOrganizer.Locked(id) || automation.PendingItem == id || pendingDrop == id || recyclePending?.UniqueID == id) { Log("正在等待该物品的服务端回执。"); return; }
         var item = State.User?.Inventory.Concat(State.User.QuestInventory).FirstOrDefault(i => i?.UniqueID == id);
         if (item?.Info == null) return;
+        if (ItemServiceOpen) { Log("请将背包物品拖入服务框，再确认操作。", ChatType.Hint); return; }
         if (EquipmentAppraisal.IsScroll(item.Info)) { BeginAppraisalSelection(item); return; }
         if (HeroInventoryContext) { UseSubjectItem(item); return; }
         if (State.Trading) { OfferTradeItem(Array.FindIndex(State.User!.Inventory, i => i?.UniqueID == id)); return; }
@@ -552,8 +591,8 @@ public partial class Main : Control
     private void UseSubjectItem(UserItem item)
     {
         if (item.Info.Type == ItemType.Book) { ConfirmSkillLearning(item); return; }
-        var slots = ItemPresentation.Slots(item.Info.Type);
-        var slot = slots.FirstOrDefault(index => SubjectEquipment.ElementAtOrDefault(index) == null, slots.FirstOrDefault(-1));
+        var previous = lastEquippedSlots.GetValueOrDefault((SubjectGrid, EquipmentSubject?.RealId ?? 0, item.Info.Type), -1);
+        var slot = ItemPresentation.EquipSlot(item.Info.Type, SubjectEquipment, previous);
         SendSubjectItem(slot >= 0 ? new C.EquipItem { Grid = SubjectGrid, UniqueID = item.UniqueID, To = slot }
             : new C.UseItem { Grid = SubjectGrid, UniqueID = item.UniqueID });
     }
@@ -586,6 +625,7 @@ public partial class Main : Control
         if (input is InputEventKey && GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) return;
         if (KeyboardInput(input)) return;
         StopBattleForInput(input);
+        if (selectingAppraisalScroll != 0 && input is InputEventMouseButton) return;
         if (input is InputEventMouseButton mouse && mouse.Pressed && mouse.Position.Y < 616 && !MiniMap.Expanded)
         {
             var actor = World.ActorAt(mouse.Position);
@@ -617,10 +657,10 @@ public partial class Main : Control
             case Key.G: Send(new C.PickUp()); break;
             case Key.P: if (group.Visible) group.Hide(); else OpenGroup(); break;
             case Key.T: OpenTrade(); break;
-            case Key.H: if (guild.Visible) CloseGuild(); else OpenGuild(); break;
+            case Key.H: if (GuildWindowVisible) CloseGuild(); else OpenGuild(); break;
             case Key.Enter: chat.GrabFocus(); break;
             case Key.Space: Attack(State.User.Direction); break;
-            case Key.Escape: CloseEquipment(); CancelQuestNavigation(); ClosePublicShop(); CloseSettings(); MiniMap.SetExpanded(false); MiniMap.Route = []; pendingAttack = null; destination = null; actionTarget = 0; npc.Hide(); shopMode = null; CloseStorage(); CloseQuests(); questBag.Hide(); CloseGroup(); CloseSocial(); tradeMenu.Hide(); CancelTrade(); if (guild.Visible) CloseGuild(); break;
+            case Key.Escape: CloseEquipment(); CancelQuestNavigation(); ClosePublicShop(); CloseSettings(); MiniMap.SetExpanded(false); MiniMap.Route = []; pendingAttack = null; destination = null; actionTarget = 0; npc.Hide(); shopMode = null; CloseStorage(); CloseQuests(); questBag.Hide(); CloseGroup(); CloseSocial(); tradeMenu.Hide(); CancelTrade(); if (GuildWindowVisible) CloseGuild(); break;
             default:
                 if (key.PhysicalKeycode >= Key.Key1 && key.PhysicalKeycode <= Key.Key6)
                 { UseQuickItem((int)(key.PhysicalKeycode - Key.Key1)); }
@@ -658,6 +698,7 @@ public partial class Main : Control
         connectionCancellation?.Cancel();
         Connection.Dispose();
         StopAudio();
+        ReleaseGameCursors();
         Assets.Dispose();
     }
 }

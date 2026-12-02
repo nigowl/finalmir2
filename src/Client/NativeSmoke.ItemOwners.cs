@@ -24,7 +24,7 @@ public partial class NativeSmoke
         if (restored && Snapshot() != File.ReadAllText(Argument("--item-owner-record"))) throw new Exception("完整重启改变本人身份/金币/物品或绑定编号。");
         if (user.ObjectID == user.RealId || State.Actors.ContainsKey(remoteId)) throw new Exception("夹具未区分场景编号与离线角色数据库编号。");
         GameArt("关闭背包").GetParent<Control>().Show();
-        string Text(ItemTipButton cell) => cell.OpenTooltip?.FindChild("ItemDetails", true, false) is RichTextLabel text ? text.GetParsedText() : "";
+        string Text(ItemTipButton cell) => cell.OpenTooltip?.FindChild("ItemTooltipCard", true, false) is Node card ? TooltipContent(card) : "";
         async Task<ItemTipButton> Hover(int slot)
         {
             await MoveMouse(new Vector2(600, 400));
@@ -39,8 +39,8 @@ public partial class NativeSmoke
         var foreign = await Hover(7);
         await Until(() => packets.OfType<S.UserName>().Any(packet => packet.Id == remoteId));
         await Until(() => GodotObject.IsInstanceValid(foreign.OpenTooltip) && Text(foreign).Contains("绑定：离线绑定主人"));
-        if (foreign.OpenTooltip!.FindChild("EquippedComparison", true, false) is not RichTextLabel comparison ||
-            !comparison.GetParsedText().Contains("绑定：绑定观察者") || !comparison.GetParsedText().Contains("本人对照戒"))
+        if (foreign.OpenTooltip!.FindChild("ItemComparison", true, false)?.GetChildren().OfType<PanelContainer>().Skip(1).FirstOrDefault() is not { } comparison ||
+            !TooltipContent(comparison).Contains("绑定：绑定观察者") || !TooltipContent(comparison).Contains("本人对照戒"))
             throw new Exception("姓名刷新丢失已装备对比列或混用两件装备的绑定主人。");
         if (packets.OfType<S.UserName>().Count(packet => packet.Id == remoteId) != 1 || user.Name != "绑定观察者" || State.Me!.Name != user.Name ||
             State.Actors.ContainsKey(remoteId)) throw new Exception("绑定姓名查询重复请求或改动本人/场景身份。");

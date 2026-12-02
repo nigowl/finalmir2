@@ -24,7 +24,7 @@ public static class CompanionSupplies
         town &= !publicItems.Any(CompanionSupplyRules.IsTownScroll);
         if (!hp && !mp && !town) return null;
         var distances = RouteDistances(player, routes);
-        bool Eligible(NPCObject npc, UserItem item) => CompanionSupplyRules.Usable(item.Info, player.Class, player.Gender, player.Level) && Affordable(player, profile, npc, item);
+        bool Eligible(NPCObject npc, UserItem item) => Server.Settings.IsItemEnabled(item.Info) && CompanionSupplyRules.Usable(item.Info, player.Class, player.Gender, player.Level) && Affordable(player, profile, npc, item);
         var vendors = npcs.Where(npc => distances.ContainsKey(npc.CurrentMap.Info.Index) && blocked?.Contains($"supply/{npc.ObjectID}") != true)
             .Select(npc => (npc, script: NPCScript.Get(npc.ScriptID)))
             .Where(pair => Sells(pair.script))
@@ -69,7 +69,7 @@ public static class CompanionSupplies
                 info.UnitWeight <= player.Stats[Stat.BagWeight] - player.CurrentBagWeight)
             .Select(offer => (double)offer.Price).ToArray();
         var cheapest = publicPrices.Length > 0 ? publicPrices.Min() : npcs.Select(npc => (npc, script: NPCScript.Get(npc.ScriptID))).Where(pair => Sells(pair.script))
-            .SelectMany(pair => pair.script.Goods.Where(item => CompanionSupplyRules.IsPotion(item, Stat.HP) &&
+            .SelectMany(pair => pair.script.Goods.Where(item => Server.Settings.IsItemEnabled(item.Info) && CompanionSupplyRules.IsPotion(item, Stat.HP) &&
                 CompanionSupplyRules.Usable(item.Info, player.Class, player.Gender, player.Level) &&
                 item.Info.UnitWeight <= player.Stats[Stat.BagWeight] - player.CurrentBagWeight).Select(item => Price(player, pair.npc, item)))
             .Where(price => price > 0 && double.IsFinite(price)).DefaultIfEmpty(double.PositiveInfinity).Min();

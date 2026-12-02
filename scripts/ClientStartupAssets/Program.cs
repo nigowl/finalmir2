@@ -32,6 +32,14 @@ using (var archive = new ZipArchive(payload, ZipArchiveMode.Create, leaveOpen: t
             .Concat(Enumerable.Range(1400, 5)).Concat(Enumerable.Range(1410, 5)));
         AddFrames("Prguse2", [197, 198, 199, 207, 208, 209, 360, 361, 362, 431, 432, 433]);
 
+        var cursors = Path.Combine(paths.Assets, "libraries", "Cursors");
+        if (Directory.Exists(cursors))
+            foreach (var file in Directory.EnumerateFiles(cursors).Where(file => Path.GetExtension(file).Equals(".cur", StringComparison.OrdinalIgnoreCase)).Order())
+            {
+                var cursor = File.ReadAllBytes(file); CursorReader.Read(cursor);
+                Add("cursor/" + Path.GetFileName(file).ToLowerInvariant(), cursor, CompressionLevel.Fastest);
+            }
+
         var soundList = File.ReadLines(GameAssets.Resolve(Path.Combine(paths.Assets, "sounds"), "SoundList.lst", ""));
         foreach (var id in new[] { 10103, 10146, 10147 })
         {

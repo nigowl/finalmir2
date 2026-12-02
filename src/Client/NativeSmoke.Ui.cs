@@ -21,8 +21,8 @@ public partial class NativeSmoke
         tabs[0].EmitSignal(BaseButton.SignalName.Pressed);
         await Until(() => equipment.GetChildren().OfType<TextureRect>().Single().Texture != null && tabs[0].GetThemeStylebox("pressed") is StyleBoxTexture);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (equipment.GetThemeStylebox("panel") is not StyleBoxEmpty || tabs.Any(tab => tab.Size != new Vector2(58, ClientUi.TabHeight)) ||
-            tabs[0].Position.X != 11 || tabs[^1].GetRect().End.X != equipment.Size.X - 11)
+        if (equipment.GetThemeStylebox("panel") is not StyleBoxEmpty || tabs.Any(tab => tab.Size != new Vector2(57, ClientUi.TabHeight)) ||
+            tabs[0].Position.X != 11 || tabs[^1].GetRect().End.X != equipment.Size.X - 12)
             throw new Exception($"人物面板重复绘框或页签整组越界：{equipment.GetThemeStylebox("panel").GetClass()}，{equipment.Size}，{string.Join(';', tabs.Select(tab => tab.GetRect()))}，min={tabs[0].GetCombinedMinimumSize()}。");
         CheckOriginalTabArtwork(equipment, tabs[0]);
         VerifySharedTabSpacing();
@@ -30,7 +30,7 @@ public partial class NativeSmoke
         OpenSkills();
         var row = SkillRow(Spell.FireBall); var icon = row.GetNode<SkillIconButton>("SkillIcon");
         if (!icon.TooltipText.Contains("发射火球") || !icon.TooltipText.Contains("冷却：") || icon.TooltipText != row.GetNode<Label>("SkillName").TooltipText ||
-            Client.Theme.GetStylebox("panel", "TooltipPanel") is not StyleBoxFlat tip || tip.BgColor.A < .95f)
+            Client.Theme.GetStylebox("panel", "TooltipPanel") is not StyleBoxFlat tip || !FrameHasOpacity(tip))
             throw new Exception("技能说明缺少功能/冷却或背景过于透明。");
         await MoveMouse(icon.GetGlobalRect().GetCenter()); await Screenshot("skill-description");
         GameArt("关闭角色").EmitSignal(BaseButton.SignalName.Pressed);
@@ -42,11 +42,15 @@ public partial class NativeSmoke
         await MoveMouse(new Vector2(600, 400)); await Screenshot("bag-single-frame");
         bag.Hide(); Client.OpenGuild();
         var guild = GameArt("关闭行会 H").GetParent<Control>();
-        await Until(() => guild.GetChildren().OfType<TextureRect>().Single().Texture != null);
-        if (guild.GetThemeStylebox("panel") is not StyleBoxEmpty || guild.Size != new Vector2(590, 432))
-            throw new Exception("行会仍有底部重复边框。");
+        if (State.InGuild)
+        {
+            await Until(() => guild.GetChildren().OfType<TextureRect>().Single().Texture != null);
+            if (guild.GetThemeStylebox("panel") is not StyleBoxEmpty || guild.Size != new Vector2(590, 432))
+                throw new Exception("行会仍有底部重复边框。");
+        }
+        else if (!WindowField<Control>("guildBrowser").Visible || guild.Visible) throw new Exception("未入会没有显示行会列表。");
         await Screenshot("guild-single-frame");
-        GameArt("关闭行会 H").EmitSignal(BaseButton.SignalName.Pressed);
+        WindowCall("CloseGuild");
         await VerifyMapFrameFill();
         await VerifySettingsReset();
         GD.Print("PASS focused native UI: continuous character-tab borders, eight mouse switches, opaque skill effect/cooldown tooltip, single bag/guild frames and filled map corners; no combat or restart suite.");
@@ -56,7 +60,7 @@ public partial class NativeSmoke
     private async Task VerifySettingsReset()
     {
         stage = "settings reset confirmation, cancellation, failure and persistence";
-        var path = Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS")!;
+        var path = WindowField<string>("settingsFile");
         var panel = SettingsPanel();
         var tabs = panel.GetChildren().OfType<TabContainer>().Single(); tabs.CurrentTab = 2;
         var tabBar = tabs.GetTabBar();
@@ -64,7 +68,7 @@ public partial class NativeSmoke
             if (tabBar.GetTabRect(i).Position.X - tabBar.GetTabRect(i - 1).End.X != ClientUi.Gap)
                 throw new Exception("设置页签没有保持4px间距。");
         if (panel.FindChild("SingleSkill", true, false) != null || panel.FindChild("AreaSkill", true, false) != null) throw new Exception("挂机页还保留单体/群攻技能选择。");
-        tabs.CurrentTab = 4;
+        tabs.CurrentTab = 5;
         var pickup = Setting(panel, "自动拣取");
         if (pickup.ButtonPressed) throw new Exception("自动拣取默认开启。");
         pickup.ButtonPressed = true;
@@ -73,7 +77,7 @@ public partial class NativeSmoke
         await Screenshot("pickup-settings"); CloseSettingsPanel(panel); panel = SettingsPanel();
         var loaded = System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(path))!;
         if (!pickup.ButtonPressed || !loaded.ForItem("鲜鹿肉").HasFlag(ItemActions.Display) || loaded.ForItem("金币").HasFlag(ItemActions.Pickup)) throw new Exception("逐物品勾选没有保存。");
-        pickup.ButtonPressed = false; tabs.CurrentTab = 3;
+        pickup.ButtonPressed = false; tabs.CurrentTab = 4;
         if (!Setting(panel, "智能组合").ButtonPressed) throw new Exception("默认职业智能组合未开启。");
         var manual = (Control)panel.FindChild("ManualClassSkills", true, false);
         if (manual.Visible) throw new Exception("启用智能组合后仍显示其他技能辅助。");

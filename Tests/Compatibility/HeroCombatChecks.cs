@@ -130,6 +130,27 @@ internal static class HeroCombatChecks
         owner.HP = 1000; owner.HealAmount = 0; tao.HP = 400; heal.CastTime = Envir.Main.Time;
         check(Plan(tao) == Spell.None, "英雄持续治疗没有至少5秒重施间隔"); tao.HP = 1000;
 
+        var skeletonInfo = new MonsterInfo { Index = -910, Name = Server.Settings.SkeletonName, AI = 0, Level = 1, Stats = new Stats { [Stat.HP] = 10 } };
+        var threaded = Server.Settings.Multithreaded; Server.Settings.Multithreaded = false;
+        Envir.Main.MonsterInfoList.Add(skeletonInfo);
+        try
+        {
+            tao.Target = target; tao.ActionTime = tao.AttackTime = tao.SpellTime = 0; tao.MP = 100;
+            Learn(tao, Spell.SummonSkeleton);
+            var summonAmulet = owner.Info.Inventory[6] = new UserItem(new ItemInfo { Type = ItemType.Amulet, Shape = 0,
+                RequiredClass = (RequiredClass)31, RequiredGender = RequiredGender.Male | RequiredGender.Female }) { UniqueID = 93901, Count = 2 };
+            check(Plan(tao) == Spell.SummonSkeleton, "道士英雄已学召唤骷髅未安排原召唤");
+            owner.Packets.Clear(); Act(tao, "ProcessTarget");
+            foreach (var action in tao.ActionList.ToArray()) { tao.ActionList.Remove(action); tao.Process(action); }
+            foreach (var action in map.ActionList.ToArray()) { map.ActionList.Remove(action); map.Process(action); }
+            check(tao.Pets.Any(pet => !pet.Dead && pet.Info == skeletonInfo && pet.Master == tao && pet.CurrentMap == map) &&
+                tao.MP == 95 && summonAmulet.Count == 1 && owner.Packets.OfType<S.DeleteItem>().Any(packet => packet.UniqueID == summonAmulet.UniqueID && packet.Count == 1),
+                "英雄召唤骷髅未实际生成原宠物、扣蓝或精确消耗共用包护符");
+            foreach (var pet in tao.Pets) { map.GetCell(pet.CurrentLocation).Remove(pet); Envir.Main.Objects.Remove(pet.Node); pet.Dead = true; }
+            tao.Pets.Clear();
+        }
+        finally { Envir.Main.MonsterInfoList.Remove(skeletonInfo); Server.Settings.Multithreaded = threaded; }
+
         Move(target, new(11, 10)); target.PoisonList.Clear();
         var warrior = Hero(MirClass.Warrior); warrior.Target = target; warrior.Slaying = true;
         Learn(warrior, Spell.FlamingSword); Learn(warrior, Spell.TwinDrakeBlade); Learn(warrior, Spell.Slaying);

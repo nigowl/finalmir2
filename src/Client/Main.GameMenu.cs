@@ -22,7 +22,7 @@ public partial class Main
         BuildAttackModes();
         AddMenuItem("拾取", 0, Key.G);
         gameMenu.AddSeparator("界面", 101);
-        AddMenuItem("背包", 9, Key.I); AddMenuItem("角色属性", 10, Key.C); AddMenuItem("技能", 11, Key.K);
+        AddMenuItem("背包", 9, Key.I); gameMenu.AddItem("物品回收", 19); AddMenuItem("角色属性", 10, Key.C); AddMenuItem("技能", 11, Key.K);
         AddMenuItem("任务", 12, Key.Q); AddMenuItem("地图", 14, Key.M); AddMenuItem("游戏设置", 13, ControlKey | Key.O);
         gameMenu.AddSeparator("社交", 102);
         AddMenuItem("组队", 4, Key.P); AddMenuItem("交易", 5, Key.T); AddMenuItem("行会", 6, Key.H);
@@ -58,13 +58,14 @@ public partial class Main
                 sessionDialog.PopupCentered(); break;
             case 4: if (group.Visible) group.Hide(); else OpenGroup(); break;
             case 5: OpenTrade(); break;
-            case 6: if (guild.Visible) CloseGuild(); else OpenGuild(); break;
+            case 6: if (GuildWindowVisible) CloseGuild(); else OpenGuild(); break;
             case 7: ToggleAutoBattle(); break;
             case 9: inventory.Visible = !inventory.Visible; break;
             case 10: ToggleEquipmentPage(0); break;
             case 11: ToggleEquipmentPage(3); break;
             case 12: if (questList.Visible) CloseQuests(); else OpenQuestJournal(); break;
             case 13: if (settingsDialog.Visible) CloseSettings(); else OpenSettings(); break;
+            case 19: OpenItemService(PanelType.Recycle); break;
             case 14: MiniMap.SetExpanded(!MiniMap.Expanded); break;
             case >= 15 and <= 18: ToggleSocial(id - 15); break;
         }

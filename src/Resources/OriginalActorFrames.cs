@@ -6,6 +6,7 @@ public static class OriginalActorFrames
     public static MirAction Resolve(FrameSet frames, MirAction action)
     {
         if (action == MirAction.Pushed) action = MirAction.Walking;
+        if (action == MirAction.Running && !frames.ContainsKey(action)) action = MirAction.Walking;
         if (frames.ContainsKey(action)) return action;
         return action switch
         {

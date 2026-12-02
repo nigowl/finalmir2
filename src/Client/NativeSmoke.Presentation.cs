@@ -67,11 +67,12 @@ public partial class NativeSmoke
         wrapper.AddThemeStyleboxOverride("panel", Client.Theme.GetStylebox("panel", "GameItemTooltip")); wrapper.AddChild(details); Client.AddChild(wrapper);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         var content = details.GetNode<HBoxContainer>("ItemComparison");
-        var columns = content.GetChildren().OfType<VBoxContainer>().Select(column => column.GetChildren().OfType<RichTextLabel>().First()).ToArray();
-        if (columns.Length != 2 || !columns[0].GetParsedText().Contains("攻击：3 - 9") || !columns[0].GetParsedText().Contains("魔法：2 - 5") ||
-            columns[0].GetParsedText().Contains("×1") || !columns[1].GetParsedText().Contains("已装备") || wrapper.GetRect().End.X > 1024)
+        var columns = content.GetChildren().OfType<PanelContainer>().Select(TooltipContent).ToArray();
+        if (columns.Length != 2 || !columns[0].Contains("攻击：3 - 9") || !columns[0].Contains("魔法：2 - 5") ||
+            columns[0].Contains("×1") || !columns[1].Contains("已装备") || wrapper.GetRect().End.X > 1024)
             throw new Exception("装备对比缺少区间、已有装备或超出逻辑画布。");
-        if (content.GetChildren().OfType<VSeparator>().Count() != 1 || details.FindChildren("*", "HSeparator", true, false).Count != 1 ||
+        if (content.GetChildren().OfType<PanelContainer>().Count() != 2 ||
+            details.FindChildren("*", "ItemTooltipSeparator", true, false).OfType<ItemTooltipSeparator>().Any(line => line.Vertical) ||
             details.FindChild("ComparisonDifference", true, false) is not RichTextLabel diff || !diff.GetParsedText().Contains("对比"))
             throw new Exception("装备对比列间或底部差异缺少独立分隔线。");
         await Screenshot("equipment-comparison"); wrapper.QueueFree();

@@ -24,9 +24,10 @@ public partial class SkillIconButton : Button
         {
             DrawRect(new Rect2(icon.Position, new Vector2(icon.Size.X, icon.Size.Y * Math.Clamp(remaining / (float)Math.Max(1, ClientSkillRules.Cooldown(Magic)), 0, 1))), new Color(0, 0, 0, .55f));
             var text = ((remaining + 999) / 1000).ToString();
-            var at = new Vector2((Size.X - ThemeDB.FallbackFont.GetStringSize(text, fontSize: 11).X) / 2, Size.Y - 3);
-            DrawStringOutline(ThemeDB.FallbackFont, at, text, fontSize: 11, size: 3, modulate: Colors.Black);
-            DrawString(ThemeDB.FallbackFont, at, text, fontSize: 11, modulate: Colors.White);
+            var fontSize = ShowSlotFrame ? ClientUi.Small : ClientUi.Body;
+            var at = new Vector2((Size.X - ThemeDB.FallbackFont.GetStringSize(text, fontSize: fontSize).X) / 2, Size.Y - 3);
+            DrawStringOutline(ThemeDB.FallbackFont, at, text, fontSize: fontSize, size: 3, modulate: Colors.Black);
+            DrawString(ThemeDB.FallbackFont, at, text, fontSize: fontSize, modulate: Colors.White);
         }
     }
 }

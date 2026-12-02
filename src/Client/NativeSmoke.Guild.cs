@@ -10,7 +10,7 @@ public partial class NativeSmoke
 {
     private async Task VerifyGuild(GameConnection bot, GameState other, List<Packet> received, Func<Func<bool>, Task> botUntil)
     {
-        var frame = Client.FindChildren("*", "Button", true, false).OfType<OriginalButton>().Single(button => button.TooltipText == "关闭行会 H").GetParent<Control>();
+        var frame = Client.FindChildren("*", "Button", true, false).OfType<OriginalButton>().Single(button => button.TooltipText == "关闭行会 H" && button.GetParent<Control>().Name != "GuildDirectory").GetParent<Control>();
         var background = frame.GetChildren().OfType<TextureRect>().Single();
         if (frame.GetThemeStylebox("panel") is not StyleBoxEmpty || frame.Size != new Vector2(590, 432) || background.Size != frame.Size)
             throw new Exception("行会原图和面板尺寸不一致，底部仍会叠画第二条边框。");

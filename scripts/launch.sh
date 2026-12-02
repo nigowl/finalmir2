@@ -3,13 +3,49 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 ROLE="${1:?server, client or admin required}"; shift
 WATCH=false
-if [ "$ROLE" = admin ] && [ "${1:-}" = --watch ]; then WATCH=true; shift; fi
+SELECTED_VERSION="${MIR2_VERSION:-}"
+VERSION_SELECTED=false
+CHECK_DATA=false
+APP_ARGS=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --data-version)
+      [ "$#" -ge 2 ] || { echo "--data-version 缺少版本目录名。" >&2; exit 2; }
+      SELECTED_VERSION="$2"; VERSION_SELECTED=true; shift 2 ;;
+    --data-version=*) SELECTED_VERSION="${1#*=}"; VERSION_SELECTED=true; shift ;;
+    --watch) [ "$ROLE" = admin ] || { echo "--watch 仅用于管理端。" >&2; exit 2; }; WATCH=true; shift ;;
+    --check-data) CHECK_DATA=true; shift ;;
+    --) shift; APP_ARGS+=(-- "$@"); break ;;
+    *) APP_ARGS+=("$1"); shift ;;
+  esac
+done
+# Bash 3.2的nounset会把空数组视为未定义；先安全还原为可为空的位置参数。
+set -- ${APP_ARGS[@]+"${APP_ARGS[@]}"}
 cd "$ROOT"
 export MIR2_PROJECT_ROOT="$ROOT"
 export ASPNETCORE_ENVIRONMENT=Development DOTNET_ENVIRONMENT=Development
-export MIR2_DATA_ROOT="${MIR2_DATA_ROOT:-$ROOT/data/versions/default}"
-mkdir -p "$MIR2_DATA_ROOT"
+if [ -n "$SELECTED_VERSION" ]; then
+  [[ "$SELECTED_VERSION" != . && "$SELECTED_VERSION" != .. && "$SELECTED_VERSION" != */* && "$SELECTED_VERSION" != *\\* ]] || {
+    echo "玩法版本必须是单层目录名。" >&2; exit 2;
+  }
+fi
+if [ "$VERSION_SELECTED" = true ] || [ -n "${MIR2_VERSION:-}" ]; then
+  [ -n "$SELECTED_VERSION" ] || { echo "玩法版本名称不能为空。" >&2; exit 2; }
+  MIR2_DATA_ROOT="$ROOT/data/versions/$SELECTED_VERSION"
+  [ -d "$MIR2_DATA_ROOT" ] || { echo "玩法版本目录不存在：$MIR2_DATA_ROOT" >&2; exit 1; }
+  export MIR2_VERSION="$SELECTED_VERSION"
+else
+  MIR2_DATA_ROOT="${MIR2_DATA_ROOT:-$ROOT/data/versions/default}"
+  mkdir -p "$MIR2_DATA_ROOT"
+fi
 export MIR2_DATA_ROOT="$(cd -- "$MIR2_DATA_ROOT" && pwd -P)"
+if [ "$CHECK_DATA" = true ]; then
+  [ -d "$MIR2_DATA_ROOT/world/Configs" ] && [ -f "$MIR2_DATA_ROOT/runtime/mir2.sqlite3" ] &&
+    [ -f "$MIR2_DATA_ROOT/assets/import-report.json" ] || {
+      echo "所选玩法版本缺少 world/Configs、runtime/mir2.sqlite3 或 assets/import-report.json。" >&2; exit 1;
+    }
+  exit 0
+fi
 RUNTIME_ALIAS="${MIR2_RUNTIME_ROOT:-$MIR2_DATA_ROOT/runtime}"
 export MIR2_RUNTIME_ROOT="$RUNTIME_ALIAS"
 mkdir -p "$MIR2_RUNTIME_ROOT"

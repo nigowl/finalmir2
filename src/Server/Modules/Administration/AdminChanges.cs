@@ -37,6 +37,6 @@ public sealed class AdminChanges(ProjectPaths paths, SqliteDatabaseStorage stora
         var backup = Path.Combine(paths.Runtime, "backups", "admin-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff") + "-" + Guid.NewGuid().ToString("N")[..8], "mir2.sqlite3");
         storage.Backup(backup);
         try { storage.Transaction(() => { change(); Envir.Main.SaveAll(); }); }
-        catch { undo(); throw; }
+        catch { undo(); EquipmentCatalog.Refresh(Envir.Main.ItemInfoList, Envir.Main.EquipmentSets, Envir.Main.PublicShopCatalog); throw; }
     }
 }

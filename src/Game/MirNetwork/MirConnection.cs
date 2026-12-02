@@ -56,6 +56,8 @@ namespace Server.MirNetwork
 
         public AccountInfo Account;
         public PlayerObject Player;
+        public bool OfflineHostingLogin;
+        public string LoginPassword = "";
 
         public List<MirConnection> Observers = new List<MirConnection>();
         public MirConnection Observing;
@@ -337,6 +339,9 @@ namespace Server.MirNetwork
                 case (short)ClientPacketIds.QuestNavigationRequest:
                     if (Stage == GameStage.Game) Player.ReadQuestNavigation((C.QuestNavigationRequest)p);
                     break;
+                case (short)ClientPacketIds.QuestTeleportRequest:
+                    if (Stage == GameStage.Game) Player.TeleportToQuestTarget((C.QuestTeleportRequest)p);
+                    break;
                 case (short)ClientPacketIds.CharacterLocationRequest:
                     CharacterLocation((C.CharacterLocationRequest)p);
                     break;
@@ -349,11 +354,26 @@ namespace Server.MirNetwork
                 case (short)ClientPacketIds.HealthDisplayRequest:
                     if (Stage == GameStage.Game) Player.EnableHealthDisplay();
                     break;
+                case (short)ClientPacketIds.AutomaticCombatRequest:
+                    if (Stage == GameStage.Game) Player.SetAutomaticCombatInformation(((C.AutomaticCombatRequest)p).Enabled);
+                    break;
+                case (short)ClientPacketIds.OfflineHostingRequest:
+                    if (Stage == GameStage.Game) Player.SetOfflineHosting((C.OfflineHostingRequest)p);
+                    break;
+                case (short)ClientPacketIds.OfflineHostingClaim:
+                    ClaimOfflineHosting((C.OfflineHostingClaim)p);
+                    break;
                 case (short)ClientPacketIds.ItemPricesRequest:
                     if (Stage == GameStage.Game) EnableItemPrices();
                     break;
+                case (short)ClientPacketIds.EquipmentSetsRequest:
+                    if (Stage == GameStage.Game) Player.EnableEquipmentSets();
+                    break;
                 case (short)ClientPacketIds.ClientPresentationRequest:
                     if (Stage == GameStage.Game) Player.EnableClientPresentation();
+                    break;
+                case (short)ClientPacketIds.NpcItemService:
+                    if (Stage == GameStage.Game) Player.NpcItemService((C.NpcItemService)p);
                     break;
                 case (short)ClientPacketIds.AppraiseEquipment:
                     if (Stage == GameStage.Game) Player.AppraiseEquipment((C.AppraiseEquipment)p);
@@ -820,6 +840,7 @@ namespace Server.MirNetwork
             }
 
             Account = null;
+            LoginPassword = "";
         }
         public void Disconnect(byte reason)
         {
@@ -845,6 +866,7 @@ namespace Server.MirNetwork
                 Observing.Observers.Remove(this);            
 
             Account = null;
+            LoginPassword = "";
 
             _sendList = null;
             _receiveList = null;
@@ -1060,6 +1082,14 @@ namespace Server.MirNetwork
             MessageQueue.Enqueue(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.UserLoggingIn), SessionID, IPAddress));
             Envir.Login(p, this);
         }
+        private void ClaimOfflineHosting(C.OfflineHostingClaim p)
+        {
+            var account = Stage == GameStage.Login && Account == null && p.Account.Length <= 15 && p.Token.Length == 64
+                ? Envir.GetAccount(p.Account) : null;
+            OfflineHostingLogin = account != null && !account.AdminAccount && OfflineHostingRegistry.ClaimLogin(account.Index, p.Token);
+            Enqueue(new S.OfflineHostingStatus { Enabled = OfflineHostingLogin, MaxHours = Settings.MaxOfflineHostingHours,
+                MaxOnline = Settings.MaxOfflineHostingOnline, CanEnable = false, Reason = "当前连接由托管进程使用。" });
+        }
         private void NewCharacter(C.NewCharacter p)
         {
             if (Stage != GameStage.Select) return;
@@ -1129,6 +1159,11 @@ namespace Server.MirNetwork
                 Enqueue(new S.StartGame { Result = 2 });
                 return;
             }
+            if(info.Player!=null)
+            {
+                Enqueue(new S.StartGame{Result=5});
+                return;
+            }
 
             if (info.Banned)
             {
@@ -1194,6 +1229,7 @@ namespace Server.MirNetwork
                 Enqueue(new S.LogOutSuccess { Characters = Account.GetSelectInfo() });
             }
         }
+
 
         private void Turn(C.Turn p)
         {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Crystal.Native;
 using Godot;
+using C = ClientPackets;
 
 public partial class Main
 {
@@ -14,6 +15,9 @@ public partial class Main
     private CheckBox soundEnabled = null!, healthBars = null!, movementMode = null!;
     private CheckBox itemNames = null!;
     private CheckBox autoPickup = null!, autoSell = null!;
+    private CheckBox autoRetaliate = null!, attackPlayers = null!, skipOwnedMonsters = null!;
+    private CheckBox offlineHosting = null!;
+    private Label offlineHostingInfo = null!;
     private OptionButton crtStrength = null!, crtCurvature = null!;
     private ConfirmationDialog resetSettingsDialog = null!;
     private SpinBox hpPercent = null!, mpPercent = null!, randomPercent = null!, townPercent = null!;
@@ -24,29 +28,20 @@ public partial class Main
 
     private void BuildSettings()
     {
-        settingsFile = Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS") ?? ProjectSettings.GlobalizePath("user://settings.json");
+        settingsBaseFile = Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS") ?? ProjectSettings.GlobalizePath("user://settings.json");
         var error = "";
-        try
-        {
-            if (File.Exists(settingsFile))
-            {
-                if (new FileInfo(settingsFile).Length > 524288) throw new InvalidDataException("设置文件超过 512KB。");
-                preferences = JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(settingsFile)) ?? throw new InvalidDataException("设置文件为空。");
-                preferences.Normalize();
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { error = "读取设置失败，已使用默认值：" + e.Message; Log(error); }
         ApplyPreferences();
         checkedIcon = CheckIcon(true); uncheckedIcon = CheckIcon(false);
-        settingsDialog = Panel(game, 292, 153, 440, 350); settingsDialog.Hide();
+        settingsDialog = Panel(game, 248, 112, 440, 350); settingsDialog.Hide();
         WindowTitle(settingsDialog, "游戏设置", 370);
         ArtButton(settingsDialog, "Prguse2", 360, 413, 3, "关闭设置", CloseSettings);
-        settingsTabs = new TabContainer { Position = new Vector2(10, 32), Size = new Vector2(420, 260) }; settingsDialog.AddChild(settingsTabs);
+        settingsTabs = new TabContainer { Position = new Vector2(10, 32), Size = new Vector2(420, 264) }; settingsDialog.AddChild(settingsTabs);
         var basic = SettingsPage("基础"); var protection = SettingsPage("保护"); var battle = SettingsPage("挂机");
+        var hosting = SettingsPage("托管");
         classSettings = SettingsPage("职业");
         var items = SettingsPage("物品");
         soundEnabled = SettingToggle(basic, "音量", 8); soundEnabled.Name = "SoundEnabled"; soundEnabled.Size = new Vector2(76, 28);
-        soundEnabled.TooltipText = "取消勾选即静音，保留音量以便恢复。";
+        soundEnabled.TooltipText = "勾选后启用背景音乐和音效，使用右侧滑条调整音量；取消勾选即静音，保留音量以便恢复。";
         volumeSlider = new HSlider { Position = new Vector2(92, 10), Size = new Vector2(230, 24), MinValue = 0, MaxValue = 100, Step = 1 }; basic.AddChild(volumeSlider);
         volumeValue = Text(basic, "", 336, 8, 58);
         soundEnabled.Toggled += _ => RefreshVolume();
@@ -59,14 +54,14 @@ public partial class Main
         movementMode = SettingToggle(basic, "走跑互换", 158); movementMode.Name = "MovementMode";
         movementMode.TooltipText = "默认左键行走、右键奔跑；选中后左键奔跑、右键行走。";
         crtFilter = SettingToggle(basic, "CRT 滤镜", 190);
-        crtFilter.TooltipText = "CRT-Mattias：弧面屏、扫描线、RGB色散、荧光晕和暗角。";
+        crtFilter.TooltipText = "模拟CRT屏幕的弧面、扫描线、RGB色散、荧光晕和暗角。右侧弧面0级为平面、1–5级递增；扫描线1–5级独立调整强度。";
         crtFilter.Size = new Vector2(108, 28);
-        crtCurvature = new OptionButton { Name = "CrtCurvature", FitToLongestItem = false, ClipText = true, Position = new Vector2(124, 190), TooltipText = "弧面强度；0级为平面，1–5级递增。" };
+        crtCurvature = new OptionButton { Name = "CrtCurvature", FitToLongestItem = true, Position = new Vector2(124, 190), TooltipText = "弧面强度；0级为平面，1–5级递增。" };
         for (var level = 0; level <= 5; level++) crtCurvature.AddItem($"弧面 {level} 级");
-        basic.AddChild(crtCurvature); crtCurvature.Size = new Vector2(128, 28); crtCurvature.ItemSelected += _ => SettingsChanged();
-        crtStrength = new OptionButton { Name = "CrtStrength", FitToLongestItem = false, ClipText = true, Position = new Vector2(262, 190), TooltipText = "扫描线强度；1–5级递增，独立于弧面。" };
+        basic.AddChild(crtCurvature); crtCurvature.Size = new Vector2(crtCurvature.GetCombinedMinimumSize().X, 28); crtCurvature.ItemSelected += _ => SettingsChanged();
+        crtStrength = new OptionButton { Name = "CrtStrength", FitToLongestItem = true, Position = new Vector2(crtCurvature.GetRect().End.X + 8, 190), TooltipText = "扫描线强度；1–5级递增，独立于弧面。" };
         for (var level = 1; level <= 5; level++) crtStrength.AddItem($"扫描线 {level} 级");
-        basic.AddChild(crtStrength); crtStrength.Size = new Vector2(128, 28); crtStrength.ItemSelected += _ => SettingsChanged();
+        basic.AddChild(crtStrength); crtStrength.Size = new Vector2(crtStrength.GetCombinedMinimumSize().X, 28); crtStrength.ItemSelected += _ => SettingsChanged();
         autoHp = ProtectionRow(protection, "自动喝红", 12, out hpPercent);
         autoMp = ProtectionRow(protection, "自动喝蓝", 51, out mpPercent);
         autoRandom = ProtectionRow(protection, "自动随机", 90, out randomPercent);
@@ -77,10 +72,21 @@ public partial class Main
         autoRoam.TooltipText = "探索远处、近期少到访区域，战斗/拣取后继续原路线。技能组合由职业页统一控制。";
         autoPickup = SettingToggle(battle, "自动拣取", 84); autoPickup.Name = "AutoPickup";
         autoPickup.TooltipText = "挂机时自动拣取；在物品页逐项勾选要拣取的物品。";
+        autoRetaliate = SettingToggle(battle, "自动反击", 120); autoRetaliate.Name = "AutoRetaliate";
+        attackPlayers = SettingToggle(battle, "主动攻击玩家", 156); attackPlayers.Name = "AttackPlayers";
+        skipOwnedMonsters = SettingToggle(battle, "不打已归属怪", 192); skipOwnedMonsters.Name = "SkipOwnedMonsters";
+        offlineHosting = new CheckBox { Name = "OfflineHosting", Text = "下线后继续托管发展", TooltipText = "下线或断线后，陪玩进程会使用当前账号登录此角色；重新登录会接管角色，必要时等待原连接退出后重试。服务器设置最长时长和并发人数。", Position = new Vector2(8, 12), Size = new Vector2(390, 32), FocusMode = FocusModeEnum.None };
+        StyleCheckBox(offlineHosting); offlineHosting.Toggled += enabled => { if (!loadingSettings) SendOfflineHosting(enabled); };
+        hosting.AddChild(offlineHosting); offlineHosting.Size = new Vector2(390, 32);
+        AddSettingHelp(offlineHosting, "下线后继续托管发展", offlineHosting.TooltipText);
+        offlineHostingInfo = Text(hosting, "托管会让陪玩进程登录此真实账号和角色。", 8, 55, 392);
+        offlineHostingInfo.Size = new Vector2(392, 48); offlineHostingInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        offlineHostingInfo.AddThemeFontSizeOverride("font_size", 10);
         BuildItemSettings(items);
+        BuildSettingsHelp();
         Button(settingsDialog, "重置", 342, 319, 72, ResetSettingsConfirmation).Name = "ResetSettings";
         resetSettingsDialog = new ConfirmationDialog { Name = "ResetSettingsConfirmation", Title = "重置游戏设置",
-            DialogText = "将所有游戏设置恢复为默认值并自动保存？\n音量、显示、保护、物品和职业辅助均会重置，当前挂机会停止。" };
+            DialogText = "将当前角色的游戏设置恢复为默认值并自动保存？\n音量、显示、保护、物品和职业辅助均会重置，离线托管也会关闭，当前挂机会停止。" };
         game.AddChild(resetSettingsDialog);
         resetSettingsDialog.GetOkButton().Text = "重置"; resetSettingsDialog.GetCancelButton().Text = "取消";
         resetSettingsDialog.Confirmed += ResetSettings;
@@ -94,6 +100,11 @@ public partial class Main
         Draggable(settingsDialog);
     }
 
+    private void SendOfflineHosting(bool enabled)
+    {
+        Send(new C.OfflineHostingRequest { Enabled = enabled });
+    }
+
     private Control SettingsPage(string title)
     {
         var page = new Control { Name = title }; settingsTabs.AddChild(page); return page;
@@ -101,9 +112,11 @@ public partial class Main
 
     private CheckBox SettingToggle(Control parent, string text, float y)
     {
-        var checkbox = new CheckBox { Text = text, Position = new Vector2(8, y), Size = new Vector2(390, 28), FocusMode = FocusModeEnum.None };
+        var label = System.Text.RegularExpressions.Regex.Replace(text, @"[（(][^）)]*[）)]", "").Trim();
+        var checkbox = new CheckBox { Text = label, TooltipText = SettingDescription(label, text), Position = new Vector2(8, y), Size = new Vector2(390, 28), FocusMode = FocusModeEnum.None };
         StyleCheckBox(checkbox);
-        checkbox.Toggled += _ => SettingsChanged(); parent.AddChild(checkbox); checkbox.Size = new Vector2(390, 28); return checkbox;
+        checkbox.Toggled += _ => SettingsChanged(); parent.AddChild(checkbox); checkbox.Size = new Vector2(390, 28);
+        AddSettingHelp(checkbox, label); return checkbox;
     }
 
     private void StyleCheckBox(CheckBox checkbox)
@@ -151,7 +164,15 @@ public partial class Main
         autoHp.ButtonPressed = preferences.AutoHp; hpPercent.Value = preferences.HpPercent; autoMp.ButtonPressed = preferences.AutoMp; mpPercent.Value = preferences.MpPercent;
         autoRandom.ButtonPressed = preferences.AutoRandom; randomPercent.Value = preferences.RandomPercent; autoTown.ButtonPressed = preferences.AutoTown; townPercent.Value = preferences.TownPercent;
         noMonsterRandom.ButtonPressed = preferences.NoMonsterRandom; autoRoam.ButtonPressed = preferences.AutoRoam;
-        autoPickup.SetPressedNoSignal(preferences.AutoPickup); autoSell.SetPressedNoSignal(preferences.AutoSell);
+        autoRetaliate.SetPressedNoSignal(preferences.AutoRetaliate); attackPlayers.SetPressedNoSignal(preferences.AttackPlayers);
+        skipOwnedMonsters.SetPressedNoSignal(preferences.SkipOwnedMonsters);
+        offlineHosting.SetPressedNoSignal(State.OfflineHostingEnabled);
+        autoPickup.SetPressedNoSignal(preferences.AutoPickup); autoSell.SetPressedNoSignal(preferences.AutoSell); autoEquip.SetPressedNoSignal(preferences.AutoEquip);
+        recycleWeakerEquipment.SetPressedNoSignal(preferences.RecycleWeakerEquipment);
+        recycleOtherClassEquipment.SetPressedNoSignal(preferences.RecycleOtherClassEquipment);
+        recycleEquipmentQualityProtection.SetPressedNoSignal(preferences.RecycleEquipmentQualityProtection);
+        recycleEquipmentQuality.Select((int)preferences.RecycleEquipmentProtectAboveQuality - (int)EquipmentGrade.Normal);
+        RefreshEquipmentRecycleSettings();
         itemRuleDraft = new(preferences.ItemRules, StringComparer.OrdinalIgnoreCase); FillItemRuleRows();
         FillClassSettings();
         loadingSettings = false; settingsDialog.Show(); settingsDialog.MoveToFront();
@@ -179,8 +200,12 @@ public partial class Main
             AutoHp = autoHp.ButtonPressed, HpPercent = (int)hpPercent.Value, AutoMp = autoMp.ButtonPressed, MpPercent = (int)mpPercent.Value,
             AutoRandom = autoRandom.ButtonPressed, RandomPercent = (int)randomPercent.Value, AutoTown = autoTown.ButtonPressed, TownPercent = (int)townPercent.Value,
             NoMonsterRandom = noMonsterRandom.ButtonPressed, AutoRoam = autoRoam.ButtonPressed,
+            AutoRetaliate = autoRetaliate.ButtonPressed, AttackPlayers = attackPlayers.ButtonPressed, SkipOwnedMonsters = skipOwnedMonsters.ButtonPressed,
             AutoPickup = autoPickup.ButtonPressed, PickupWhitelist = preferences.PickupWhitelist, PickupNames = preferences.PickupNames,
-            AutoSell = autoSell.ButtonPressed, SellWhitelist = preferences.SellWhitelist, SellNames = preferences.SellNames,
+            RecycleWeakerEquipment = recycleWeakerEquipment.ButtonPressed, RecycleOtherClassEquipment = recycleOtherClassEquipment.ButtonPressed,
+            RecycleEquipmentQualityProtection = recycleEquipmentQualityProtection.ButtonPressed,
+            RecycleEquipmentProtectAboveQuality = (EquipmentGrade)((int)EquipmentGrade.Normal + recycleEquipmentQuality.Selected),
+            AutoEquip = autoEquip.ButtonPressed, AutoSell = autoSell.ButtonPressed, SellWhitelist = preferences.SellWhitelist, SellNames = preferences.SellNames,
             ItemRules = new(itemRuleDraft, StringComparer.OrdinalIgnoreCase) };
         ReadClassSettings(next);
         return PersistSettings(next);
@@ -188,14 +213,19 @@ public partial class Main
 
     private bool PersistSettings(ClientPreferences next)
     {
+        if (settingsFile.Length == 0) { SettingsNotice("进入角色后才能保存角色设置。"); return false; }
         next.Normalize(); var temporary = settingsFile + "." + Guid.NewGuid() + ".tmp";
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!);
             File.WriteAllText(temporary, JsonSerializer.Serialize(next)); File.Move(temporary, settingsFile, true);
             if (next.AutoHp && !preferences.AutoHp || next.AutoMp && !preferences.AutoMp || next.AutoRandom && !preferences.AutoRandom || next.AutoTown && !preferences.AutoTown) automation.Resume();
+            if (next.RecycleWeakerEquipment != preferences.RecycleWeakerEquipment || next.RecycleOtherClassEquipment != preferences.RecycleOtherClassEquipment ||
+                next.RecycleEquipmentQualityProtection != preferences.RecycleEquipmentQualityProtection ||
+                next.RecycleEquipmentProtectAboveQuality != preferences.RecycleEquipmentProtectAboveQuality) recycleRejected.Clear();
+            if (next.AutoEquip != preferences.AutoEquip) { CancelAutoEquip(false); autoEquipDismissed.Clear(); autoEquipHeroDismissed.Clear(); }
             preferences = next;
-            if (settingsTabs.CurrentTab == 3 && skillEquipmentPending == 0) { skillPreparationPaused = false; classSkillsPaused = false; }
+            if (settingsTabs.CurrentTab == 4 && skillEquipmentPending == 0) { skillPreparationPaused = false; classSkillsPaused = false; }
             ApplyPreferences(); SettingsNotice("已自动保存。"); return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -213,6 +243,7 @@ public partial class Main
     {
         settingsSaveTimer.Stop();
         if (!PersistSettings(new ClientPreferences())) return;
+        if (State.OfflineHostingEnabled) SendOfflineHosting(false);
         StopAutoBattle(); preparedSkill = null;
         OpenSettings(); SettingsNotice("已恢复默认设置并保存。");
     }
@@ -221,10 +252,12 @@ public partial class Main
 
     private void ApplyPreferences()
     {
+        preferences.SetItemCatalog(Assets.ItemCatalog);
         if (actionTarget != 0 && !autoBattleEnabled) running = preferences.DefaultRun;
         ApplyVolume(preferences.Volume, preferences.SoundEnabled);
         World.ShowHealthBars = preferences.ShowHealthBars;
         RequestHealthDisplay();
+        UpdateAutomaticCombatSubscription();
         World.ShowNpcNames = preferences.ShowNpcNames; World.ShowMonsterNames = preferences.ShowMonsterNames; World.ShowItemNames = preferences.ShowItemNames; World.ItemPreferences = preferences;
         crtOverlay.Visible = preferences.CrtFilter;
         ((ShaderMaterial)crtOverlay.Material).SetShaderParameter("strength", preferences.CrtStrength);

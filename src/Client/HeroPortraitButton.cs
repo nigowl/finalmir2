@@ -6,6 +6,7 @@ public partial class HeroPortraitButton : Button
 {
     public Texture2D? Portrait { get; set; }
     public Texture2D? FrameSource { get; set; }
+    public string ClassName { get; set; } = "";
     public int Level { get; set; }
     public HeroSpawnState SpawnState { get; set; }
     public int Health { get; set; }
@@ -16,15 +17,15 @@ public partial class HeroPortraitButton : Button
     private ImageTexture? face;
     private Texture2D? rimSource;
     private ImageTexture? rim;
-    private int drawnLevel = -1;
-    private string levelText = "";
+    internal string LevelText => $"{Level}级";
+    internal Texture2D? RimTexture => rim;
     internal Texture2D? FaceTexture => face;
     internal bool PortraitReady => source == Portrait && face != null;
     private Vector2 Centre => Size / 2;
 
     public override void _Ready()
     {
-        Flat = true; FocusMode = FocusModeEnum.None; TextureFilter = TextureFilterEnum.Linear;
+        Flat = true; FocusMode = FocusModeEnum.None; TextureFilter = TextureFilterEnum.Nearest;
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled", "focus" })
             AddThemeStyleboxOverride(state, new StyleBoxEmpty());
     }
@@ -57,13 +58,12 @@ public partial class HeroPortraitButton : Button
             SpawnState == HeroSpawnState.Summoned ? Colors.White : new Color(.64f, .64f, .64f));
         DrawVitalRing(Health, MaximumHealth, true, new Color("b02824"), new Color("df7460"));
         DrawVitalRing(Mana, MaximumMana, false, new Color("306bb8"), new Color("7195b6"));
-        if (rim != null) DrawTextureRect(rim, new Rect2(centre - Vector2.One * 40, Vector2.One * 80), false, highlighted ? new Color(1.1f, 1.1f, 1.1f) : Colors.White);
+        if (rim != null) DrawTextureRect(rim, new Rect2(centre - Vector2.One * 44, Vector2.One * 88), false, highlighted ? new Color(1.1f, 1.1f, 1.1f) : Colors.White);
         DrawArc(centre, 30.5f, 0, Mathf.Tau, 96, new Color("806137"), 1, true);
-        var badge = new Rect2(centre + new Vector2(-12, 23), new Vector2(24, 13));
-        DrawStyleBox(GetThemeStylebox("normal", "Button"), badge);
-        if (drawnLevel != Level) { drawnLevel = Level; levelText = Level.ToString(); }
         var font = ThemeDB.FallbackFont;
-        DrawString(font, badge.Position + new Vector2((24 - font.GetStringSize(levelText, fontSize: 9).X) / 2, 10), levelText, fontSize: 9, modulate: new Color("f0dba7"));
+        DrawString(font, new Vector2(0, 84), LevelText, fontSize: ClientUi.Micro, modulate: new Color("f0dba7"));
+        DrawString(font, new Vector2(Size.X - font.GetStringSize(ClassName, fontSize: ClientUi.Micro).X, 84), ClassName,
+            fontSize: ClientUi.Micro, modulate: new Color("f0dba7"));
     }
 
     private void DrawVitalRing(int value, int maximum, bool left, Color colour, Color highlight)
@@ -83,13 +83,19 @@ public partial class HeroPortraitButton : Button
 
     private static Image OriginalRim(Image hud)
     {
-        var image = Image.CreateEmpty(80, 80, false, Image.Format.Rgba8);
-        for (var y = 0; y < 80; y++) for (var x = 0; x < 80; x++)
+        var image = Image.CreateEmpty(88, 88, false, Image.Format.Rgba8);
+        for (var y = 0; y < 88; y++) for (var x = 0; x < 88; x++)
         {
-            var delta = new Vector2(x - 39.5f, y - 39.5f); var distance = delta.Length();
+            var delta = new Vector2(x - 43.5f, y - 43.5f); var distance = delta.Length();
             if (distance is < 35.5f or > 39.5f) continue;
             // 复用主HUD血魔球的雕金纹理，避免另绘现代扁平金环。
-            image.SetPixel(x, y, hud.GetPixel(Mathf.RoundToInt(51 + delta.X * 1.25f), Mathf.RoundToInt(75 + delta.Y * 1.25f)));
+            var colour = hud.GetPixel(Mathf.RoundToInt(51 + delta.X * 1.25f), Mathf.RoundToInt(75 + delta.Y * 1.25f));
+            if (colour.A < .95f)
+            {
+                var inner = delta.Normalized() * 37;
+                colour = hud.GetPixel(Mathf.RoundToInt(51 + inner.X * 1.25f), Mathf.RoundToInt(75 + inner.Y * 1.25f));
+            }
+            image.SetPixel(x, y, colour);
         }
         return image;
     }

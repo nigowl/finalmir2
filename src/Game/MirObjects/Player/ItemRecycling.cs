@@ -22,7 +22,10 @@ public partial class PlayerObject
         var index = Array.FindIndex(inventory, item => item?.UniqueID == request.UniqueID);
         if (index < 0 || request.Count == 0 || request.Count > inventory[index].Count) { Reject("物品或数量无效。"); return; }
         var item = inventory[index];
-        var reason = ItemRecycling.Rejection(item, allowUnidentified: true);
+        if (request.BelowQuality != EquipmentGrade.Legacy && (request.BelowQuality is < EquipmentGrade.Fine or > EquipmentGrade.Supreme))
+        { Reject("回收品质设置无效。"); return; }
+        EquipmentGrade? protectAboveQuality = request.BelowQuality == EquipmentGrade.Legacy ? null : (EquipmentGrade)((byte)request.BelowQuality - 1);
+        var reason = ItemRecycling.Rejection(item, allowUnidentified: true, protectAboveQuality);
         if (reason.Length > 0) { Reject(reason); return; }
         if (CurrentQuests.Any(quest => quest.Info.ItemTasks.Concat(quest.Info.CarryItems).Any(task => task.Item.Index == item.ItemIndex)))
         { Reject("当前任务需要此物品，已保留。"); return; }

@@ -13,7 +13,7 @@ public partial class NativeSmoke
         var merchant = State.Actors.Values.Single(actor => actor.Kind == ObjectType.Merchant);
         packets.Clear(); Client.SelectTarget(merchant.Id); await Packet<S.NPCResponse>();
         var quest = (LinkButton)Client.FindChild("NpcQuestLink", true, false);
-        if (quest.GetParent().Name != "NpcText" || quest.Text != "查看 任务") throw new Exception("任务链接没有放进对白。");
+        if (quest.GetParent().Name != "NpcQuestRow" || quest.Text != "查看" || quest.GetParent().GetParent().Name != "NpcText") throw new Exception("任务操作/说明没有在对白分列。");
         await CombatScreenshot("npc-task-inline");
         Client.Send(new C.CallNPC { ObjectID = merchant.Id, Key = "[@BUY]" }); var goods = await Packet<S.NPCGoods>();
         await VerifyNpcGoods(goods);

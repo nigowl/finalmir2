@@ -37,6 +37,9 @@ public class ItemInfo
 
     public bool NeedIdentify, ShowGroupPickup, GlobalDropNotify;
     public bool ClassBased;
+    // 仅供新来源归并，原定义/协议/存档及已持有装备始终保留。
+    [System.Text.Json.Serialization.JsonIgnore] public ItemInfo CatalogAlias;
+    [System.Text.Json.Serialization.JsonIgnore] public ItemInfo CatalogItem => CatalogAlias ?? this;
     public bool LevelBased;
     public bool CanMine;
     public bool CanFastRun;
@@ -64,14 +67,7 @@ public class ItemInfo
 
     public string FriendlyName
     {
-        get
-        {
-            string temp = Name;
-            temp = Regex.Replace(temp, @"\d+$", string.Empty); //hides end numbers
-            temp = Regex.Replace(temp, @"\[[^\]]*\]", string.Empty); //hides square brackets
-
-            return temp;
-        }
+        get { return ItemNames.Display(this); }
     }
 
     public ItemInfo()
@@ -305,6 +301,7 @@ public class UserItem
     public int SoulBoundId = -1;
     public bool Identified = false;
     public EquipmentGrade EquipmentQuality;
+    public EquipmentQualityAffix QualityAffix;
     public bool Cursed = false;
 
     public int WeddingRing = -1;
@@ -392,6 +389,8 @@ public class UserItem
         // 原标志字节的空闲位保存实例品质，旧装备的零值保留原属性与鉴定语义。
         EquipmentQuality = customVersion >= 4 ? (EquipmentGrade)((Bools >> 2) & 7) : EquipmentGrade.Legacy;
         if (EquipmentQuality > EquipmentGrade.Supreme) throw new InvalidDataException("装备品质无效。");
+        QualityAffix = customVersion >= 6 ? (EquipmentQualityAffix)((Bools >> 5) & 7) : EquipmentQualityAffix.None;
+        if (QualityAffix > EquipmentQualityAffix.Teleport) throw new InvalidDataException("装备品质特效无效。");
 
         if (version <= 84)
         {
@@ -489,6 +488,7 @@ public class UserItem
         if (Identified) Bools |= 0x01;
         if (Cursed) Bools |= 0x02;
         Bools |= (byte)((byte)EquipmentQuality << 2);
+        Bools |= (byte)((byte)QualityAffix << 5);
         writer.Write(Bools);
 
         writer.Write(Slots.Length);
@@ -713,6 +713,7 @@ public class UserItem
             SoulBoundId = SoulBoundId,
             Identified = Identified,
             EquipmentQuality = EquipmentQuality,
+            QualityAffix = QualityAffix,
             Cursed = Cursed,
             WeddingRing = WeddingRing,
             BuybackExpiryDate = BuybackExpiryDate,
@@ -742,7 +743,7 @@ public class UserItem
             ExpireInfo?.ExpiryDate == other.ExpireInfo?.ExpiryDate &&
             SealedInfo?.ExpiryDate == other.SealedInfo?.ExpiryDate &&
             SealedInfo?.NextSealDate == other.SealedInfo?.NextSealDate &&
-            Cursed == other.Cursed && WeddingRing == other.WeddingRing && Identified == other.Identified && EquipmentQuality == other.EquipmentQuality &&
+            Cursed == other.Cursed && WeddingRing == other.WeddingRing && Identified == other.Identified && EquipmentQuality == other.EquipmentQuality && QualityAffix == other.QualityAffix &&
             CurrentDura == other.CurrentDura && MaxDura == other.MaxDura && GemCount == other.GemCount &&
             RefineAdded == other.RefineAdded && RefinedValue == other.RefinedValue &&
             RefineSuccessChance == other.RefineSuccessChance && AddedStats.Equals(other.AddedStats) &&

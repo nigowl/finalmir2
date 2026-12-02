@@ -5,9 +5,10 @@ public partial class Main
 {
     private static Button QuestTextStyle(Button button, float inset = 4)
     {
+        button.SetMeta("text_link", true);
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled", "focus" })
             button.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = new Color("e9c76f"),
-                BorderWidthBottom = state is "hover" or "pressed" or "hover_pressed" ? 1 : 0,
+                BorderWidthBottom = 0,
                 ContentMarginLeft = inset, ContentMarginRight = 4, ContentMarginTop = 0, ContentMarginBottom = 0 });
         button.AddThemeFontSizeOverride("font_size", ClientUi.Body);
         button.AddThemeColorOverride("font_color", new Color("e9c76f"));
@@ -15,6 +16,14 @@ public partial class Main
         button.AddThemeColorOverride("font_pressed_color", Colors.White);
         button.AddThemeColorOverride("font_hover_pressed_color", Colors.White);
         button.AddThemeColorOverride("font_disabled_color", new Color("867c68"));
+        button.Draw += () =>
+        {
+            if (!button.IsHovered() || button.Disabled) return;
+            var font = button.GetThemeFont("font"); var size = button.GetThemeFontSize("font_size");
+            var width = Math.Min(font.GetStringSize(button.Text, fontSize: size).X, button.Size.X - inset - 4);
+            var y = (button.Size.Y + font.GetAscent(size) - font.GetDescent(size)) / 2 + 2;
+            if (width > 0) button.DrawLine(new Vector2(inset, y), new Vector2(inset + width, y), button.GetThemeColor("font_hover_color"));
+        };
         return button;
     }
 
@@ -25,17 +34,14 @@ public partial class Main
             CustomMinimumSize = new Vector2(0, 19), SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, ToggleMode = true,
             ButtonPressed = quest.Index == selectedQuest, FocusMode = FocusModeEnum.None }, 57);
-        // NPC列表的底图每行19px：前两格放选中标记和状态，任务名单独占名称列。
-        var mark = new Label { Name = "QuestSelectionMark", Text = row.ButtonPressed ? "›" : "",
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        // NPC列表的底图每行19px：状态保留在固定窄列，名称只用文字色和悬停下划线反馈。
         var status = new Label { Name = "QuestStatus", Text = state switch { "可接受" => "可接", "可交付" => "交付", "进行中" => "进行", _ => "完成" },
             Position = new Vector2(23, 0), HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         status.AddThemeFontSizeOverride("font_size", ClientUi.Small);
         if (state == "可接受") status.AddThemeColorOverride("font_color", new Color("78d888"));
-        row.AddChild(mark); row.AddChild(status);
+        row.AddChild(status);
         // 字体最小尺寸入树后才刷新，延后定行高以免默认字号撑高Label导致基线下沉。
-        mark.SetDeferred(Control.PropertyName.Size, new Vector2(23, 19));
         status.SetDeferred(Control.PropertyName.Size, new Vector2(32, 19)); return row;
     }
 }

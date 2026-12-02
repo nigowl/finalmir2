@@ -18,7 +18,7 @@ public partial class Main
         if (itemNoticeRows.Count == 4)
         { itemNoticeRows[0].Panel.QueueFree(); itemNoticeRows.RemoveAt(0); }
         var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
+        panel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty { ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4 });
         itemNotices.AddChild(panel);
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 3,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };

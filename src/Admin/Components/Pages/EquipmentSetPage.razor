@@ -1,0 +1,137 @@
+@page "/equipment-sets"
+@attribute [Authorize]
+@using System.Text.Json
+@using Mir2.Admin.Components.Administration
+@inject IDialogService Dialogs
+<PageTitle>套装管理 · Mir2</PageTitle>
+<MudText Typo="Typo.h4" HtmlTag="h1">套装管理</MudText>
+<MudText Color="Color.Secondary" Class="my-3">4件为双手镯、双戒指；6件加头盔、项链；全套7件再加武器。各档奖励累加，人物与英雄分别按穿戴计算。</MudText>
+@if(error!=null){<MudAlert Dense="true" Severity="Severity.Error" Class="my-2">@error</MudAlert>}
+@if(notice!=null){<MudAlert Dense="true" Severity="Severity.Success" Class="my-2">@notice</MudAlert>}
+<MudStack Row="true" Class="my-3" AlignItems="AlignItems.Center">
+    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(busy||document==null)" OnClick="New">新增套装</MudButton>
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" Disabled="busy" OnClick="Load">刷新</MudButton>
+    <MudSpacer />
+    <MudText Typo="Typo.caption">候选仅供整理，保存后才生效</MudText>
+</MudStack>
+@if(document!=null)
+{
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="3" Class="equipment-set-sidebar">
+        <MudTextField T="string" @bind-Value="search" Label="查找套装" Immediate="true" Clearable="true" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        <MudList T="string" SelectedValue="selection" SelectedValueChanged="Select" Dense="true" Class="equipment-set-names">
+            <MudText Typo="Typo.subtitle2" Class="pa-2">已配置（@document.Catalog.Sets.Length）</MudText>
+            @foreach(var set in document.Catalog.Sets.Where(set=>Visible(set.Name)))
+            { <MudListItem T="string" Value="@($"saved:{set.Id}")">@set.Name @(!set.Enabled?"（停用）":"")</MudListItem> }
+            <MudText Typo="Typo.subtitle2" Class="pa-2 mt-2">识别候选（@Candidates.Count()）</MudText>
+            @foreach(var candidate in Candidates.Where(candidate=>Visible(candidate.Name)))
+            { <MudListItem T="string" Value="@($"candidate:{Array.IndexOf(document.Candidates,candidate)}")">@candidate.Name</MudListItem> }
+        </MudList>
+    </MudItem>
+    <MudItem xs="12" md="9">
+        @if(selected is {} set)
+        {
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                <MudText Typo="Typo.h6">@set.Name</MudText><MudSpacer />
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="busy" OnClick="Edit">@(set.Id==0?"创建套装":"编辑")</MudButton>
+                @if(set.Id>0){<MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="busy" OnClick="Delete">删除</MudButton>}
+            </MudStack>
+            @if(set.Id==0){<MudAlert Dense="true" Severity="Severity.Info" Class="mb-3">@basis</MudAlert>}
+            <MudText Class="mb-2">@(set.Id==0?"未保存候选":set.Enabled?"已启用":"已停用") · 同部位的多种装备可任选，手镯与戒指各须穿两件。</MudText>
+            <EquipmentSetMembers Set="set" Items="document.Items" />
+            <MudText Typo="Typo.h6" Class="mt-4 mb-2">套装奖励</MudText>
+            @foreach(var bonus in set.Bonuses.OrderBy(bonus=>bonus.Pieces))
+            {<MudText Class="my-2">@EquipmentSets.TierName(bonus.Pieces)：@EquipmentSets.BonusText(bonus)</MudText>}
+            @if(set.Id==0){<MudText Color="Color.Secondary" Class="mt-3">初始奖励仅作编辑起点，确认成员、属性与效果后保存。</MudText>}
+        }
+        else {<MudText Class="my-4" Color="Color.Secondary">从左侧选择套装，或新增套装。</MudText>}
+    </MudItem>
+</MudGrid>
+}
+@if(draft!=null&&document!=null)
+{
+<AdminDialog Visible="true" Title="@(draft.Id==0?"新增套装":"编辑套装")" OnClose="Close" OnSave="Save" Dirty="@(JsonSerializer.Serialize(draft)!=original)" Busy="busy" CanSave="@(!busy&&valid)" SaveConfirmation="保存套装配置？将先完整备份，保存后立即更新在线人物与英雄的套装属性。降低生命/魔法上限会同步收缩当前值。">
+    <DialogContent>
+        @if(error!=null){<MudAlert Dense="true" Severity="Severity.Error">@error</MudAlert>}
+        <MudForm @bind-IsValid="valid">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                <MudTextField T="string" Label="套装名称" @bind-Value="draft.Name" Required="true" MaxLength="32" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" />
+                <MudCheckBox T="bool" Label="启用" @bind-Value="draft.Enabled" Dense="true" />
+            </MudStack>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="my-3">
+                <MudAutocomplete T="EquipmentSetItem" Label="查找装备名称或编号" SearchFunc="SearchItems" ToStringFunc="@(item=>item==null?"":$"{item.Name} (#{item.Id}) · {item.Type.ToLocalizedString()}")" @bind-Value="chosen" Clearable="true" ResetValueOnEmptyText="true" Margin="Margin.Dense" Variant="Variant.Outlined" />
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" Disabled="@(busy||chosen==null)" OnClick="AddItem">添加</MudButton>
+            </MudStack>
+            <EquipmentSetMembers Set="draft" Items="document.Items" Remove="RemoveItem" />
+            <MudText Typo="Typo.h6" Class="mt-3">奖励</MudText>
+            <MudText Typo="Typo.caption">档位可独立设置，已满足的奖励累加。未配置部位的档位不能保存。</MudText>
+            @foreach(var pieces in new[]{4,6,7})
+            {
+                var bonus=draft.Bonuses.FirstOrDefault(bonus=>bonus.Pieces==pieces);
+                <MudCheckBox T="bool" Dense="true" Label="@EquipmentSets.TierName(pieces)" Value="@(bonus!=null)" ValueChanged="@((bool enabled)=>ToggleTier(pieces,enabled))" />
+                @if(bonus!=null){<EquipmentSetBonusFields Bonus="bonus" />}
+            }
+        </MudForm>
+    </DialogContent>
+</AdminDialog>
+}
+@code {
+    private EquipmentSetDocument? document;
+    private EquipmentSetDefinition? selected,draft;
+    private EquipmentSetItem? chosen;
+    private string search="",selection="",basis="",original="";
+    private string? error,notice;
+    private bool busy,valid=true;
+    private IEnumerable<EquipmentSetCandidate> Candidates=>document?.Candidates.Where(candidate=>!document.Catalog.Sets.Any(set=>set.Name==candidate.Name||set.Items.Order().SequenceEqual(candidate.Items.Order())))??[];
+    private bool Visible(string name)=>string.IsNullOrWhiteSpace(search)||name.Contains(search,StringComparison.OrdinalIgnoreCase);
+    protected override Task OnInitializedAsync()=>Load();
+    private async Task Load()
+    {
+        busy=true;
+        try{document=await Api.Get<EquipmentSetDocument>("management/equipment-sets");Select(selection);error=null;}
+        catch(Exception e){error=e.Message;}finally{busy=false;}
+    }
+    private void Select(string key)
+    {
+        selection=key;selected=null;basis="";if(document==null)return;
+        var parts=key.Split(':');if(parts.Length!=2||!int.TryParse(parts[1],out var id))return;
+        if(parts[0]=="saved")selected=document.Catalog.Sets.FirstOrDefault(set=>set.Id==id);
+        else if(parts[0]=="candidate"&&id>=0&&id<document.Candidates.Length)
+        {
+            var candidate=document.Candidates[id];basis=candidate.Basis;
+            selected=new(){Name=candidate.Name,Items=candidate.Items,Bonuses=DefaultBonuses(candidate.Items)};
+        }
+    }
+    private EquipmentSetBonus[] DefaultBonuses(int[] items)=>new[]{4,6,7}.Where(pieces=>EquipmentSets.Slots.Take(pieces).All(slot=>items.Any(id=>document!.Items.Any(item=>item.Id==id&&item.Type==EquipmentSets.Type(slot)))))
+        .Select(pieces=>new EquipmentSetBonus{Pieces=pieces,Stats=new(){[Stat.HP]=pieces==4?20:pieces==6?30:50}}).ToArray();
+    private void New(){draft=new(){Bonuses=[new(){Stats=new(){[Stat.HP]=20}}]};OpenDraft();}
+    private void Edit(){if(selected==null)return;draft=JsonSerializer.Deserialize<EquipmentSetDefinition>(JsonSerializer.Serialize(selected));OpenDraft();}
+    private void OpenDraft(){chosen=null;original=JsonSerializer.Serialize(draft);error=null;}
+    private void Close(){draft=null;error=null;}
+    private Task<IEnumerable<EquipmentSetItem>> SearchItems(string query,CancellationToken token)=>Task.FromResult(document!.Items.Where(item=>!draft!.Items.Contains(item.Id)&&(string.IsNullOrWhiteSpace(query)||item.Name.Contains(query,StringComparison.OrdinalIgnoreCase)||item.Id.ToString().Contains(query))).Take(50));
+    private void AddItem(){if(draft==null||chosen==null||draft.Items.Contains(chosen.Id))return;draft.Items=[..draft.Items,chosen.Id];chosen=null;}
+    private void RemoveItem(int id){if(draft!=null)draft.Items=draft.Items.Where(item=>item!=id).ToArray();}
+    private void ToggleTier(int pieces,bool enabled)
+    {
+        if(draft==null)return;
+        draft.Bonuses=enabled?[..draft.Bonuses,new(){Pieces=pieces,Stats=new(){[Stat.HP]=20}}]:draft.Bonuses.Where(bonus=>bonus.Pieces!=pieces).ToArray();
+    }
+    private async Task Save()
+    {
+        if(draft==null||document==null||busy)return;
+        var set=draft with {Id=draft.Id==0?checked(document.Catalog.Sets.Select(set=>set.Id).DefaultIfEmpty().Max()+1):draft.Id};
+        if(await Commit(document.Catalog with {Sets=[..document.Catalog.Sets.Where(old=>old.Id!=set.Id),set]}))
+        {draft=null;Select($"saved:{set.Id}");}
+    }
+    private async Task Delete()
+    {
+        if(selected==null||document==null||busy||!await AdminDialog.Confirm(Dialogs,"删除套装",$"删除「{selected.Name}」？保存备份后移除套装奖励，在线人物与英雄立即更新。已有装备保持原样。","删除"))return;
+        if(await Commit(document.Catalog with {Sets=document.Catalog.Sets.Where(set=>set.Id!=selected.Id).ToArray()}))Select("");
+    }
+    private async Task<bool> Commit(EquipmentSetCatalog catalog)
+    {
+        busy=true;
+        try{document=await Api.Put<EquipmentSetDocument>("management/equipment-sets",new EquipmentSetEdit(catalog,document!.Version));error=null;notice="套装已保存，游戏内已更新。";return true;}
+        catch(Exception e){error=e.Message;return false;}finally{busy=false;}
+    }
+}

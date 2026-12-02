@@ -27,7 +27,7 @@ public partial class NativeSmoke
     private async Task VerifyOwnedItemFilter()
     {
         stage = "owned item filter and immediate rule persistence";
-        var panel = SettingsPanel(); var tabs = panel.FindChildren("*", "TabContainer", true, false).Cast<TabContainer>().Single(); tabs.CurrentTab = 4;
+        var panel = SettingsPanel(); var tabs = panel.FindChildren("*", "TabContainer", true, false).Cast<TabContainer>().Single(); tabs.CurrentTab = 5;
         var filter = (CheckBox)panel.FindChild("ItemRuleOwnedOnly", true, false);
         var table = (Tree)panel.FindChild("ItemRuleTable", true, false);
         var search = (LineEdit)panel.FindChild("ItemRuleSearch", true, false);
@@ -47,7 +47,7 @@ public partial class NativeSmoke
         if (Rows().Count <= owned.Count) throw new Exception("取消背包筛选没有恢复目录。");
         filter.ButtonPressed = true; await Screenshot("owned-item-settings"); CloseSettingsPanel(panel);
         await ToSignal(GetTree().CreateTimer(.5), SceneTreeTimer.SignalName.Timeout);
-        var path = Environment.GetEnvironmentVariable("MIR2_CLIENT_SETTINGS")!;
+        var path = WindowField<string>("settingsFile");
         var saved = System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(path))!;
         var preferences = (ClientPreferences)typeof(Main).GetField("preferences", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Client)!;
         if (!saved.ItemRules.OrderBy(pair => pair.Key).SequenceEqual(preferences.ItemRules.OrderBy(pair => pair.Key))) throw new Exception("筛选后修改的物品规则未保存。");

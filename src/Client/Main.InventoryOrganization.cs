@@ -4,12 +4,14 @@ public partial class Main
 {
     private readonly ClientInventoryOrganizer inventoryOrganizer = new();
     private bool inventoryOrganizerNotice;
+    private bool InventoryTransferPending => storageBusy || tradeBusy || guildStorageBusy || guildGoldBusy ||
+        publicPurchases.Pending || npcTransactionPending || pendingRepair != 0 || draggedItem != 0;
 
     private void ProcessInventoryOrganization(long now)
     {
-        var busy = State.User == null || State.Me?.Dead != false || World.Loading || State.Trading || State.StorageActive || GuildStorageOpen ||
-            appraisalPending != null || selectingAppraisalScroll != 0 || npc.Visible || publicShop.Visible || publicPurchases.Pending || npcTransactionPending || SkillPreparationBusy || automation.PendingItem != 0 ||
-            recyclePending != null || heroItemPending != null || social.Visible || HeroInventoryContext || pendingDrop != 0 || draggedItem != 0 || dropDialog.Visible || storageBusy || tradeBusy || pendingRepair != 0;
+        var busy = State.User == null || State.Me?.Dead != false || World.Loading || State.Trading ||
+            InventoryTransferPending || ActiveItemServiceRequest != null || ItemServiceOpen && repairItem != 0 || appraisalPending != null || selectingAppraisalScroll != 0 || SkillPreparationBusy || automation.PendingItem != 0 ||
+            recyclePending != null || heroItemPending != null || pendingDrop != 0 || draggedItem != 0 || storageBusy || tradeBusy || pendingRepair != 0;
         if (inventoryOrganizer.Begin(State.InventoryRevision, now, busy))
         {
             SortInventoryDisplay();

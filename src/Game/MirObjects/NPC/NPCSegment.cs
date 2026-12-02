@@ -3285,6 +3285,8 @@ namespace Server.MirObjects
                                 break;
                             }
 
+                            if (!Settings.IsItemEnabled(info)) break;
+
                             while (count > 0)
                             {
                                 UserItem item = Envir.CreateFreshItem(info);
@@ -3591,6 +3593,7 @@ namespace Server.MirObjects
 
                             player.Info.Magics.Add(magic);
                             player.SendMagicInfo(magic);
+                            player.RefreshQuestRewardAvailability(skill);
                         }
                         break;
 
@@ -3646,7 +3649,7 @@ namespace Server.MirObjects
 
                             for (int f = player.CurrentMap.NPCs.Count - 1; f >= 0; f--)
                             {
-                                if (Functions.InRange(player.CurrentMap.NPCs[f].CurrentLocation, player.CurrentLocation, Globals.DataRange))
+                                if (Functions.InRange(player.CurrentMap.NPCs[f].CurrentLocation, player.CurrentLocation, Globals.NpcRange))
                                     player.CurrentMap.NPCs[f].CheckVisible(player);
                             }
 
@@ -3944,6 +3947,8 @@ namespace Server.MirObjects
                                 MessageQueue.Enqueue(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.FailedGetItemInfo), param[0], Key));
                                 break;
                             }
+
+                            if (!Settings.IsItemEnabled(info)) break;
 
                             while (count > 0 && mailInfo.Items.Count < 5)
                             {

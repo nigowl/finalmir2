@@ -47,9 +47,10 @@ public partial class NativeSmoke
             await Until(() => Client.FindChildren("CharacterChoice", "Button", true, false).Cast<Button>().Count(b => b.ButtonPressed) == 1);
             choices = Client.FindChildren("CharacterChoice", "Button", true, false).Cast<Button>().ToArray();
             var preview = Client.FindChildren("*", "Control", true, false).OfType<OriginalArt>().Single(art => art.Page == "select");
+            var outlines = (SelectionOutlineOverlay)Client.FindChild("ClientSelectionOutlines", true, false);
             if (!choices[index].ButtonPressed || choices[index].Size != new Vector2(288, 54) || preview.Character?.Index != State.Characters[index].Index ||
-                choices[index].GetThemeStylebox("pressed") is not StyleBoxFlat { BorderWidthLeft: 1, BorderWidthTop: 1, BgColor.A: > .2f })
-                throw new Exception("鼠标选角没有唯一持久高亮或人物预览未同步。");
+                choices[index].GetThemeStylebox("pressed") is not StyleBoxEmpty || !outlines.HasDashedSelection(choices[index]))
+                throw new Exception("鼠标选角没有唯一虚线边框或人物预览未同步。");
             await MoveMouse(choices[(index + 1) % choices.Length].GetGlobalRect().GetCenter());
             if (!choices[index].ButtonPressed || choices[(index + 1) % choices.Length].ButtonPressed) throw new Exception("悬停改变了当前选中角色。");
         }

@@ -15,7 +15,7 @@ public sealed partial class CompanionSession
     // 独立于登录密码且不依赖目录/昵称；完整复制版本后仍可解锁，不新增浏览器或存档密钥。
     private string StoragePassword()=>CompanionStorageRules.Password(start.Account,start.Password);
     private bool AtStorage()=>state.StorageActive&&state.User!=null&&state.Me?.Dead==false&&!state.Trading&&
-        state.Actors.GetValueOrDefault(npcId) is {Kind:ObjectType.Merchant,Hidden:false} npc&&Distance(state.User.Location,npc.Location)<=Globals.DataRange;
+        state.Actors.GetValueOrDefault(npcId) is {Kind:ObjectType.Merchant,Hidden:false} npc&&Distance(state.User.Location,npc.Location)<=Globals.NpcRange;
     private void CloseStorage(bool completed=false)
     {if(completed)visited.Remove(npcId);storagePage=storageOnly=false;state.StorageActive=state.StorageUnlocked=false;}
     private void StoragePacket(Packet packet)

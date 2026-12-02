@@ -56,6 +56,11 @@ public sealed partial class CompanionSession
             await connection.Connect(start.Host, start.Port);
             await Wait<S.Connected>(); await connection.Send(new C.ClientVersion { VersionHash = [] });
             if ((await Wait<S.ClientVersion>()).Result != 1) throw new InvalidDataException("原游戏协议握手失败。");
+            if (start.OfflineHostingClaim.Length > 0)
+            {
+                await connection.Send(new C.OfflineHostingClaim { Account = start.Account, Token = start.OfflineHostingClaim });
+                if (!(await Wait<S.OfflineHostingStatus>()).Enabled) throw new InvalidOperationException("离线托管登录许可已失效，停止登录。");
+            }
             if (!start.Registered)
             {
                 await connection.Send(new C.NewAccount { AccountID = start.Account, Password = start.Password });

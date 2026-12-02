@@ -86,20 +86,24 @@ public partial class Main
 
     private void ProcessActions()
     {
-        if (appraisalPending != null || selectingAppraisalScroll != 0) return;
         ProcessKeyboardMovement();
         var me = State.Me; var user = State.User;
-        if (me == null || user == null || me.Dead || World.Loading || World.Map == null || !HandshakeReady || npcInput.Visible) return;
+        if (me == null || user == null || me.Dead || World.Loading || World.Map == null || !HandshakeReady) return;
         if (SkillPreparationBusy && !skillPreparationPaused || classPendingSpell != Spell.None || castPendingUntil > Environment.TickCount64) return;
-        if (autoBattleEnabled && (State.Trading || State.StorageActive || npc.Visible || GuildStorageOpen))
+        if (autoBattleEnabled && (State.Trading))
         { destination = null; actionTarget = 0; pendingAttack = null; MiniMap.Route = []; return; }
         var now = Environment.TickCount64;
+        if (autoBattleEnabled && State.Actors.GetValueOrDefault(actionTarget) is { Kind: ObjectType.Monster or ObjectType.Player } automated &&
+            !ClientAutomation.CanTarget(State, preferences, automated, now))
+        { actionTarget = 0; destination = null; pendingAttack = null; MiniMap.Route = []; }
         if (moving)
         {
             if (now - moveTime >= 3000) StopTimedOutMove(now, "服务端未确认移动，请重新选择目标。");
             return;
         }
-        if (pendingDrop != 0 || dropDialog.Visible) return;
+        if (pendingDrop != 0) return;
+        if ((appraisalPending != null || selectingAppraisalScroll != 0) && State.Actors.GetValueOrDefault(actionTarget)?.Kind == ObjectType.Item)
+        { actionTarget = autoPickupTarget = 0; destination = null; MiniMap.Route = []; }
         if (State.Actors.GetValueOrDefault(actionTarget) is { Kind: ObjectType.Item } loot && loot.Location == user.Location)
         { PickUpTarget(loot); return; }
         if (ActionInProgress(me, now, true) || (me.Poison & (PoisonType.Paralysis | PoisonType.LRParalysis | PoisonType.Frozen)) != 0) return;
@@ -111,13 +115,14 @@ public partial class Main
             if (!State.Actors.TryGetValue(actionTarget, out var target) || target.Hidden) { actionTarget = 0; return; }
             var distance = Distance(user.Location, target.Location);
             if (target.Kind == ObjectType.Merchant && distance <= 5)
-            { destination = null; MiniMap.Route = []; State.NpcId = target.Id; Send(new C.CallNPC { ObjectID = target.Id, Key = "[@MAIN]" }); actionTarget = 0; return; }
-            if (target.Kind == ObjectType.Monster && !target.Dead && BattleSkill(target, now)) return;
+            { destination = null; MiniMap.Route = []; npcCombinedBuy = npcCombinedSell = false; State.NpcId = target.Id; Send(new C.CallNPC { ObjectID = target.Id, Key = "[@MAIN]" }); actionTarget = 0; return; }
+            var combatTarget = target.Kind == ObjectType.Monster || autoBattleEnabled && target.Kind == ObjectType.Player;
+            if (combatTarget && !target.Dead && BattleSkill(target, now)) return;
             if (ClassSkillRules.Thrusting(State, preferences, target, SmartCombatActive, now))
             { Attack(Direction(user.Location, target.Location), Spell.Thrusting); return; }
-            if (target.Kind == ObjectType.Monster && !target.Dead && !ClientAutomation.RequiresPhysicalAttack(target) && OriginalPlayerArt.HasBow(user.Class, me.Weapon) && distance <= Globals.MaxAttackRange && World.ClearShot(target.Location))
+            if (combatTarget && !target.Dead && !ClientAutomation.RequiresPhysicalAttack(target) && OriginalPlayerArt.HasBow(user.Class, me.Weapon) && distance <= Globals.MaxAttackRange && World.ClearShot(target.Location))
             { RangeAttack(target); return; }
-            if (target.Kind == ObjectType.Monster && distance <= 1)
+            if (combatTarget && distance <= 1)
             {
                 if (target.Dead) { Send(new C.Harvest { Direction = Direction(user.Location, target.Location) }); actionTarget = 0; }
                 else Attack(Direction(user.Location, target.Location), autoBattleEnabled ? Spell.None : null);
@@ -177,7 +182,7 @@ public partial class Main
     public void Cast(int index, bool automatic = false, bool profession = false)
     {
         if (State.User == null || index < 0 || index >= State.User.Magics.Count || State.Me?.Dead != false || SkillPreparationBusy || classPendingSpell != Spell.None ||
-            State.Trading || State.StorageActive || recyclePending != null || ClientSkillRules.CastBlocked(State.Me.Poison) || World.Loading) return;
+            State.Trading || recyclePending != null || ClientSkillRules.CastBlocked(State.Me.Poison) || World.Loading) return;
         var magic = State.User.Magics[index];
         if (!ClientSkillRules.IsImplemented(magic.Spell)) { Log("当前原引擎尚未实现此技能，无法施放。", ChatType.Hint); return; }
         if (ClientSkillRules.IsPassive(magic.Spell)) { Log("此技能为被动技能。"); return; }

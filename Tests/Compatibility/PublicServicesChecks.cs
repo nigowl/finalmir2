@@ -41,9 +41,19 @@ internal static class PublicServicesChecks
         check(received?.RequestId == request.RequestId && received.ItemIndex == 7 && received.UnitPrice == 60 && received.Count == 2 && extra.Length == 0, "公共商店请求协议往返错误");
         Packet.IsServer = false;
         var navigation = new S.QuestNavigation { QuestIndex = 5, RequestId = 8, OriginMap = 1, Targets = [new() { Id = 0, Name = "铁匠", NpcId = 23,
-            MapIndex = 2, MapTitle = "比奇", Location = new(297, 612), NextLocation = new(288, 610), Reachable = true }] };
+            MapIndex = 2, MapTitle = "比奇", Location = new(297, 612), NextLocation = new(288, 610), TeleportLocation = new(296, 612), Reachable = true, CanTeleport = true }] };
         var route = Packet.ReceivePacket(navigation.GetPacketBytes().ToArray(), out _) as S.QuestNavigation;
-        check(route?.Targets.Single().NpcId == 23 && route.Targets[0].Location.X == 297 && route.OriginMap == 1, "任务导航协议丢失实体/地图/坐标");
+        check(route?.Targets.Single().NpcId == 23 && route.Targets[0].Location.X == 297 && route.OriginMap == 1 && route.Targets[0].CanTeleport &&
+            route.Targets[0].TeleportLocation == new System.Drawing.Point(296, 612), "任务导航协议丢失传送落点或NPC/地图/坐标");
+        var teleportRequest = new C.QuestTeleportRequest { QuestIndex = 5, TargetId = 101, RequestId = 9, Confirmed = true };
+        Packet.IsServer = true;
+        var decodedTeleport = Packet.ReceivePacket(teleportRequest.GetPacketBytes().ToArray(), out _) as C.QuestTeleportRequest;
+        check(decodedTeleport?.QuestIndex == 5 && decodedTeleport.TargetId == 101 && decodedTeleport.RequestId == 9 && decodedTeleport.Confirmed, "任务传送请求协议往返错误");
+        Packet.IsServer = false;
+        var teleportResult = new S.QuestTeleportResult { QuestIndex = 5, TargetId = 101, RequestId = 9, RequiresConfirmation = true, Message = "确认" };
+        var decodedResult = Packet.ReceivePacket(teleportResult.GetPacketBytes().ToArray(), out _) as S.QuestTeleportResult;
+        check(decodedResult?.QuestIndex == 5 && decodedResult.TargetId == 101 && decodedResult.RequiresConfirmation && !decodedResult.ContinueNavigation && decodedResult.Message == "确认",
+            "任务传送回执协议往返错误");
         state.Apply(navigation); state.Apply(new S.MapChanged()); check(state.QuestNavigation.Count == 0, "任务导航跨地图保留旧坐标");
         state.Apply(new S.LogOutSuccess()); check(state.PublicShop == null, "公共商店跨角色保留旧报价");
     }

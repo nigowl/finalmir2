@@ -46,6 +46,7 @@ namespace Server.MirEnvir
     public class Envir
     {
         public PublicShopCatalog PublicShopCatalog;
+        public EquipmentSetCatalog EquipmentSets = new();
         public static Envir Main { get; } = new Envir();
 
         public static Envir Edit { get; } = new Envir();
@@ -57,7 +58,7 @@ namespace Server.MirEnvir
 
         public const int MinVersion = 60;
         public const int Version = 117;
-        public const int CustomVersion = 4;
+        public const int CustomVersion = 6;
         public static readonly string DatabasePath = Path.Combine(".", "Server.MirDB");
         public static readonly string AccountPath = Path.Combine(".", "Server.MirADB");
         public static readonly string BackUpPath = Path.Combine(".", "Back Up");
@@ -2465,6 +2466,7 @@ namespace Server.MirEnvir
 
         public void SaveDB()
         {
+            EquipmentCatalog.Refresh(ItemInfoList, EquipmentSets, PublicShopCatalog);
             if (DatabaseStorage.Current != null)
             {
                 using var memory = new MemoryStream();
@@ -3025,6 +3027,8 @@ namespace Server.MirEnvir
                 Settings.LinkGuildCreationItems(ItemInfoList);
                 Helpers.ItemPriceRules.Load(this);
                 PublicShopCatalog = Helpers.PublicShopCatalogRules.Load(this);
+                EquipmentSets = Helpers.EquipmentSetRules.Load(this);
+                EquipmentCatalog.Refresh(ItemInfoList, EquipmentSets, PublicShopCatalog);
             }
 
             return true;
@@ -3945,6 +3949,14 @@ namespace Server.MirEnvir
 
             account.Password = p.NewPassword;
             account.RequirePasswordChange = false;
+            if(c.Account==account)c.LoginPassword=p.NewPassword;
+            OfflineHostingRegistry.RemoveAccount(account.Index);
+            foreach (var character in account.Characters)
+            {
+                character.OfflineHosting = false;
+                character.OfflineHostingUntil = DateTime.MinValue;
+            }
+            SaveAccounts();
             c.Enqueue(new ServerPackets.ChangePassword { Result = 6 });
         }
         public void Login(ClientPackets.Login p, MirConnection c)
@@ -3990,7 +4002,8 @@ namespace Server.MirEnvir
             account.BanReason = string.Empty;
             account.ExpiryDate = DateTime.MinValue;
 
-            p.Password = Utils.Crypto.HashPassword(p.Password, account.Salt);
+            var rawPassword=p.Password;
+            p.Password = Utils.Crypto.HashPassword(rawPassword, account.Salt);
 
             if (string.CompareOrdinal(account.Password, p.Password) != 0)
             {
@@ -4012,15 +4025,31 @@ namespace Server.MirEnvir
                 return;
             }
             account.WrongPasswordCount = 0;
-
             if (account.RequirePasswordChange)
             {
                 c.Enqueue(new ServerPackets.Login { Result = 5 });
                 return;
             }
+            c.LoginPassword=rawPassword;
 
             lock (AccountLock)
             {
+                if (c.OfflineHostingLogin && account.Connection != null && !account.OfflineHostingHandoff)
+                {
+                    c.OfflineHostingLogin = false;
+                    c.Enqueue(new ServerPackets.Login { Result = 0 });
+                    return;
+                }
+                if (!c.OfflineHostingLogin)
+                {
+                    account.OfflineHostingHandoff = false;
+                    OfflineHostingRegistry.RemoveAccount(account.Index);
+                    var changed=false;
+                    foreach(var character in account.Characters)
+                        if(character.OfflineHostingUntil!=DateTime.MinValue)
+                        {character.OfflineHostingUntil=DateTime.MinValue;changed=true;}
+                    if(changed)SaveAccounts();
+                }
                 account.Connection?.SendDisconnect(1);
 
                 account.Connection = c;
@@ -4195,7 +4224,7 @@ namespace Server.MirEnvir
                 return false;
             }
 
-            if ((byte)p.Class >= Settings.Hero_CanCreateClass.Length || !Settings.Hero_CanCreateClass[(byte)p.Class])
+            if (!Settings.CanCreateHeroClass(p.Class))
             {
                 c.Enqueue(new S.NewHero { Result = 3 });
                 return false;
@@ -4484,6 +4513,7 @@ namespace Server.MirEnvir
 
         public UserItem CreateFreshItem(ItemInfo info)
         {
+            info = info.CatalogItem;
             var item = new UserItem(info)
             {
                 UniqueID = ++NextUserItemID,
@@ -4501,7 +4531,8 @@ namespace Server.MirEnvir
         }
         public UserItem CreateDropItem(ItemInfo info, bool appraisable = false)
         {
-            if (info == null) return null;
+            if (!Settings.IsItemEnabled(info)) return null;
+            info = info.CatalogItem;
 
             var item = new UserItem(info)
             {
@@ -4511,7 +4542,14 @@ namespace Server.MirEnvir
             };
 
             if (appraisable && EquipmentAppraisal.Supports(info))
+            {
                 item.EquipmentQuality = EquipmentAppraisal.Roll(Random.Next(10000));
+                item.QualityAffix = EquipmentQualityAffix.Scaled;
+                if (item.EquipmentQuality == EquipmentGrade.Supreme && info.Type == ItemType.Weapon)
+                    item.QualityAffix = (EquipmentQualityAffix)Random.Next((int)EquipmentQualityAffix.Paralysis, (int)EquipmentQualityAffix.Teleport + 1);
+                if (Settings.AutoIdentifyEquipmentDrops && EquipmentAppraisal.CanIdentify(item))
+                { item.AddedStats.Add(EquipmentAppraisal.Bonuses(item)); item.Identified = true; }
+            }
             else UpgradeItem(item);
 
             UpdateItemExpiry(item);

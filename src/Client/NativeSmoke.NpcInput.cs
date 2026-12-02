@@ -32,8 +32,8 @@ public partial class NativeSmoke
         async Task Open()
         {
             await MainPage();
-            if (((Control)Client.FindChild("NpcText", true, false)).FindChildren("*", "Label", true, false)
-                .Cast<Label>().Any(label => label.Text.Length > 0 && label.Text.Trim('<', '>').Length == 0))
+            if (((Control)Client.FindChild("NpcText", true, false)).FindChildren("*", "RichTextLabel", true, false)
+                .Cast<RichTextLabel>().Any(label => label.GetParsedText().Length > 0 && label.GetParsedText().Trim('<', '>').Length == 0))
                 throw new Exception("彩色双尖括号链接仍显示多余括号。");
             var link = ((Control)Client.FindChild("NpcText", true, false)).FindChildren("*", "LinkButton", true, false)
                 .Cast<LinkButton>().Single(button => button.Text == "输入检查");

@@ -16,7 +16,7 @@ public partial class Main
     internal Control BuildItemTooltip(UserItem item)
     {
         var scroll = new ItemTooltip { Name = "ItemTooltipScroll", Theme = Theme };
-        var columns = new HBoxContainer { Name = "ItemComparison" }; columns.AddThemeConstantOverride("separation", 14);
+        var columns = new HBoxContainer { Name = "ItemComparison" }; columns.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(columns);
         void Populate()
         {
@@ -26,7 +26,6 @@ public partial class Main
             foreach (var slot in ItemPresentation.Slots(item.Info.Type))
                 if (SubjectEquipment.ElementAtOrDefault(slot) is { } worn && worn.Info != null)
                 {
-                    columns.AddChild(new ItemTooltipSeparator { Vertical = true });
                     AddItemTooltipColumn(columns, worn, $"已装备 · {((EquipmentSlot)slot).ToLocalizedString()}", item);
                 }
         }
@@ -39,38 +38,109 @@ public partial class Main
     {
         if (HandshakeReady && Connection.Connected && State.RequestItemOwnerName(item.SoulBoundId))
             Send(new ClientPackets.RequestUserName { UserID = (uint)item.SoulBoundId });
-        var column = new VBoxContainer { CustomMinimumSize = new Vector2(200, 0) }; parent.AddChild(column);
-        var text = new RichTextLabel { FitContent = true, ScrollActive = false,
-            MouseFilter = MouseFilterEnum.Ignore, Name = candidate == null ? "ItemDetails" : "EquippedComparison" };
-        text.AddThemeFontSizeOverride("normal_font_size", 11); column.AddChild(text);
-        void Line(string value, Color? colour = null) { text.PushColor(colour ?? Colors.White); text.AddText(value + "\n"); text.Pop(); }
+        var card = new PanelContainer { Name = "ItemTooltipCard", SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        card.AddThemeStyleboxOverride("panel", GetThemeStylebox("panel", "GameItemTooltip")); parent.AddChild(card);
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(200, 0) }; card.AddChild(column);
+        RichTextLabel MakeText(Control target, string name)
+        {
+            var label = new RichTextLabel { Name = name, FitContent = true, ScrollActive = false,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+            label.AddThemeFontSizeOverride("normal_font_size", name == "ItemTooltipTitle" ? 12 : 11); target.AddChild(label); return label;
+        }
+        var text = MakeText(column, "ItemTooltipTitle");
+        void Line(string value, Color? tint = null) { text.PushColor(tint ?? Colors.White); text.AddText(value + "\n"); text.Pop(); }
         var qualityColour = EquipmentAppraisal.Colour(item);
         var colour = new Color(qualityColour.R / 255f, qualityColour.G / 255f, qualityColour.B / 255f);
-        Line(title); Line(ItemPresentation.Name(item), colour);
-        if (item.Info?.IsEquipment == true)
+        var sectionColour = new Color("78d8df");
+        text.PushBold(); Line(ItemPresentation.Name(item), colour); text.Pop();
+        if (item.Info != null && candidate == null)
         {
-            text.PushColor(Colors.White); text.AddText(item.Info.Type.ToLocalizedString() + " · "); text.Pop();
-            Line(EquipmentAppraisal.Name(item), colour);
+            var description = new Label { Name = "ItemTooltipBrief", Text = ItemDescriptions.Brief(item.Info),
+                ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+            description.AddThemeFontSizeOverride("font_size", ClientUi.Small);
+            description.AddThemeColorOverride("font_color", new Color("b8b0a2")); column.AddChild(description);
         }
-        else Line(ItemPresentation.Category(item));
-        foreach (var line in ItemPresentation.StatLines(item))
+        if (candidate != null || EquipmentAppraisal.Pending(item)) text = MakeText(column, "ItemTooltipContext");
+        if (candidate != null) { text.PushFontSize(10); Line(title, new Color("b8b0a2")); text.Pop(); }
+        if (EquipmentAppraisal.Pending(item)) Line("未鉴定", new Color("b8b0a2"));
+        column.AddChild(new ItemTooltipSeparator());
+        var summary = new HBoxContainer { Name = "ItemTooltipSummary", CustomMinimumSize = new Vector2(0, 44) };
+        summary.AddThemeConstantOverride("separation", 12); column.AddChild(summary);
+        if (item.Info != null)
+        {
+            var frame = new PanelContainer { Name = "ItemTooltipIconFrame", CustomMinimumSize = new Vector2(40, 40),
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+            frame.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color("303136"), BorderColor = new Color("b7b7ae"),
+                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+                ContentMarginLeft = 1, ContentMarginRight = 1, ContentMarginTop = 1, ContentMarginBottom = 1,
+                CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2, AntiAliasing = false });
+            summary.AddChild(frame);
+            var inset = new PanelContainer { Name = "ItemTooltipIconInset", MouseFilter = MouseFilterEnum.Ignore };
+            inset.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color("25262b"), BorderColor = new Color("101113"),
+                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+                ContentMarginLeft = 3, ContentMarginRight = 3, ContentMarginTop = 3, ContentMarginBottom = 3 });
+            frame.AddChild(inset);
+            var image = Picture(inset, "Items", item.Info.Image, 0, 0);
+            image.Name = "ItemTooltipImage"; image.CustomMinimumSize = new Vector2(32, 32);
+            image.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize; image.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            image.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        }
+        text = MakeText(summary, "ItemTooltipMetadata"); text.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        if (item.Info != null)
+            foreach (var detail in ItemPresentation.Details(item).Split(" · ").OrderBy(detail => detail.StartsWith("耐久")))
+            {
+                var split = detail.IndexOf(' ');
+                Line(split < 0 ? detail : detail[..split] + "：" + detail[(split + 1)..]);
+            }
+        var statLines = ItemPresentation.StatLines(item).Where(line => line.Length == 0 || line[0].Text != "特殊效果：").ToArray();
+        if (statLines.Length > 0)
+        {
+            column.AddChild(new ItemTooltipSeparator());
+            text = MakeText(column, candidate == null ? "ItemDetails" : "EquippedComparison");
+            Line("[基础属性]：", sectionColour);
+        }
+        foreach (var line in statLines)
         {
             foreach (var part in line)
             {
-                text.PushColor(part.Quality ? colour : Colors.White);
-                text.AddText(part.Text); text.Pop();
+                text.PushColor(part.Quality ? colour : Colors.White); text.AddText(part.Text); text.Pop();
             }
             text.AddText("\n");
         }
-        Line(ItemPresentation.Details(item));
-        foreach (var requirement in ItemPresentation.Requirements(item, State, HeroInventoryContext)) Line(requirement.Text, requirement.Met ? null : new Color("ff6060"));
-        if (!string.IsNullOrWhiteSpace(item.Info?.ToolTip)) Line(item.Info.ToolTip);
+        if (EquipmentAppraisal.SpecialText(item) is { Length: > 0 } special)
+        {
+            column.AddChild(new ItemTooltipSeparator()); text = MakeText(column, "ItemSpecialProperties");
+            Line("[特殊属性]：", new Color("78d888")); Line(special, new Color("78d888"));
+        }
+        var requirements = ItemPresentation.Requirements(item, State, HeroInventoryContext).ToArray();
+        if (requirements.Length > 0)
+        {
+            column.AddChild(new ItemTooltipSeparator()); text = MakeText(column, "ItemRequirements");
+            Line("[使用要求]：", sectionColour);
+            foreach (var requirement in requirements) Line(requirement.Text, requirement.Met ? null : new Color("ff6060"));
+        }
+        if (candidate == null && !string.IsNullOrWhiteSpace(item.Info?.ToolTip) && (item.Info.ToolTip.Trim().Contains('\n') || item.Info.ToolTip.Trim().Length > 20))
+        {
+            column.AddChild(new ItemTooltipSeparator()); text = MakeText(column, "ItemDescription");
+            Line("[物品说明]：", sectionColour); Line(item.Info.ToolTip);
+        }
+        var setLines = EquipmentSetPresentation.Lines(item, State.EquipmentSets, SubjectEquipment, State.Items).ToArray();
+        if (setLines.Length > 0)
+        {
+            column.AddChild(new ItemTooltipSeparator());
+            text = new RichTextLabel { Name = "EquipmentSetDetails", FitContent = true, ScrollActive = false, MouseFilter = MouseFilterEnum.Ignore,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(230, 0) };
+            text.AddThemeFontSizeOverride("normal_font_size", 11); column.AddChild(text);
+            Line("[套装属性]：", sectionColour);
+            foreach (var line in setLines) Line(line.Text, line.Active ? new Color("78d888") : new Color("a0a0a0"));
+        }
         if (candidate != null)
         {
             column.AddChild(new ItemTooltipSeparator());
             text = new RichTextLabel { Name = "ComparisonDifference", FitContent = true, ScrollActive = false, MouseFilter = MouseFilterEnum.Ignore };
             text.AddThemeFontSizeOverride("normal_font_size", 11); column.AddChild(text);
-            Line("对比");
+            Line("[属性对比]：", sectionColour);
             foreach (var line in ItemPresentation.ComparisonLines(candidate, item))
             {
                 foreach (var part in line)

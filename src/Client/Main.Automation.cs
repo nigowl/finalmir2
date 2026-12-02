@@ -18,6 +18,15 @@ public partial class Main
     private string automationNotice = "";
     private long noMonsterSince;
     private int battleMapIndex;
+    private bool? automaticCombatSubscribed;
+
+    private void UpdateAutomaticCombatSubscription()
+    {
+        if (!HandshakeReady || State.User == null || !Assets.SupportsAutomaticCombat) return;
+        var enabled = autoBattleEnabled && (preferences.AutoRetaliate || preferences.AttackPlayers || preferences.SkipOwnedMonsters);
+        if (automaticCombatSubscribed == enabled) return;
+        Send(new C.AutomaticCombatRequest { Enabled = enabled }); automaticCombatSubscribed = enabled;
+    }
 
     public override void _Input(InputEvent input)
     {
@@ -39,12 +48,13 @@ public partial class Main
     private void ToggleAutoBattle()
     {
         if (autoBattleEnabled) { StopAutoBattle(); return; }
-        if (State.Me?.Dead != false || World.Loading || State.Trading || State.StorageActive) { Log("当前状态不能开始挂机。"); return; }
+        if (State.Me?.Dead != false || World.Loading || State.Trading) { Log("当前状态不能开始挂机。"); return; }
         CloseSettings(); if (settingsDialog.Visible) return;
         automation.Resume();
         if (skillEquipmentPending == 0) { skillPreparationPaused = false; classSkillsPaused = false; }
         CancelQuestNavigation();
         autoBattleEnabled = true; nextBattleScan = noMonsterSince = 0; battleMapIndex = State.Map?.MapIndex ?? 0;
+        UpdateAutomaticCombatSubscription();
         roaming.Reset(); roamDestination = null;
         destination = null; actionTarget = 0; pendingAttack = null; MiniMap.Route = []; RefreshBattleMenu();
         Log("挂机已开始；Ctrl+Z、Esc或菜单可停止，点击地面时确认停止。");
@@ -54,6 +64,7 @@ public partial class Main
     {
         if (!autoBattleEnabled) return;
         autoBattleEnabled = false; actionTarget = 0; autoPickupTarget = 0; destination = null; pendingAttack = null; MiniMap.Route = [];
+        UpdateAutomaticCombatSubscription();
         roamDestination = null;
         noMonsterSince = 0; RefreshBattleMenu();
         Log("挂机已停止。");
@@ -61,8 +72,7 @@ public partial class Main
 
     private void ProcessAutomation()
     {
-        if (appraisalPending != null || selectingAppraisalScroll != 0) return;
-        if (!HandshakeReady || World.Loading || State.Me?.Dead != false || settingsDialog.Visible || social.Visible || HeroInventoryContext || npcInput.Visible || heroItemPending != null || pendingDrop != 0 || dropDialog.Visible) return;
+        if (ItemServicePausesAutomation || !HandshakeReady || World.Loading || State.Me?.Dead != false || heroItemPending != null || pendingDrop != 0) return;
         var now = Environment.TickCount64;
         if (inventoryOrganizer.Pending != null) return;
         if (recyclePending != null) { ProcessAutoRecycle(now); return; }
@@ -72,7 +82,7 @@ public partial class Main
         if (autoBattleEnabled && State.User != null) roaming.Observe(State.Map?.MapIndex ?? 0, State.User.Location);
         if (skillEquipmentPending != 0) { ProcessSkillPreparation(now); return; }
         var idleRandom = autoBattleEnabled && preferences.NoMonsterRandom && noMonsterSince > 0 && now - noMonsterSince >= 3000;
-        if (!npc.Visible && !GuildStorageOpen && automation.NextItem(State, preferences, now, idleRandom) is { } item)
+        if (!InventoryTransferPending && appraisalPending == null && automation.NextItem(State, preferences, now, idleRandom) is { } item)
         {
             if (item.Info.Type == ItemType.Scroll) { destination = null; actionTarget = 0; pendingAttack = null; MiniMap.Route = []; }
             Send(new C.UseItem { Grid = MirGridType.Inventory, UniqueID = item.UniqueID });
@@ -82,12 +92,15 @@ public partial class Main
         if (automation.PendingItem != 0 || recyclePending != null || ProcessSkillPreparation(now) || ProcessClassSkills(now)) return;
         if (!autoBattleEnabled || automation.PendingScrollShape != null || now < nextBattleScan) return;
         nextBattleScan = now + 350;
-        if (State.Trading || State.StorageActive || npc.Visible || GuildStorageOpen) return;
-        var targets = ClientAutomation.Targets(State).Take(16).ToArray();
+        if (State.Trading) return;
+        var targets = ClientAutomation.Targets(State, preferences, now).Take(16).ToArray();
+        if (actionTarget != 0 && State.Actors.GetValueOrDefault(actionTarget) is { Kind: ObjectType.Monster or ObjectType.Player } current &&
+            !ClientAutomation.CanTarget(State, preferences, current, now))
+        { actionTarget = 0; destination = null; pendingAttack = null; MiniMap.Route = []; }
         if (targets.Length > 0) noMonsterSince = 0; else if (noMonsterSince == 0) noMonsterSince = now;
         if (targets.Any(target => target.Id == actionTarget)) return;
         // 当前战斗收尾后先捡允许的附近掉落，再接新怪，避免不断刷怪饿死拣取。
-        if (pickup.Next(State, preferences, now, item => item.Location == State.User!.Location || World.NextStep(item.Location) != null) is { } nearby)
+        if (!InventoryTransferPending && appraisalPending == null && selectingAppraisalScroll == 0 && pickup.Next(State, preferences, now, item => item.Location == State.User!.Location || World.NextStep(item.Location) != null) is { } nearby)
         {
             if (actionTarget != nearby.Id) { SelectTarget(nearby.Id); autoPickupTarget = nearby.Id; running = true; }
             return;
@@ -114,6 +127,8 @@ public partial class Main
 
     private void AutomationPacket(Packet packet)
     {
+        if (packet is S.UserInformation and not S.HeroInformation or S.Disconnect or S.LogOutSuccess or S.ReturnToLogin)
+        { automaticCombatSubscribed = null; UpdateAutomaticCombatSubscription(); }
         pickup.Apply(packet);
         if (packet is S.UserInformation and not S.HeroInformation or S.MapChanged or S.Death or S.Disconnect or S.LogOutSuccess or S.ReturnToLogin) { autoPickupTarget = 0; pickupNotice = false; }
         automation.Apply(packet, Environment.TickCount64);
@@ -140,6 +155,7 @@ public partial class Main
         if ((skill == null || ClientSkillRules.NeedsClearShot(skill.Spell)) && !World.ClearShot(target.Location)) return false;
         if (skill == null) return ClassSkillRules.WaitForRanged(State, preferences, target, now);
         if (skillPreparationPaused && SkillMaterials.Required(State, skill.Spell, target).Length > 0) return false;
+        if (appraisalPending != null && SkillMaterials.Required(State, skill.Spell, target).Any(material => !SkillMaterials.Equipped(State, material))) return false;
         var distance = Distance(State.User!.Location, target.Location);
         if (distance > 9) return false;
         World.Selected = target.Id; Cast(State.User.Magics.IndexOf(skill), true); return true;

@@ -18,10 +18,10 @@ public static class CityTravel
     {
         var source = player.CurrentMap;
         var npc = source.NPCs.FirstOrDefault(n => n.ObjectID == player.NPCObjectID);
-        if (!player.Dead && player.TradePartner == null && player.ItemRentalPartner == null && npc != null &&
+        if (npc != null &&
             (safe ? gold == 0 : gold is >= 2000 and <= 50000) &&
             npc.Info.FileName.StartsWith("CityTravel/", StringComparison.Ordinal) &&
-            Functions.InRange(npc.CurrentLocation, player.CurrentLocation, 4) &&
+            Functions.InRange(npc.CurrentLocation, player.CurrentLocation, Globals.NpcRange) &&
             Allows(source) && Landing(target, point, safe))
         {
             if (player.Account.Gold < gold)
@@ -34,9 +34,8 @@ public static class CityTravel
                 if (scroll == null) { player.NPCSpeech.Add("当前版本缺少回城卷轴，暂不能传送。"); return; }
                 // 只用无编号样本预检，拒绝时不能消耗唯一编号或先收款。
                 var sample = new UserItem(scroll) { Count = 1 };
-                if (!player.CanGainItem(sample) ||
-                    player.Info.Inventory.Sum(item => item?.Weight ?? 0) + sample.Weight > player.Stats[Stat.BagWeight])
-                { player.NPCSpeech.Add("请先为赠送的1张回城卷腾出背包空间和负重，再传送。"); return; }
+                if (!player.CanGainItem(sample))
+                { player.NPCSpeech.Add("请先为赠送的1张回城卷腾出背包空间，再传送。"); return; }
             }
             // 原Teleport允许到达同一格，不因多人同时传送而拒绝或改变目的地。
             if (!player.Teleport(target, point))
@@ -54,6 +53,6 @@ public static class CityTravel
             return;
         }
 
-        player.NPCSpeech.Add("当前无法传送。请靠近传送使者、结束交易后再试，并确认当前地图和目的地允许传送。");
+        player.NPCSpeech.Add("当前无法传送，请确认传送使者、当前地图和目的地允许传送。");
     }
 }

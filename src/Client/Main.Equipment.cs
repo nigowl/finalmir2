@@ -3,6 +3,18 @@ using Crystal.Native;
 
 public partial class Main
 {
+    private readonly Dictionary<(MirGridType Grid, uint Subject, ItemType Type), int> lastEquippedSlots = new();
+
+    private void EquipmentSlotPacket(Packet packet)
+    {
+        if (packet is ServerPackets.UserInformation and not ServerPackets.HeroInformation or ServerPackets.LogOutSuccess or
+            ServerPackets.ReturnToLogin or ServerPackets.Disconnect) lastEquippedSlots.Clear();
+        if (packet is not ServerPackets.EquipItem { Success: true } equip || equip.Grid is not (MirGridType.Inventory or MirGridType.HeroInventory)) return;
+        var subject = equip.Grid == MirGridType.HeroInventory ? State.Hero : State.User;
+        if (subject?.Equipment.ElementAtOrDefault(equip.To) is { Info: { } info } item && item.UniqueID == equip.UniqueID)
+            lastEquippedSlots[(equip.Grid, subject.RealId, info.Type)] = equip.To;
+    }
+
     private void RefreshEquipmentStats(Stats stats)
     {
         if (!equipment.Visible || equipmentPage is not (1 or 2) || EquipmentSubject is not { } user) return;

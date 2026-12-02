@@ -21,7 +21,7 @@ async function api(suffix = '', method = 'GET', body) {
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     try {
         await page.goto(admin + '/shop'); await page.waitForLoadState('networkidle');
-        await expect(page.getByRole('heading', { name: '商城', exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: '商城管理', exact: true })).toBeVisible();
         const edit = () => page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: '编辑商城', exact: true }) });
         const prompt = () => page.getByRole('dialog').filter({ has: page.locator('.admin-confirm-message') });
         const input = label => edit().getByLabel(label, { exact: true }).filter({ visible: true });

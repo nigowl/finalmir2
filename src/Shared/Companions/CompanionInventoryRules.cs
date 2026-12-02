@@ -9,7 +9,7 @@ public static class CompanionInventoryRules
             item.SealedInfo != null || !CompanionSupplyRules.Usable(item.Info, role, gender, level)) return false;
         if (equipment.Any(worn => worn?.UniqueID == item.UniqueID)) return true;
         // 只按公开的最高25%加成判断潜力，不能读取尚未鉴定的实际品质来挑选装备。
-        var potential = item.Clone(); potential.EquipmentQuality = EquipmentGrade.Supreme; potential.Identified = true;
+        var potential = item.Clone(); potential.EquipmentQuality = EquipmentGrade.Supreme; potential.QualityAffix = EquipmentQualityAffix.Scaled; potential.Identified = true;
         potential.AddedStats.Add(EquipmentAppraisal.Bonuses(potential));
         return UpgradeSlot(potential, equipment, role, caster) >= 0;
     }

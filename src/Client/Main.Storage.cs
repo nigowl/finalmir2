@@ -19,7 +19,7 @@ public partial class Main
 
     private void BuildStorage()
     {
-        storage = Panel(game, 0, 35, 386, 344); storage.Hide();
+        storage = Panel(game, 306, 40, 386, 344); storage.Hide();
         Picture(storage, "Prguse", 586, 0, 0); WindowTitle(storage, "仓库", 310);
         ArtButton(storage, "Prguse2", 360, 363, 3, "关闭仓库", CloseStorage);
         for (var page = 0; page < Mir2.StorageRules.MaxPages; page++)
@@ -44,7 +44,7 @@ public partial class Main
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         storage.AddChild(storageLockedHint);
         storageAuth = Panel(storage, 8, 60, 370, 255);
-        storageAuthTitle = Text(storageAuth, "", 12, 12, 345);
+        storageAuthTitle = WindowTitle(storageAuth, "", 310);
         storagePassword = Edit(storageAuth, 12, 50, 340, "仓库密码（5–15 位字母或数字）", true);
         storageNewPassword = Edit(storageAuth, 12, 90, 340, "新仓库密码", true);
         storageConfirm = Edit(storageAuth, 12, 130, 340, "再次输入新密码", true);
@@ -63,7 +63,7 @@ public partial class Main
         CloseQuests();
         storageBusy = changingStoragePassword = false; storagePage = 0;
         shopMode = null; npc.Hide(); ClearStoragePasswords(); storageAuthError.Text = ""; storageSubmit.Disabled = false;
-        storage.Show(); inventory.Position = storage.Position + new Vector2(391, 0); inventory.Show();
+        OpenInventoryPair(storage);
         RenderStorage();
         if (!State.StorageUnlocked) storagePassword.GrabFocus();
     }

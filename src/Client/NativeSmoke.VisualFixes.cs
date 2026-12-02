@@ -132,10 +132,25 @@ public partial class NativeSmoke
             move.Move(new Point(at.X, at.Y + 1), MirDirection.Down, MirAction.Walking, Environment.TickCount64 - 100);
             try
             {
+                foreach (var elapsed in new[] { 80, 250, 450, 524 })
+                    if (Math.Abs(world.DrawDepth(move, move.MotionTime + elapsed) - move.Location.Y) > .001f)
+                        throw new Exception($"移动动画第{elapsed}ms仍按插值坐标排序，可能被相邻屋顶层短暂遮挡。");
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 var order = (List<(Actor Actor, float Depth)>)typeof(WorldView).GetField("drawActors", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
                 var depth = order.Single(entry => entry.Actor == move).Depth;
-                if (depth <= at.Y || depth >= move.Location.Y) throw new Exception("人物遮挡仍按确认终点跳变，未使用当前脚底位置。");
+                if (Math.Abs(depth - move.Location.Y) > .001f) throw new Exception("移动人物没有使用服务端确认格作为绘制深度。");
+                const uint nearTargetId = 0x70002003;
+                var nearTarget = new Actor { Id = nearTargetId, Kind = ObjectType.Player, Location = at, Previous = at, Class = me.Class };
+                State.Actors[nearTargetId] = nearTarget;
+                try
+                {
+                    nearTarget.Move(new Point(at.X, at.Y + 1), MirDirection.Down, MirAction.Walking, Environment.TickCount64 - 524);
+                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                    var confirmedDepth = order.Single(entry => entry.Actor == nearTarget).Depth;
+                    if (Math.Abs(confirmedDepth - nearTarget.Location.Y) > .001f)
+                        throw new Exception("人物脚底进入确认格的回执余量仍按上一层绘制，可能被前景屋顶短暂遮挡。");
+                }
+                finally { State.Actors.Remove(nearTargetId); }
             }
             finally { State.Actors.Remove(move.Id); }
         }

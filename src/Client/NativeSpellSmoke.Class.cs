@@ -21,8 +21,8 @@ public partial class NativeSpellSmoke
     {
         Client.FindChildren("*", "Button", true, false).OfType<OriginalButton>().Single(button => button.TooltipText == "游戏设置").EmitSignal(BaseButton.SignalName.Pressed);
         var tabs = Client.FindChildren("*", "TabContainer", true, false).Cast<TabContainer>().Single();
-        if (tabs.GetTabCount() != 5 || tabs.GetTabTitle(3) != "职业") throw new Exception("缺少第四个职业页签。");
-        tabs.CurrentTab = 3; return tabs.GetChild<Control>(3);
+        if (tabs.GetTabCount() != 6 || tabs.GetTabTitle(4) != "职业") throw new Exception("缺少职业页签。");
+        tabs.CurrentTab = 4; return tabs.GetChild<Control>(4);
     }
 
     private static CheckBox ClassOption(Control panel, string prefix) => panel.FindChildren("*", "CheckBox", true, false).Cast<CheckBox>().Single(option => option.Text.StartsWith(prefix));

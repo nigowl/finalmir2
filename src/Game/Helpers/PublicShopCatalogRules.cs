@@ -83,11 +83,12 @@ public static class PublicShopCatalogRules
     public static PublicShopCatalog Current(Envir world)
     {
         if (world.PublicShopCatalog is { } saved) return saved with { Tabs = saved.Tabs.Select(tab => tab with {
-            Products = tab.Products.Where(product => SkillBookAllowed(world.GetItemInfo(product.ItemIndex), world)).ToArray() }).ToArray() };
+            Products = tab.Products.Where(product => SkillBookAllowed(world.GetItemInfo(product.ItemIndex), world))
+                .Select(product => product with { ItemIndex = world.GetItemInfo(product.ItemIndex).CatalogItem.Index }).DistinctBy(product => product.ItemIndex).ToArray() }).ToArray() };
         var books = PlayerObject.PublicShopGoods().Select(pair => pair.Goods.Info.Index).ToHashSet();
         return new PublicShopCatalog { Tabs = PublicShopRules.DefaultTabNames.Select((name, category) => new PublicShopTab { Id = (byte)category, Name = name,
             Products = world.ItemInfoList.Where(item => PublicShopRules.Category(item) == category && ItemPriceRules.Get(item).Buy > 0 && item.StackSize > 0 &&
-                SkillBookAllowed(item, world) && (item.Type != ItemType.Book || books.Contains(item.Index)))
+                item.CatalogAlias == null && SkillBookAllowed(item, world) && (item.Type != ItemType.Book || books.Contains(item.Index)))
                 .OrderBy(item => item.Index).Select(item => new PublicShopProduct { ItemIndex = item.Index, PriceRate = DefaultRate(item) }).ToArray() }).ToArray() };
     }
     public static uint UnitPrice(ItemInfo info) => new UserItem(info) { Count = PublicShopRules.UnitCount(info),

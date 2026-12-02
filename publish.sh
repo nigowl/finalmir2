@@ -89,13 +89,8 @@ for role in Server Admin; do
   dotnet publish "$SOURCE/src/$role/Mir2.$role.csproj" -c Release -r "$RID" --self-contained true -p:Version="$VERSION" \
     -p:DebugType=None -p:DebugSymbols=false -o "$STAGE/$lower" --nologo -v quiet -m:1 --disable-build-servers
   if [ -f "$OUTPUT/$lower/appsettings.json" ]; then cp "$OUTPUT/$lower/appsettings.json" "$STAGE/$lower/appsettings.json";
-  else printf '%s\n' '{ "Mir2": { "VersionDirectory": "../../data/versions/default", "ServerUrl": "http://127.0.0.1:5080" } }' > "$STAGE/$lower/appsettings.json"; fi
-  cat > "$STAGE/$lower/start.sh" <<EOF
-#!/usr/bin/env bash
-set -euo pipefail
-HERE="\$(cd -- "\$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
-exec "\$HERE/Mir2.$role" "\$@"
-EOF
+  else printf '%s\n' '{ "Mir2": { "VersionDirectory": "../data/versions/default", "ServerUrl": "http://127.0.0.1:5080" } }' > "$STAGE/$lower/appsettings.json"; fi
+  cp "$ROOT/scripts/deployment/start-version.sh" "$STAGE/$lower/start.sh"
 done
 dotnet publish "$SOURCE/src/Companion/Mir2.Companion.csproj" -c Release -r "$RID" --self-contained true -p:Version="$VERSION" \
   -p:DebugType=None -p:DebugSymbols=false -o "$STAGE/server/companion" --nologo -v quiet -m:1 --disable-build-servers

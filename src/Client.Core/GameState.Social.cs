@@ -92,13 +92,19 @@ public sealed partial class GameState
 
     public Stats CalculateHeroStats()
     {
-        // shortcut: 血蓝上限复用基础公式、装备和Buff；特殊套装/被动须在完整属性计算接入后对齐。
+        // shortcut: 血蓝上限复用基础公式、装备和Buff；旧固定套装/部分被动须在完整属性计算接入后对齐。
         var stats = new Stats(); if (Hero == null) return stats;
         foreach (var stat in HeroBaseStats?.Stats ?? []) stats[stat.Type] = stat.Calculate(Hero.Class, Hero.Level);
         foreach (var item in Hero.Equipment.Where(item => item?.Info != null)) { stats.Add(item.Info.Stats); stats.Add(item.AddedStats); }
+        foreach (var set in EquipmentSets.Sets)
+        foreach (var bonus in set.Bonuses)
+            if (global::EquipmentSets.Active(set, bonus.Pieces, Hero.Equipment)) stats.Add(bonus.Stats);
         foreach (var buff in HeroBuffs.Values) stats.Add(buff.Stats);
         stats[Stat.HP] += stats[Stat.HP] * stats[Stat.HPRatePercent] / 100;
         stats[Stat.MP] += stats[Stat.MP] * stats[Stat.MPRatePercent] / 100;
+        foreach (var (stat, rate) in new[] { (Stat.MaxAC, Stat.MaxACRatePercent), (Stat.MaxMAC, Stat.MaxMACRatePercent),
+            (Stat.MaxDC, Stat.MaxDCRatePercent), (Stat.MaxMC, Stat.MaxMCRatePercent), (Stat.MaxSC, Stat.MaxSCRatePercent) })
+            stats[stat] += stats[stat] * stats[rate] / 100;
         return stats;
     }
 

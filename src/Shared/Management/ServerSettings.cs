@@ -7,6 +7,8 @@ public sealed partial record ServerSettings
     public int MaxIP { get; set; } = 5;
     public int MaxAccountsPerIPHour { get; set; } = 3;
     public int MaxCharactersPerIPHour { get; set; } = 5;
+    public int MaxOfflineHostingHours { get; set; } = 12;
+    public int MaxOfflineHostingOnline { get; set; } = 1;
     public bool AllowNewAccount { get; set; } = true;
     public bool AllowChangePassword { get; set; } = true;
     public bool AllowLogin { get; set; } = true;
@@ -21,6 +23,8 @@ public sealed partial record ServerSettings
     public float PublicShopPriceRate { get; set; } = 1.5f;
     public float ExpRate { get; set; } = 1f;
     public float DropRate { get; set; } = 1f;
+    public bool AutoIdentifyEquipmentDrops { get; set; }
+    public bool FreeQuestTeleport { get; set; } = true;
     public int SaveDelay { get; set; } = 5;
     public int ItemTimeOut { get; set; } = 30;
     public int PlayerDiedItemTimeOut { get; set; } = 120;

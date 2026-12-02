@@ -37,7 +37,8 @@ public sealed partial class CompanionService
                 try
                 {
                     while(worker.Events.TryDequeue(out var e)){transportFailure=e.Kind=="worker-failed"&&e.Recoverable;await runtime.Invoke(()=>{Handle(e);return true;},stoppingToken);}
-                    if(!worker.Running&&live.Values.Any(l=>!l.WorkerStopped)){transportFailure=true;throw new IOException(CompanionSupervision.WorkerExit);}
+        if(!worker.Running&&(live.Values.Any(l=>!l.WorkerStopped)||offlineLive.Values.Any(l=>!l.WorkerStopped)))
+        {transportFailure=true;throw new IOException(CompanionSupervision.WorkerExit);}
                     var commands=await runtime.Invoke(() =>
                     {
                         if (!accountsPrepared) { if (store.LoadError == null) store.NormalizeAccounts(); accountsPrepared = true; }
@@ -72,9 +73,10 @@ public sealed partial class CompanionService
     private List<WorkerCommand> Plan()
     {
         var commands=new List<WorkerCommand>();var now=DateTimeOffset.UtcNow;
+        PlanOfflineHosting(commands, now);
         CheckHealth(now);
         PlanArrivals(now);
-        var capacity=Limits().EffectiveMaxOnline;
+        var capacity=Math.Max(0,Limits().EffectiveMaxOnline-offlineLive.Count);
         var excess=live.Where(p=>p.Value.StoppingAt==null).OrderByDescending(p=>store.Get(p.Key).SessionUntil)
             .Skip(capacity).Select(p=>p.Key).ToHashSet();
         if(!worker.Running&&live.Values.Any(l=>!l.WorkerStopped))return [new("recover-worker")];
@@ -128,7 +130,7 @@ public sealed partial class CompanionService
         var candidates=CompanionStore.Waiting(store.Records.Values.Where(r=>!live.ContainsKey(r.Profile.Id)&&Eligibility(r,now).Allowed)).ToArray();
         queueReason="等待名额";
         if(candidates.Length==0)return commands;
-        if(live.Count>=store.Settings.MaxOnline){queueReason="达到本版本陪玩在线上限";return commands;}
+        if(live.Count+offlineLive.Count>=store.Settings.MaxOnline){queueReason="达到本版本陪玩在线上限";return commands;}
         var world=Envir.Main;
         var host=LocalHost();
         if(world.Connections.Count>=Settings.MaxUser-store.Settings.ReservePlayers){queueReason=$"总连接 {world.Connections.Count}/{Settings.MaxUser}，预留真人 {store.Settings.ReservePlayers} 个名额；可在系统设置调整";return commands;}
@@ -152,7 +154,8 @@ public sealed partial class CompanionService
         }
         // 新角色受限时让已有角色继续补位，不能由队首注册限频堵住整个队列。
         if(pending==null)return commands;
-        if(!worker.Running||!handshaken)return [new("prepare")];
+        if(!worker.Running||!handshaken)
+        { if(!commands.Any(c=>c.Kind=="prepare"))commands.Add(new("prepare")); return commands; }
         var resource="http://"+(host.Contains(':')?"["+host+"]":host)+":"+(Environment.GetEnvironmentVariable("MIR2_RESOURCE_PORT")??"5080");
         var cache=Path.Combine(paths.Runtime,"cache","companions");
         store.BeginSession(pending,now,Eligibility(pending,now).End);pending=store.Get(pending.Profile.Id);
@@ -169,7 +172,11 @@ public sealed partial class CompanionService
         try
         {
             await worker.Stop();handshaken=false;
-            if(runtime.Ready)await runtime.Invoke(()=>{live.Clear();return true;}, allowStopping: true);else live.Clear();
+            if(runtime.Ready)await runtime.Invoke(()=>
+            {
+                foreach(var active in offlineLive.Values)OfflineHostingRegistry.CancelExpectedLogin(active.Record.AccountId);
+                OfflineHostingRegistry.Clear();offlineLive.Clear();live.Clear();return true;
+            }, allowStopping: true);else{OfflineHostingRegistry.Clear();offlineLive.Clear();live.Clear();}
             runId=Guid.NewGuid().ToString("N");
             llmPending.Clear();llmGoalPending.Clear();while(llmResults.TryDequeue(out _)){}
         }

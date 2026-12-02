@@ -53,13 +53,13 @@ public partial class Main
         Send(new C.Magic { ObjectID = actor.Id, Spell = magic.Spell, Direction = actor.Direction, TargetID = aim.Value.Target, Location = aim.Value.Location });
     }
 
-    private bool SendSubjectItem(Packet request)
+    private bool SendSubjectItem(Packet request, bool? hero = null)
     {
         if (appraisalPending != null || heroItemPending != null || inventoryOrganizer.Pending != null || recyclePending != null || automation.PendingItem != 0 ||
             pendingDrop != 0 || npcTransactionPending || publicPurchases.Pending || SkillPreparationBusy)
         { Log("正在等待物品回执，请稍候。", ChatType.Hint); return false; }
         var resurrect = request is C.UseItem use && State.User?.Inventory.Any(item => item?.UniqueID == use.UniqueID && item.Info.Type == ItemType.Scroll && item.Info.Shape == 6) == true;
-        if (HeroInventoryContext && (State.HeroState != HeroSpawnState.Summoned && !(State.HeroState == HeroSpawnState.Dead && resurrect) || State.Hero == null || State.Me?.Dead != false ||
+        if ((hero ?? HeroInventoryContext) && (State.HeroState != HeroSpawnState.Summoned && !(State.HeroState == HeroSpawnState.Dead && resurrect) || State.Hero == null || State.Me?.Dead != false ||
             State.Trading || State.StorageActive || GuildStorageOpen || shopMode != null))
         { Log("请先召唤英雄，并结束交易、仓库或商店操作。", ChatType.Hint); return false; }
         heroItemPending = request; heroItemSent = Environment.TickCount64; heroItemTimedOut = false;

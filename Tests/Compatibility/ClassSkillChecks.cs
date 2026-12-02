@@ -64,7 +64,8 @@ internal static class ClassSkillChecks
         check(!ClassSkillRules.Confirmed(state,Spell.Healing,918,0,40),"治疗队友被本人回血误确认");
         state.Actors[918].Health=41;check(ClassSkillRules.Confirmed(state,Spell.Healing,918,0,40),"队友实际回血没有确认");
         state.StorageActive = true;
-        check(ClassSkillRules.Next(state, preferences, target, true, now) == Spell.None, "仓库操作中仍自动施法"); state.StorageActive = false;
+        heal.CastTime = now - 5000; state.User.HP = 60;
+        check(ClassSkillRules.Next(state, preferences, target, true, now) == Spell.Healing, "查看仓库界面阻塞了自动自疗"); state.StorageActive = false; state.User.HP = 71;
         state.TradePartner = "隔离交易";
         check(ClassSkillRules.Next(state, preferences, target, true, now) == Spell.None, "交易中仍自动施法"); state.TradePartner = "";
         Materials(check, state, target, now, Learn);

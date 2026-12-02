@@ -1,18 +1,22 @@
 @using System.Text.Json
-<MudText Color="Color.Secondary" Class="my-3">统一设置NPC买价、卖给NPC的卖价及自动回收价。按单件基础价配置，实际结算保留数量、耐久和强化修正；NPC买价另计商人倍率及税率。毒符按次数配置，商城按整包计算。</MudText>
+@inject IDialogService Dialogs
+<MudText Color="Color.Secondary" Class="my-3">查看和编辑物品属性，统一设置NPC买价、卖价与回收价。价格按单件配置，实际结算保留数量、耐久、强化、商人倍率及税率规则。</MudText>
 @if(error!=null){<MudAlert Severity="Severity.Error" Dense="true" Class="my-2">@error</MudAlert>}
 @if(notice!=null){<MudAlert Severity="Severity.Success" Dense="true" Class="my-2">@notice</MudAlert>}
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="my-3">
     <MudTextField T="string" Label="搜索物品名称或编号" Value="search" ValueChanged="Search" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" />
     <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" Disabled="busy" OnClick="Load">刷新</MudButton>
 </MudStack>
-<MudTable @ref="table" T="ItemPriceRow" Items="Filtered" Dense="true" Hover="true" RowsPerPage="10" Loading="busy">
+<MudTable T="ItemPriceRow" Items="Filtered" @bind-CurrentPage="page" Dense="true" Hover="true" RowsPerPage="10" Loading="busy">
     <HeaderContent><MudTh>物品</MudTh><MudTh>类型</MudTh><MudTh>买价</MudTh><MudTh>卖价</MudTh><MudTh>回收价</MudTh><MudTh>操作</MudTh></HeaderContent>
     <RowTemplate>
-        <MudTd><img class="admin-item-icon" src="@Icon(context)" alt="" loading="lazy" />@context.Name (#@context.Prices.ItemIndex)</MudTd>
+        <MudTd><ItemPreview Item="context" /></MudTd>
         <MudTd>@context.Type.ToLocalizedString()</MudTd>
         <MudTd>@context.Prices.Buy.ToString("N0")</MudTd><MudTd>@context.Prices.Sell.ToString("N0")</MudTd><MudTd>@context.Prices.Recycle.ToString("N0")</MudTd>
-        <MudTd Class="admin-row-actions"><MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Disabled="busy" OnClick="@(()=>Edit(context))">编辑</MudButton></MudTd>
+        <MudTd Class="admin-row-actions"><MudStack Row="true" Spacing="1">
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Disabled="busy" OnClick="@(()=>EditAttributes(context))">编辑</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Disabled="busy" OnClick="@(()=>Edit(context))">价格</MudButton>
+        </MudStack></MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText>没有符合条件的物品。</MudText></NoRecordsContent>
     <PagerContent><MudTablePager RowsPerPageString="每页条数" InfoFormat="{first_item}–{last_item}，共 {all_items} 条" /></PagerContent>
@@ -38,14 +42,14 @@
     private ItemPriceRow[] rows=[];
     private ItemPriceRow? selected;
     private ItemPrice? draft;
-    private MudTable<ItemPriceRow>? table;
+    private int page;
     private string search="",original="";
     private string? error,notice;
     private bool busy,valid=true;
     private IEnumerable<ItemPriceRow> Filtered=>rows.Where(row=>string.IsNullOrWhiteSpace(search)||row.Name.Contains(search,StringComparison.OrdinalIgnoreCase)||row.Prices.ItemIndex.ToString().Contains(search));
     private static string Icon(ItemPriceRow row)=>$"/asset-preview?library=Items&index={row.Image}";
     protected override Task OnInitializedAsync()=>Load();
-    private void Search(string value){search=value;table?.NavigateTo(0);}
+    private void Search(string value){search=value.Trim();page=0;}
     private async Task Load()
     {
         busy=true;
@@ -53,6 +57,15 @@
         catch(Exception e){error=e.Message;}finally{busy=false;}
     }
     private void Edit(ItemPriceRow row){selected=row;draft=row.Prices with { };original=JsonSerializer.Serialize(draft);error=null;}
+    private async Task EditAttributes(ItemPriceRow row)
+    {
+        if(busy)return;
+        busy=true;
+        try{
+            var dialog=await Dialogs.ShowAsync<ItemEditor>("物品属性",new DialogParameters<ItemEditor>{{editor=>editor.Id,row.Prices.ItemIndex}},AdminDialog.StandardOptions);
+            if((await dialog.Result)?.Canceled==false){await Load();notice="物品属性已保存，游戏引擎已正常重启。";}
+        }catch(Exception e){error=e.Message;}finally{busy=false;}
+    }
     private async Task Save()
     {
         if(draft==null||selected==null||busy)return;

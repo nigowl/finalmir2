@@ -7,11 +7,17 @@ namespace Server.MirObjects;
 
 public partial class PlayerObject
 {
-    public void ReadQuestNavigation(ClientPackets.QuestNavigationRequest request)
+    private int lastQuestTeleportRequestId;
+    private S.QuestTeleportResult lastQuestTeleportResult;
+
+    public void ReadQuestNavigation(ClientPackets.QuestNavigationRequest request) => Enqueue(CreateQuestNavigation(request.QuestIndex, request.RequestId));
+
+    private S.QuestNavigation CreateQuestNavigation(int questIndex, int requestId)
     {
-        var result = new S.QuestNavigation { RequestId = request.RequestId, QuestIndex = request.QuestIndex, OriginMap = CurrentMap.Info.Index };
-        var progress = CurrentQuests.FirstOrDefault(quest => quest.Index == request.QuestIndex);
-        if (progress == null) { Enqueue(result); return; }
+        var result = new S.QuestNavigation { RequestId = requestId, QuestIndex = questIndex, OriginMap = CurrentMap.Info.Index };
+        var progress = CurrentQuests.FirstOrDefault(quest => quest.Index == questIndex);
+        var available = progress == null ? Envir.QuestInfoList.FirstOrDefault(quest => quest.Index == questIndex && quest.CanAccept(this)) : null;
+        if (progress == null && available == null) return result;
         var maps = Envir.MapList.Where(map => map.Info.Index == result.OriginMap || !map.Info.RequiredGroup ||
             (GroupMembers?.Count ?? 0) >= Math.Max(2, map.Info.RequiredGroupSize)).DistinctBy(map => map.Info.Index).ToDictionary(map => map.Info.Index);
         var routes = new Dictionary<int, (int Hops, Point? Exit)> { [result.OriginMap] = (0, null) };
@@ -32,7 +38,8 @@ public partial class PlayerObject
                     for (var x = location.X - radius; x <= location.X + radius; x++)
                         if (map.ValidPoint(x, y) && map.GetCell(x, y).Objects?.Any(ob => ob.Blocking) != true) { point = new Point(x, y); break; }
             result.Targets.Add(new QuestNavigationTarget { Id = id, Name = name, MapIndex = map.Info.Index, MapTitle = map.Info.Title,
-                Location = location, NextLocation = reachable ? route.Exit ?? point ?? location : location, NpcId = npc, Reachable = reachable && point != null });
+                Location = location, NextLocation = reachable ? route.Exit ?? point ?? location : location, TeleportLocation = point ?? location, NpcId = npc,
+                Reachable = reachable && point != null, CanTeleport = npc != 0 && Envir.NPCs.Any(candidate => candidate.ObjectID == npc && candidate.Info.CanTeleportTo) });
         }
         void Hunt(int id, string name, Func<MonsterInfo, bool> matches)
         {
@@ -40,6 +47,13 @@ public partial class PlayerObject
                 .Where(spawn => spawn.Info.Count > 0 && spawn.Monster != null && matches(spawn.Monster)).Select(spawn => (map, spawn)))
                 .OrderBy(pair => routes[pair.map.Info.Index].Hops).ThenBy(pair => Functions.MaxDistance(CurrentLocation, pair.spawn.Info.Location)).FirstOrDefault();
             if (candidate.map != null) Add(id, name, candidate.map, candidate.spawn.Info.Location);
+        }
+        if (progress == null)
+        {
+            var start = Envir.NPCs.FirstOrDefault(npc => npc.ObjectID == available.NpcIndex && npc.Visible && npc.CurrentMap != null &&
+                npc.Quests.Contains(available) && (!npc.VisibleLog.TryGetValue(Info.Index, out var visible) || visible));
+            if (start != null) Add(0, start.Name, start.CurrentMap, start.CurrentLocation, start.ObjectID);
+            return result;
         }
         if (!progress.Completed)
         {
@@ -57,6 +71,47 @@ public partial class PlayerObject
         var finish = Envir.NPCs.FirstOrDefault(npc => npc.ObjectID == progress.Info.FinishNpcIndex && npc.Visible && npc.CurrentMap != null &&
             (!npc.VisibleLog.TryGetValue(Info.Index, out var visible) || visible));
         if (finish != null) Add(0, finish.Name, finish.CurrentMap, finish.CurrentLocation, finish.ObjectID);
+        return result;
+    }
+
+    public void TeleportToQuestTarget(ClientPackets.QuestTeleportRequest request)
+    {
+        if (request.RequestId <= 0) return;
+        if (lastQuestTeleportResult != null && request.RequestId == lastQuestTeleportRequestId)
+        { Enqueue(lastQuestTeleportResult); return; }
+        var result = new S.QuestTeleportResult { QuestIndex = request.QuestIndex, TargetId = request.TargetId, RequestId = request.RequestId };
+        if (request.RequestId < lastQuestTeleportRequestId)
+        { result.Message = "任务传送请求已过期，请重新点击任务。"; Enqueue(result); return; }
+        lastQuestTeleportRequestId = request.RequestId; lastQuestTeleportResult = result;
+        void ContinueNavigation(string message) { result.ContinueNavigation = true; result.Message = message; Enqueue(result); }
+        if (CurrentMap.Info.NoTeleport)
+        { ContinueNavigation("当前地图禁止传送，继续按导航路线前往。"); return; }
+
+        var route = CreateQuestNavigation(request.QuestIndex, request.RequestId);
+        var target = route.Targets.FirstOrDefault(candidate => candidate.Id == request.TargetId);
+        var destination = target is { Reachable: true } ? Envir.GetMap(target.MapIndex) : null;
+        if (destination == null || destination.Info.NoTeleport || !destination.ValidPoint(target!.TeleportLocation) ||
+            destination.GetCell(target.TeleportLocation).Objects?.Any(obj => obj.Blocking) == true)
+        { ContinueNavigation("任务目标当前不可传送，继续按导航路线前往。"); return; }
+
+        UserItem scroll = null;
+        if (!Settings.FreeQuestTeleport)
+        {
+            var scrollInfo = Envir.GetItemInfo("RandomTeleport");
+            scroll = scrollInfo == null ? null : Info.Inventory.FirstOrDefault(item => item?.Info.Index == scrollInfo.Index && item.Count > 0);
+            if (scroll == null) { ContinueNavigation("背包中没有随机传送卷轴，继续按导航路线前往。"); return; }
+            if (!request.Confirmed) { result.RequiresConfirmation = true; result.Message = "此次任务传送需要消耗1张随机传送卷轴。"; Enqueue(result); return; }
+        }
+        if (!Teleport(destination, target.TeleportLocation))
+        { ContinueNavigation("任务传送失败，继续按导航路线前往。"); return; }
+        if (scroll != null) { ConsumeCarriedItem(scroll, 1); result.ScrollConsumed = true; }
+        if (NPCPage != null || NPCObjectID != 0)
+        {
+            NPCSpeech.Clear(); NPCSuccess.Clear(); NPCPage = null; NPCObjectID = 0; NPCScriptID = 0;
+            Enqueue(new S.NPCResponse { Page = [] });
+        }
+        result.Success = true;
+        result.Message = result.ScrollConsumed ? "消耗1张随机传送卷轴，已传送到任务目标附近。" : "已免费传送到任务目标附近。";
         Enqueue(result);
     }
 

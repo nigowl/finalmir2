@@ -9,7 +9,7 @@ public static class EquipmentAppearance
         foreach (var item in equipment)
             if (item?.Info != null && item.Identified && item.EquipmentQuality == EquipmentGrade.Supreme &&
                 EquipmentAppraisal.Supports(item.Info) && (item.MaxDura == 0 || item.CurrentDura > 0))
-                glow |= item.Info.Type == ItemType.Weapon ? EquipmentGlow.Weapon : EquipmentGlow.Equipment;
+                glow |= item.Info.Type == ItemType.Weapon ? EquipmentGlow.Weapon : item.Info.Type == ItemType.Armour ? EquipmentGlow.Equipment : EquipmentGlow.None;
         return glow;
     }
 }

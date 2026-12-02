@@ -1,0 +1,16 @@
+<MudTooltip Placement="Placement.Right" Delay="250" RootClass="admin-item-preview">
+    <ChildContent>
+        <span class="admin-item-preview-target" tabindex="0" aria-label="@($"{Item.Name}，查看物品详情")">
+            <img class="admin-item-icon" src="@($"/asset-preview?library=Items&index={Item.Image}")" alt="" loading="lazy" />@Item.Name (#@Item.Prices.ItemIndex)
+        </span>
+    </ChildContent>
+    <TooltipContent>
+        <div class="admin-item-summary">
+            <strong>@Item.Name (#@Item.Prices.ItemIndex)</strong>
+            @foreach(var line in Item.Details ?? []){<div>@line</div>}
+        </div>
+    </TooltipContent>
+</MudTooltip>
+@code {
+    [Parameter,EditorRequired] public ItemPriceRow Item { get; set; } = null!;
+}

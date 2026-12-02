@@ -19,8 +19,8 @@ internal static class ClassComboEdgeChecks
             foreach (var magic in state.User.Magics) { magic.CastTime = now; magic.Delay = 1000; }
             check(ClassSkillRules.Next(state, preferences, target, true, now) == Spell.None && ClassSkillRules.AttackMagic(state, preferences, target, now) == null, $"{job}绕过独立技能冷却");
             foreach (var magic in state.User.Magics) { magic.CastTime = 0; magic.Delay = 0; }
-            state.StorageActive = true;
-            check(ClassSkillRules.Next(state, preferences, target, true, now) == Spell.None, $"{job}仓库中自动维护技能"); state.StorageActive = false;
+            var next = ClassSkillRules.Next(state, preferences, target, true, now); state.StorageActive = true;
+            check(ClassSkillRules.Next(state, preferences, target, true, now) == next, $"{job}查看仓库中断了职业维护技能"); state.StorageActive = false;
             target.AI = 3;
             check(ClassSkillRules.AttackMagic(state, preferences, target, now) == null && ClassSkillRules.Melee(state, MirDirection.Right, Spell.None, true) == Spell.None, $"{job}对仅普攻目标仍发技能"); target.AI = 0;
             preferences.SmartBattle = false;

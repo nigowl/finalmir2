@@ -18,10 +18,12 @@ internal static class ProgressionFeatureFixture
         Directory.SetCurrentDirectory(paths.World);
         using var storage = new SqliteDatabaseStorage(paths.Database); DatabaseStorage.Current = storage;
         Settings.Load(); Settings.LoadBaseStats();
+        Settings.ExpRate = 10; Settings.Save();
         var world = Envir.Main; if (!world.LoadDB()) throw new InvalidDataException("隔离世界读取失败。");
         world.BuffInfoList.AddRange(BuffInfo.Load()); world.LoadAccounts();
         var sample = world.CharacterList.Single(role => role.Name == "TradeRight");
-        var map = world.MapInfoList.Single(map => map.Index == sample.CurrentMapIndex);
+        var map = world.MapInfoList.First(); var start = map.SafeZones.First(zone => zone.StartPoint).Location;
+        sample.CurrentMapIndex = sample.BindMapIndex = map.Index; sample.CurrentLocation = sample.BindLocation = start;
         foreach (var definition in world.MapInfoList) definition.Respawns.Clear();
         ItemInfo Add(string name, ItemType type, ushort image)
         {
@@ -40,7 +42,7 @@ internal static class ProgressionFeatureFixture
         world.QuestInfoList = [quest];
         Directory.CreateDirectory(Settings.NPCPath); Directory.CreateDirectory(Settings.QuestPath); Directory.CreateDirectory(Settings.RecipePath);
         File.WriteAllText(Path.Combine(Settings.NPCPath, "BalanceMaterials.txt"), $"[@MAIN]\n#SAY\n材料交付与制作验证。\n<制作/@CRAFT>\n[@CRAFT]\n#SAY\n[Quests]\n{quest.Index}\n[Recipe]\n{potion.Name}\n");
-        File.WriteAllText(Path.Combine(Settings.QuestPath, "BalanceMaterials.txt"), $"[@DESCRIPTION]\n交付兽肉。\n[@ITEMTASKS]\n{meat.Name} 2\n[@GOLDREWARD]\n17\n");
+        File.WriteAllText(Path.Combine(Settings.QuestPath, "BalanceMaterials.txt"), $"[@DESCRIPTION]\n交付兽肉。\n[@ITEMTASKS]\n{meat.Name} 2\n[@EXPREWARD]\n17\n[@GOLDREWARD]\n17\n");
         File.WriteAllText(Path.Combine(Settings.RecipePath, potion.Name + ".txt"), $"[recipe]\nchance 100\ngold 3\n[ingredients]\n{material.Name} 2\n");
         foreach (var job in Enum.GetValues<MirClass>())
         {

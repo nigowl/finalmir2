@@ -553,7 +553,7 @@ const server = process.env.MIR2_SERVER;
         console.log('PASS 1:1 NPC map and sprites, minimap mouse/keyboard, hover coordinates, click-create/edit, TXT load/edit/backup/create/reload, unsaved protection and hot save.');
         await page.goto(admin+'/settings');
         await expect(page.getByRole('heading',{name:'系统设置',exact:true})).toBeVisible();
-        assert.deepEqual(await page.getByRole('tab').allTextContents(), ['连接与权限','成长与掉落','战斗平衡','状态效果','怪物平衡','存档与保护']);
+        assert.deepEqual(await page.getByRole('tab').allTextContents(), ['连接与权限','托管','成长与掉落','战斗平衡','状态效果','怪物平衡','存档与保护']);
         const initialBalance = await api('/management/settings');
         assert(!('allowCreateAssassin' in initialBalance.values) && !('allowCreateArcher' in initialBalance.values));
         await page.getByRole('button',{name:'编辑',exact:true}).click(); await standard();
@@ -575,11 +575,11 @@ const server = process.env.MIR2_SERVER;
         for (const tab of ['战斗平衡','状态效果','怪物平衡']) { await page.getByRole('tab',{name:tab,exact:true}).click(); await expect(page.locator('.settings-summary tbody tr').first()).toBeVisible(); }
         await page.screenshot({path:path.join(root,'balance-settings.png'),fullPage:true,animations:'disabled'});
         console.log('PASS six settings tabs, classic classes only, child-field dirty protection/cancel, confirmed balance save and live values.');
-        for(const route of ['/','/accounts','/characters','/guilds','/population','/npcs','/resources','/development','/settings','/companions','/shop']){
+        for(const route of ['/','/accounts','/characters','/guilds','/population','/npcs','/resources','/development','/settings','/companions','/shop','/items','/equipment-sets']){
             await page.goto(admin+route);await expect(page.getByRole('heading',{level:1})).toBeVisible();
             await require('./style.cjs')(page);
         }
-        console.log('PASS 全部10个管理页面的按钮尺寸、无外框内容表格、等分撑满页签与取消48px最小头部高度。');
+        console.log('PASS 全部13个管理页面的按钮尺寸、无外框内容表格、等分撑满页签与取消48px最小头部高度。');
 
     } catch (error) {
         console.error(error);

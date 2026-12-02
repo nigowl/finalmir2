@@ -35,12 +35,12 @@ public partial class NativeSmoke
         }
         stage = "compact minimap without caption and translucent item UI";
         var map = Client.MiniMap; map.SetExpanded(false);
-        if (map.GetNode<Label>("MapCaption").Visible || Math.Abs(map.Size.Y - map.ImageRect.Size.Y - 6) > .1 || map.Position.Y != 8 || map.GetRect().End.X != 1016)
+        if (map.GetNode<Label>("MapCaption").Visible || Math.Abs(map.Size.Y - map.ImageRect.Size.Y - 8) > .1 || map.Position.Y != 8 || map.GetRect().End.X != 1016)
             throw new Exception("小地图名称或底部空条未移除，或8px外边距改变。");
         map.SetExpanded(true);
         if (!map.GetNode<Label>("MapCaption").Visible) throw new Exception("大地图标题被误删除。");
         map.SetExpanded(false);
-        if (Client.Theme.GetStylebox("panel", "GameItemTooltip") is not StyleBoxFlat style || style.BgColor.A is < .6f or > .8f)
+        if (Client.Theme.GetStylebox("panel", "GameItemTooltip") is not StyleBoxFlat style || !FrameHasOpacity(style))
             throw new Exception("装备对比背景不是半透明。");
         GameArt("背包 I").EmitSignal(BaseButton.SignalName.Pressed);
         var bag = GameArt("关闭背包").GetParent<Control>();
@@ -55,8 +55,8 @@ public partial class NativeSmoke
         var wrapper = new PanelContainer { Position = new Vector2(220, 240), MouseFilter = Control.MouseFilterEnum.Ignore };
         wrapper.AddThemeStyleboxOverride("panel", style); wrapper.AddChild(details); Client.AddChild(wrapper);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        var text = (RichTextLabel)details.FindChild("ItemDetails", true, false);
-        if (text.GetParsedText().Contains("滚轮查看") || text.GetParsedText().Contains("耐久")) throw new Exception("详情仍显示滚轮提示或0/0耐久。");
+        var text = TooltipContent(details);
+        if (text.Contains("滚轮查看") || text.Contains("耐久")) throw new Exception("详情仍显示滚轮提示或0/0耐久。");
         await CombatScreenshot("item-ui-translucent"); wrapper.QueueFree();
         await VerifyItemTooltipScroll(sample);
         bag.Hide();
@@ -100,7 +100,7 @@ public partial class NativeSmoke
         await UseQuickPotion(false); await UseQuickPotion(true);
         var notices = (Control)Client.FindChild("ItemNotices", true, false);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (!notices.GetChildren().OfType<PanelContainer>().Any(panel => panel.GetThemeStylebox("panel") is StyleBoxFlat skin && skin.BgColor.A is >= .6f and <= .8f))
-            throw new Exception("物品消息背景没有半透明。");
+        if (!notices.GetChildren().OfType<PanelContainer>().Any(panel => panel.GetThemeStylebox("panel") is StyleBoxEmpty))
+            throw new Exception("物品消息仍绘制背景或边框。");
     }
 }

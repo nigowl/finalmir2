@@ -33,7 +33,7 @@ async function api(method = 'GET', body) {
         await page.goto(admin + '/login');
         const token = await page.locator('input[name="__RequestVerificationToken"]').inputValue();
         assert((await page.request.post(admin + '/auth/login', { form: { key, __RequestVerificationToken: token } })).ok());
-        await api('PUT', { values: { ...original.values, maxUser: 73, maxIP: 17, expRate: 2.5, playerPhysicalDamageRate: 1.4,
+        await api('PUT', { values: { ...original.values, maxUser: 73, maxIP: 17, maxOfflineHostingHours: 10, maxOfflineHostingOnline: 3, expRate: 2.5, playerPhysicalDamageRate: 1.4,
             allowCreateWarrior: false, allowCreateWizard: false, allowCreateTaoist: false, allowCreateAssassin: false, allowCreateArcher: false }, version: original.version });
         await page.goto(admin + '/settings');
         await expect(page.getByRole('heading', { name: '系统设置', exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ async function api(method = 'GET', body) {
         await expect(table().locator('thead th')).toHaveText(['参数', '当前值', '默认值', '说明']);
         const row = table().locator('tr').filter({ has: page.locator('td').filter({ hasText: /^最大在线连接数$/ }) });
         await expect(row.locator('td')).toHaveText(['最大在线连接数', '73', '50', '登录、选角和游戏内连接的总上限']);
-        for (const [title, first] of [['连接与权限', '最大在线连接数'], ['成长与掉落', '经验倍率'], ['战斗平衡', '玩家物理伤害倍率'],
+        for (const [title, first] of [['连接与权限', '最大在线连接数'], ['托管', '最大连续托管时长'], ['成长与掉落', '经验倍率'], ['战斗平衡', '玩家物理伤害倍率'],
             ['状态效果', '中毒持续伤害倍率'], ['怪物平衡', '怪物生命倍率'], ['存档与保护', '自动存档间隔']]) {
             await page.getByRole('tab', { name: title, exact: true }).click();
             await expect(table().locator('tbody tr').first().locator('td').first()).toHaveText(first);
@@ -58,12 +58,18 @@ async function api(method = 'GET', body) {
         const roles = ['战士', '法师', '道士', '刺客', '弓箭手'];
         for (const role of roles) await expect(edit.getByRole('checkbox', { name: `启用${role}职业`, exact: true })).not.toBeChecked();
         const beforeReset = await api();
+        await edit.getByRole('tab', { name: '托管', exact: true }).click();
+        await expect(edit.getByLabel('最大连续托管时长（小时）', { exact: true })).toHaveValue('10');
+        await expect(edit.getByLabel('同时托管人数上限', { exact: true })).toHaveValue('3');
         await edit.getByRole('button', { name: '重置', exact: true }).click();
         await prompt().getByRole('button', { name: '取消', exact: true }).click();
         await expect(edit.getByLabel('最大在线连接数', { exact: true })).toHaveValue('73');
         await edit.getByRole('button', { name: '重置', exact: true }).click();
         await prompt().getByRole('button', { name: '重置', exact: true }).click();
         await expect(edit.getByLabel('最大在线连接数', { exact: true })).toHaveValue('50');
+        await edit.getByRole('tab', { name: '托管', exact: true }).click();
+        await expect(edit.getByLabel('最大连续托管时长（小时）', { exact: true })).toHaveValue('12');
+        await expect(edit.getByLabel('同时托管人数上限', { exact: true })).toHaveValue('1');
         for (const role of roles) await expect(edit.getByRole('checkbox', { name: `启用${role}职业`, exact: true })).toBeChecked();
         assert.deepEqual((await api()).values, beforeReset.values, '重置草稿提前写入服务端');
         await page.screenshot({ path: path.join(root, 'settings-reset-draft.png') });
@@ -78,6 +84,7 @@ async function api(method = 'GET', body) {
         await expect(edit).toHaveCount(0);
         const saved = await api();
         assert.equal(saved.values.maxUser, 50); assert.equal(saved.values.maxIP, 5); assert.equal(saved.values.expRate, 1);
+        assert.equal(saved.values.maxOfflineHostingHours, 12); assert.equal(saved.values.maxOfflineHostingOnline, 1);
         assert.equal(saved.values.playerPhysicalDamageRate, 1); assert.equal(saved.values.magicResistWeight, 10);
         for (const role of ['Warrior', 'Wizard', 'Taoist', 'Assassin', 'Archer']) assert.equal(saved.values['allowCreate' + role], true);
         await page.getByRole('button', { name: '编辑', exact: true }).click();
