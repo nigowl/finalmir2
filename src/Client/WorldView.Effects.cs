@@ -24,7 +24,7 @@ public partial class WorldView
     internal event Action<string, int>? EffectFrameDrawn;
     internal int EffectCount => effects.Count;
     internal int EffectFramesDrawn { get; private set; }
-    private void ClearEffects() { actorVisuals.Clear(); effects.Clear(); ClearCombatText(); effectWarmup.Clear(); }
+    private void ClearEffects() { guildFireworks.Clear(); actorVisuals.Clear(); effects.Clear(); ClearCombatText(); effectWarmup.Clear(); }
 
     private void RequestSound(int sound, Point location)
     {

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 ﻿using Server.MirDatabase;
 using Server.MirEnvir;
 using System.Globalization;
@@ -449,6 +449,9 @@ namespace Server.MirObjects
 
             switch (parts[0].ToUpper())
             {
+                case "COMPANIONCARE":
+                    if (parts.Length == 2 && parts[1] is "PETUPGRADE" or "PETSELL" or "MOUNTUPGRADE") acts.Add(new NPCActions(ActionType.CompanionCare, parts[1]));
+                    break;
                 case "CITYTRAVEL":
                     if (parts.Length == 6)
                         acts.Add(new NPCActions(ActionType.CityTravel, parts[1], parts[2], parts[3], parts[4], parts[5]));
@@ -3013,6 +3016,9 @@ namespace Server.MirObjects
 
                 switch (act.Type)
                 {
+                    case ActionType.CompanionCare:
+                        player.CompanionCare(param[0]);
+                        return;
                     case ActionType.CityTravel:
                         if (int.TryParse(param[0], out var mapId) && int.TryParse(param[1], out var travelX) &&
                             int.TryParse(param[2], out var travelY) && param[3] is "SAFE" or "FIELD" && uint.TryParse(param[4], out var travelGold))

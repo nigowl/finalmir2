@@ -13,7 +13,7 @@ public partial class Main
     private CheckBox npcNames = null!, monsterNames = null!, autoHp = null!, autoMp = null!, autoRandom = null!, autoTown = null!, noMonsterRandom = null!, autoRoam = null!;
     private CheckBox crtFilter = null!;
     private CheckBox soundEnabled = null!, healthBars = null!, movementMode = null!;
-    private CheckBox itemNames = null!;
+    private CheckBox itemNames = null!, playerNames = null!;
     private CheckBox autoPickup = null!, autoSell = null!;
     private CheckBox autoRetaliate = null!, attackPlayers = null!, skipOwnedMonsters = null!;
     private CheckBox offlineHosting = null!;
@@ -46,22 +46,23 @@ public partial class Main
         volumeValue = Text(basic, "", 336, 8, 58);
         soundEnabled.Toggled += _ => RefreshVolume();
         volumeSlider.ValueChanged += _ => { RefreshVolume(); SettingsChanged(); };
-        npcNames = SettingToggle(basic, "显示 NPC 名称", 38);
-        monsterNames = SettingToggle(basic, "显示怪物名称（关闭后仅悬停/选中显示）", 68);
-        itemNames = SettingToggle(basic, "显示物品名称（地面；关闭后悬停仍显示）", 98);
-        healthBars = SettingToggle(basic, "显示血条", 128); healthBars.Name = "ShowHealthBars";
+        playerNames = SettingToggle(basic, "显示玩家名称", 38); playerNames.Name = "ShowPlayerNames";
+        npcNames = SettingToggle(basic, "显示 NPC 名称", 66);
+        monsterNames = SettingToggle(basic, "显示怪物名称（关闭后仅悬停/选中显示）", 94);
+        itemNames = SettingToggle(basic, "显示物品名称（地面；关闭后悬停仍显示）", 122);
+        healthBars = SettingToggle(basic, "显示血条", 150); healthBars.Name = "ShowHealthBars";
         healthBars.TooltipText = "显示可见人物、英雄、怪物及召唤物的血条和实际血量。";
-        movementMode = SettingToggle(basic, "走跑互换", 158); movementMode.Name = "MovementMode";
+        movementMode = SettingToggle(basic, "走跑互换", 178); movementMode.Name = "MovementMode";
         movementMode.TooltipText = "默认左键行走、右键奔跑；选中后左键奔跑、右键行走。";
-        crtFilter = SettingToggle(basic, "CRT 滤镜", 190);
+        crtFilter = SettingToggle(basic, "CRT 滤镜", 206);
         crtFilter.TooltipText = "模拟CRT屏幕的弧面、扫描线、RGB色散、荧光晕和暗角。右侧弧面0级为平面、1–5级递增；扫描线1–5级独立调整强度。";
         crtFilter.Size = new Vector2(108, 28);
-        crtCurvature = new OptionButton { Name = "CrtCurvature", FitToLongestItem = true, Position = new Vector2(124, 190), TooltipText = "弧面强度；0级为平面，1–5级递增。" };
+        crtCurvature = new OptionButton { Name = "CrtCurvature", FitToLongestItem = true, Position = new Vector2(124, 206), CustomMinimumSize = new Vector2(128, 28), TooltipText = "弧面强度；0级为平面，1–5级递增。" };
         for (var level = 0; level <= 5; level++) crtCurvature.AddItem($"弧面 {level} 级");
-        basic.AddChild(crtCurvature); crtCurvature.Size = new Vector2(crtCurvature.GetCombinedMinimumSize().X, 28); crtCurvature.ItemSelected += _ => SettingsChanged();
-        crtStrength = new OptionButton { Name = "CrtStrength", FitToLongestItem = true, Position = new Vector2(crtCurvature.GetRect().End.X + 8, 190), TooltipText = "扫描线强度；1–5级递增，独立于弧面。" };
+        basic.AddChild(crtCurvature); crtCurvature.Size = new Vector2(128, 28); crtCurvature.ItemSelected += _ => SettingsChanged();
+        crtStrength = new OptionButton { Name = "CrtStrength", FitToLongestItem = true, Position = new Vector2(262, 206), CustomMinimumSize = new Vector2(128, 28), TooltipText = "扫描线强度；1–5级递增，独立于弧面。" };
         for (var level = 1; level <= 5; level++) crtStrength.AddItem($"扫描线 {level} 级");
-        basic.AddChild(crtStrength); crtStrength.Size = new Vector2(crtStrength.GetCombinedMinimumSize().X, 28); crtStrength.ItemSelected += _ => SettingsChanged();
+        basic.AddChild(crtStrength); crtStrength.Size = new Vector2(128, 28); crtStrength.ItemSelected += _ => SettingsChanged();
         autoHp = ProtectionRow(protection, "自动喝红", 12, out hpPercent);
         autoMp = ProtectionRow(protection, "自动喝蓝", 51, out mpPercent);
         autoRandom = ProtectionRow(protection, "自动随机", 90, out randomPercent);
@@ -96,7 +97,7 @@ public partial class Main
         settingsHint.AddThemeFontSizeOverride("font_size", 10); SettingsNotice(error.Length > 0 ? error : "更改后自动保存。");
         settingsSaveTimer = new Godot.Timer { OneShot = true, WaitTime = .2 }; settingsDialog.AddChild(settingsSaveTimer);
         settingsSaveTimer.Timeout += () => SaveSettings();
-        ArtButton(game, "Prguse", 1912, 997, 692, "游戏设置", OpenSettings);
+        ArtButton(game, "Prguse", 1912, 997, 692, "游戏设置", ToggleSettings);
         Draggable(settingsDialog);
     }
 
@@ -152,11 +153,14 @@ public partial class Main
         percent.ValueChanged += _ => SettingsChanged(); return percent;
     }
 
+    private void ToggleSettings() { if (settingsDialog.Visible) CloseSettings(); else OpenSettings(); }
+
     private void OpenSettings()
     {
         loadingSettings = true;
         soundEnabled.SetPressedNoSignal(preferences.SoundEnabled); volumeSlider.Value = preferences.Volume; RefreshVolume();
         movementMode.ButtonPressed = preferences.DefaultRun; healthBars.ButtonPressed = preferences.ShowHealthBars;
+        playerNames.ButtonPressed = preferences.ShowPlayerNames;
         npcNames.ButtonPressed = preferences.ShowNpcNames; monsterNames.ButtonPressed = preferences.ShowMonsterNames; itemNames.ButtonPressed = preferences.ShowItemNames;
         crtFilter.ButtonPressed = preferences.CrtFilter;
         crtStrength.Select(preferences.CrtStrength - 1);
@@ -195,6 +199,8 @@ public partial class Main
         settingsSaveTimer.Stop();
         var next = new ClientPreferences { Volume = (int)volumeSlider.Value, SoundEnabled = soundEnabled.ButtonPressed,
             DefaultRun = movementMode.ButtonPressed, ShowHealthBars = healthBars.ButtonPressed,
+            ShowPlayerNames = playerNames.ButtonPressed,
+            InventoryDisplayOrder = preferences.InventoryDisplayOrder,
             ShowNpcNames = npcNames.ButtonPressed, ShowMonsterNames = monsterNames.ButtonPressed, ShowItemNames = itemNames.ButtonPressed, CrtFilter = crtFilter.ButtonPressed, CrtStrength = crtStrength.Selected + 1,
             CrtCurvature = crtCurvature.Selected,
             AutoHp = autoHp.ButtonPressed, HpPercent = (int)hpPercent.Value, AutoMp = autoMp.ButtonPressed, MpPercent = (int)mpPercent.Value,
@@ -256,6 +262,7 @@ public partial class Main
         if (actionTarget != 0 && !autoBattleEnabled) running = preferences.DefaultRun;
         ApplyVolume(preferences.Volume, preferences.SoundEnabled);
         World.ShowHealthBars = preferences.ShowHealthBars;
+        World.ShowPlayerNames = preferences.ShowPlayerNames;
         RequestHealthDisplay();
         UpdateAutomaticCombatSubscription();
         World.ShowNpcNames = preferences.ShowNpcNames; World.ShowMonsterNames = preferences.ShowMonsterNames; World.ShowItemNames = preferences.ShowItemNames; World.ItemPreferences = preferences;

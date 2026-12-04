@@ -21,7 +21,7 @@ public static class CompanionDevelopment
             .Where(pair => CompanionSupplies.Sells(pair.script))
             .SelectMany(pair => pair.script.Goods.Where(item =>
             {
-                if (!Server.Settings.IsItemEnabled(item.Info)) return false;
+                if (!Server.Settings.IsItemEnabled(item.Info) || item.Info.Type is ItemType.Pets or ItemType.Mount) return false;
                 // 入门阶段已有武器就先在本地成长，不为普通配饰跨图跑长途。
                 if (!hero && subject.Level < 10 && item.Info.IsEquipment && !MagicBloodStone.IsStone(item.Info) &&
                     subject.Info.Equipment[(int)EquipmentSlot.Weapon] is {CurrentDura:>0} &&

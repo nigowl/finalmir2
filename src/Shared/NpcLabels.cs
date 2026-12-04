@@ -9,8 +9,10 @@ public static class NpcLabels
         {
             var index = int.TryParse(leaf[10..], out var value) ? value : 1;
             var names = new[] { "清和", "清玄", "清微", "清宁", "清虚", "清远", "清尘", "清云", "清逸", "清衡", "清灵", "清隐" };
-            if (index is >= 1 and <= 12) return names[index - 1] + "道童";
+            if (index is >= 1 and <= 12) return names[index - 1] + (index is 1 or 7 ? "道童" : "道人");
         }
+        if (leaf == "mengchongpetstore" && name == "灵兽商人") return "林小满";
+        if (leaf == "mengchongstable" && name == "盟重马倌") return "牧长风";
         if (leaf.StartsWith("gm-", StringComparison.Ordinal))
         {
             var title = leaf[3..] switch {
@@ -43,6 +45,8 @@ public static class NpcLabels
         var file = script.Replace('\\', '/').ToLowerInvariant();
         var leaf = file.Split('/')[^1];
         bool Has(params string[] values) => values.Any(value => file.Contains(value, StringComparison.Ordinal));
+        if (Has("mengchongpetstore")) return "宠物买卖·升级";
+        if (Has("mengchongstable")) return "坐骑买卖·进阶";
         if (Has("apprais")) return "鉴定大师";
         if (Has("siegeclerk")) return "攻城报名";
         if (Has("heroguide", "heroes/")) return "英雄指引";

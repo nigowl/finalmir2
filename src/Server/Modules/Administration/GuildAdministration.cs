@@ -2,6 +2,7 @@ using Mir2.Management;
 using Server.MirDatabase;
 using Server.MirEnvir;
 using Server.MirObjects;
+using Server.Helpers;
 
 namespace Server.ConsoleHost;
 
@@ -30,7 +31,6 @@ public sealed class GuildAdministration(AdminChanges changes)
     public GuildDetails Create(GuildCreate request)
     {
         var name = AdminChanges.Name(request.Name, 20); var leader = PlayerAdministration.Character(request.LeaderId); PlayerAdministration.Offline(leader.AccountInfo);
-        if (Settings.Guild_ExperienceList.Count == 0 || Settings.Guild_MembercapList.Count == 0 || Settings.Guild_MembercapList[0] < 1) throw new InvalidOperationException("创建行会前，请先配置行会经验和人数上限。");
         if (leader.Deleted || leader.GuildIndex != -1 || World.Guilds.Any(g => g.Ranks.Any(r => r.Members.Any(m => m.Id == leader.Index)))) throw new InvalidOperationException("会长角色已删除，或已属于其他行会。");
         if (name.Equals(Settings.NewbieGuild, StringComparison.OrdinalIgnoreCase) || World.Guilds.Any(g => g.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("行会名称被保留或已被使用。");
         // The legacy constructor takes a player; this administrative leader stays offline.
@@ -45,12 +45,12 @@ public sealed class GuildAdministration(AdminChanges changes)
     {
         var guild = Guild(edit.Id); Offline(guild); var before = Read(edit.Id);
         AdminChanges.Match(before.Version, edit.Version); AdminChanges.Confirm(edit.Confirmation, guild.Name); var name = AdminChanges.Name(edit.Name, 20);
-        var maxLevel = Math.Min(Settings.Guild_ExperienceList.Count, Settings.Guild_MembercapList.Count) - 1;
+        var maxLevel = GuildLevelRules.Maximum;
         if (before.Name.Equals(Settings.NewbieGuild, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("引擎管理的新手行会不能在这里编辑。");
-        if (edit.Level < 0 || edit.Level > maxLevel || edit.Experience < 0 || edit.SparePoints is < 0 or > 255) throw new InvalidDataException("行会等级、经验或积分无效。");
-        if (edit.Level < maxLevel && edit.Experience >= Settings.Guild_ExperienceList[edit.Level]) throw new InvalidDataException("行会经验超过下一级所需经验。");
+        if (edit.Level < GuildLevelRules.Minimum || edit.Level > maxLevel || edit.Experience < 0 || edit.SparePoints is < 0 or > 255) throw new InvalidDataException("行会等级须为1–9级，经验或积分须在有效范围内。");
+        if (edit.Level < maxLevel && edit.Experience >= GuildLevelRules.NextExperience(edit.Level)) throw new InvalidDataException("行会经验超过下一级所需经验。");
         if (edit.Notice == null || edit.Notice.Length > Globals.MaxGuildNoticeLength || edit.Notice.Contains('\0') || edit.Notice.Split('\n').Length > Globals.MaxGuildNoticeLines) throw new InvalidDataException("行会公告不能超过200行或20,000个字符。");
-        if (Settings.Guild_MembercapList[edit.Level] < before.Members.Length) throw new InvalidDataException("新行会等级的人数上限不足以容纳现有成员。");
+        if (GuildLevelRules.Capacity(edit.Level) < before.Members.Length) throw new InvalidDataException("新行会等级的人数上限不足以容纳现有成员。");
         if (name != before.Name)
         {
             if (guild.HasGT || guild.Conquest != null || guild.AllyGuilds.Count != 0 || guild.WarringGuilds.Count != 0) throw new InvalidOperationException("改名前，请先处理领地、联盟和战争关系。");
@@ -62,7 +62,7 @@ public sealed class GuildAdministration(AdminChanges changes)
     private static void Apply(GuildInfo info, string name, int level, long experience, uint gold, int points, string notice)
     {
         info.Name = name; info.Level = (byte)level; info.Experience = experience; info.Gold = gold; info.SparePoints = (byte)points; info.Notice = notice.Replace("\r", "").Split('\n').ToList();
-        info.MaxExperience = Settings.Guild_ExperienceList[level]; info.MemberCap = name == Settings.NewbieGuild ? Settings.NewbieGuildMaxSize : Settings.Guild_MembercapList[level]; info.NeedSave = true;
+        info.RefreshProgression(); info.NeedSave = true;
     }
     public void Member(int id, GuildMemberEdit request)
     {

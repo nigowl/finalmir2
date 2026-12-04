@@ -8,11 +8,41 @@ public static class DevelopmentModule
     public static void MapDevelopment(this RouteGroupBuilder management)
     {
         var group = management.MapGroup("/development");
+        group.MapPost("/npc-appearances/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareNpcAppearances, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { npcs = count };
+        });
+        group.MapPost("/companion-pets/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareCompanionPets, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { changes = count };
+        });
+        group.MapPost("/quest-progression/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareQuestProgression, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { quests = count };
+        });
+        group.MapPost("/town-bounties/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareTownBounties, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { quests = count };
+        });
         group.MapPost("/sieges/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
         {
             var count = await runtime.Invoke(definitions.PrepareSiegeClerk,token);
             if (count > 0) await runtime.Restart(CancellationToken.None);
             return new { npcs=count };
+        });
+        group.MapPost("/guild-rally/prepare", async (GameRuntime runtime, WorldDefinitions definitions, SqliteDatabaseStorage storage, CancellationToken token) =>
+        {
+            var result = await runtime.Invoke(() => definitions.PrepareGuildRally(storage), token);
+            if (result.Added + result.Listed > 0) await runtime.Restart(CancellationToken.None);
+            return result;
         });
         group.MapPost("/appraisal-scroll/prepare", async (GameRuntime runtime, WorldDefinitions definitions, SqliteDatabaseStorage storage, CancellationToken token) =>
         {
@@ -45,6 +75,12 @@ public static class DevelopmentModule
             var count = await runtime.Invoke(definitions.PrepareHeroSkillBooks, token);
             if (count > 0) await runtime.Restart(CancellationToken.None);
             return new { skillBooks = count };
+        });
+        group.MapPost("/quest-sources/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
+        {
+            var count = await runtime.Invoke(definitions.PrepareQuestSources, token);
+            if (count > 0) await runtime.Restart(CancellationToken.None);
+            return new { changes = count };
         });
         group.MapPost("/item-descriptions/prepare", async (GameRuntime runtime, WorldDefinitions definitions, CancellationToken token) =>
         {

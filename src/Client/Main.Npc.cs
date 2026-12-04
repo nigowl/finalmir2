@@ -120,25 +120,30 @@ public partial class Main
         foreach (var item in packet.List) State.Bind(item);
         foreach (var group in packet.List.Where(item => item.Info != null).GroupBy(item => (item.Info.Type, item.Info.FriendlyName)))
         {
+            Control entries = npcGoods;
+            var hasVariants = group.Count() > 1;
+            if (hasVariants)
+            {
             var prices = group.Select(item => ShopPrice(item, packet.Rate)).ToArray();
             var range = prices.Min() == prices.Max() ? $"{prices[0]:N0}" : $"{prices.Min():N0}-{prices.Max():N0}";
-            var header = new Button { Name = "GoodsGroup", Text = $"＋ {group.Key.FriendlyName} · {range} 金币", ToggleMode = true,
-                CustomMinimumSize = new Vector2(0, 24), SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+            var header = new ShopItemButton { Name = "GoodsGroup", Text = $"{group.Key.FriendlyName} · {range} 金币", ToggleMode = true, Expandable = true,
+                CustomMinimumSize = new Vector2(0, 30), SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             header.SetMeta("no_selection_outline", true);
-            CellStyle(header, 3, 0); header.AddThemeFontSizeOverride("font_size", ClientUi.Body);
+            CellStyle(header, header.TextInset, 0); header.AddThemeFontSizeOverride("font_size", ClientUi.Body);
             header.AddThemeColorOverride("font_color", Colors.White); header.AddThemeColorOverride("font_hover_color", new Color(NpcDialoguePresentation.Accent));
             header.AddThemeColorOverride("font_pressed_color", new Color(NpcDialoguePresentation.Accent)); npcGoods.AddChild(header);
-            header.ExpandIcon = true; header.AddThemeConstantOverride("icon_max_width", 20); icons.Add((header, group.First()));
-            var entries = new VBoxContainer { Name = "GoodsEntries", Visible = false, SizeFlagsHorizontal = SizeFlags.ExpandFill }; npcGoods.AddChild(entries);
-            entries.AddThemeConstantOverride("separation", 0);
-            header.Toggled += expanded => { entries.Visible = expanded; header.Text = $"{(expanded ? "－" : "＋")} {group.Key.FriendlyName} · {range} 金币"; };
+            icons.Add((header, group.First()));
+            var variants = new VBoxContainer { Name = "GoodsEntries", Visible = false, SizeFlagsHorizontal = SizeFlags.ExpandFill }; npcGoods.AddChild(variants);
+            variants.AddThemeConstantOverride("separation", 0); entries = variants;
+            header.Toggled += expanded => { variants.Visible = expanded; header.QueueRedraw(); };
+            }
             foreach (var item in group)
             {
-            var button = new ItemTipButton { Name = "GoodsItem", Text = $"{item.Info.FriendlyName} · {ShopPrice(item, packet.Rate):N0} 金币", CustomMinimumSize = new Vector2(0, 23),
+            var button = new ShopItemButton { Name = "GoodsItem", Text = $"{item.Info.FriendlyName} · {ShopPrice(item, packet.Rate):N0} 金币", Nested = hasVariants, CustomMinimumSize = new Vector2(0, 30),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None,
                 ExpandIcon = true, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             button.SetMeta("no_selection_outline", true);
-            CellStyle(button, 14, 0); button.AddThemeFontSizeOverride("font_size", ClientUi.Body);
+            CellStyle(button, button.TextInset, 0); button.AddThemeFontSizeOverride("font_size", ClientUi.Body);
             button.AddThemeColorOverride("font_color", Colors.White); button.AddThemeColorOverride("font_hover_color", new Color(NpcDialoguePresentation.Accent));
             button.AddThemeConstantOverride("icon_max_width", 20);
             ItemTooltip(button, item);

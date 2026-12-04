@@ -48,6 +48,7 @@ public partial class Main
         BuildGameMenu();
         BuildHudShortcuts();
         MiniMap = new GameMiniMap { Assets = Assets, State = State };
+        MiniMap.MapInfoRequested += id => Send(new C.RequestMapInfo { MapIndex = id });
         game.AddChild(MiniMap);
         MiniMap.SetExpanded(false);
         BuildItemNotices();
@@ -80,6 +81,7 @@ public partial class Main
             var button = new ItemTipButton { Position = positions[i] + new Vector2(8, 90), Size = new Vector2(36, 32), FocusMode = FocusModeEnum.None, ExpandIcon = true };
             ItemCellStyle(button); button.Pressed += () => RemoveEquipment(slot); equipmentSlots.AddChild(button); equipmentButtons.Add(button);
         }
+        BuildCompanionPetSlot();
         attributes = Text(equipment, "", 20, 102, 108); attributes.Name = "PlayerAttributes";
         attributesRight = Text(equipment, "", 138, 102, 108); attributesRight.Name = "PlayerAttributesRight";
         attributeExperience = Text(equipment, "", 20, 300, 226); attributeExperience.Name = "PlayerExperience";
@@ -97,7 +99,7 @@ public partial class Main
     private void UpdateHud()
     {
         var user = State.User!; var stats = State.CalculateStats();
-        RequestHealthDisplay();
+        RequestHealthDisplay(); RefreshMountShortcut();
         game.GetNode<Label>("PlayerLevel").Text = $"{user.Level}级";
         game.GetNode<Label>("PlayerName").Text = user.Name;
         gold.Text = user.Gold.ToString("N0");

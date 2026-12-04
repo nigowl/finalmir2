@@ -6,6 +6,8 @@ internal static class NpcDialoguePresentationChecks
     public static void Run(Action<bool, string> check)
     {
         var input = new[] { "", "我是陶考官，入场须持比奇令牌。", "<查看 商店/@BUYSELL>", "<了解 比奇令牌/@HELP>", "<关闭/@exit>", "" };
+        check(NpcDialoguePresentation.Normalize(["<Use./@main-1> teleport to village stores"]).Single() == "<前往商铺/@main-1>", "路标对白残留英文或改变原跳转");
+        check(NpcDialoguePresentation.SplitLink("买入 头盔") == ("买入", "头盔"), "买入入口未按操作和品类分列");
         var normalized = NpcDialoguePresentation.Normalize(input);
         check(normalized.SequenceEqual(new[] { input[1], "", input[2], input[3] }), "正文与功能未分组或关闭链接仍可见");
         check(input[4] == "<关闭/@exit>", "规范化改写了原脚本");

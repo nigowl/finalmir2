@@ -14,14 +14,13 @@ public partial class NativeSmoke
         var archer = OS.GetCmdlineUserArgs().Contains("--verify-hero-archer");
         var expectedName = archer ? "长弓回归英雄" : "星月英雄";
         var expectedClass = archer ? MirClass.Archer : MirClass.Wizard;
-        var portraitIndex = 1410 + (int)expectedClass;
         await Until(() => Client.HandshakeReady); Client.Login("TradeRight", "Trade123");
         Client.Send(new C.StartGame { CharacterIndex = (await Packet<S.LoginSuccess>()).Characters.Single().Index });
         await Until(() => State.User != null && !Client.World.Loading);
         VerifyQuestCoordinates();
         var player = State.User!;
         var portrait = (HeroPortraitButton)Client.FindChild("HeroShortcut", true, false);
-        var pet = (Button)Client.FindChild("PetShortcut", true, false);
+        var pet = Client.FindChild("PetShortcut", true, false);
         if (OS.GetCmdlineUserArgs().Contains("--verify-hero-save"))
         {
             await Until(() => State.ActiveHero?.Name == expectedName && portrait.Portrait != null);
@@ -37,7 +36,7 @@ public partial class NativeSmoke
             Client.Send(new C.StartGame { CharacterIndex = State.Characters.Single().Index });
             await Packet<S.UserInformation>();
             await Until(() => State.HeroState == HeroSpawnState.Unsummoned && State.ActiveHero?.Name == expectedName && portrait.Visible && portrait.Portrait != null);
-            if (((Control)Client.FindChild("HeroManagement", true, false)).Visible || portrait.Portrait != Client.Assets.Sprite("Prguse", portraitIndex)?.Texture)
+            if (((Control)Client.FindChild("HeroManagement", true, false)).Visible || portrait.Portrait != Client.HeroArt.Portrait(State.ActiveHero!.Class, State.ActiveHero.Gender))
                 throw new Exception("休息状态重新进入后头像丢失，或自动弹出英雄管理。");
             await ToggleHero("召唤");
             await Until(() => State.HeroState == HeroSpawnState.Summoned);
@@ -54,7 +53,7 @@ public partial class NativeSmoke
             await Until(() => State.User!.HeroBehaviour == HeroBehaviour.Attack);
             GD.Print("PASS native hero saved identity, class/gender portrait, consumed seal after restart and resting hero re-login/summon."); await Client.Quit(); return;
         }
-        if (portrait.Visible || portrait.Portrait != null || pet.Visible) throw new Exception("无英雄时头像仍显示，或未召唤宠物仍显示。");
+        if (portrait.Visible || portrait.Portrait != null || pet != null) throw new Exception("无英雄时头像仍显示，或未召唤宠物仍显示。");
         async Task Result(byte expected, string name, MirGender gender = MirGender.Female, MirClass job = MirClass.Wizard)
         {
             packets.RemoveAll(packet => packet is S.NewHero);
@@ -102,7 +101,7 @@ public partial class NativeSmoke
             throw new Exception("英雄激活覆盖本人身份、性别职业不符或未消耗封印。");
         if (archer && !player.Inventory.Any(item => item?.Info.Type == ItemType.Potion && item.Info.Shape == 1))
             throw new Exception("弓箭英雄首次初始化没有把普通出生物品放入共用背包。");
-        if (portrait.Portrait != Client.Assets.Sprite("Prguse", portraitIndex)?.Texture) throw new Exception("英雄没有按真实职业/性别使用头像。");
+        if (portrait.Portrait != Client.HeroArt.Portrait(State.Hero!.Class, State.Hero.Gender)) throw new Exception("英雄没有按真实职业/性别使用头像。");
         await Until(() => portrait.MaximumHealth > 1 && portrait.MaximumMana > 1);
         var health = State.Hero.HP; var mana = State.Hero.MP;
         State.Apply(new S.HeroHealthChanged { HP = 10, MP = 5 });
@@ -148,7 +147,7 @@ public partial class NativeSmoke
     {
         var controls = new[] { "HeroShortcut", "SummonHero", "HeroPortraitMode", "HeroHudFrame" }
             .Select(name => (Control)Client.FindChild(name, true, false)).ToArray();
-        if (!controls.Select(control => control.Position.Y).SequenceEqual(new float[] { 512, 600, 600, 512 }))
+        if (!controls.Select(control => control.Position.Y).SequenceEqual(new float[] { 512, 606, 606, 512 }))
             throw new Exception("英雄头像没有保留上移位置，或底部双控件没有紧凑对齐。");
         var user = State.User!; var hasHero = user.HasHero;
         var refresh = Client.GetType().GetMethod("RefreshCompanionPortraits", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;

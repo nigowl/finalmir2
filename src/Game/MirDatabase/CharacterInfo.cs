@@ -692,7 +692,7 @@ namespace Server.MirDatabase
 
         public bool CanRide
         {
-            get { return HasMount && Slots[(int)MountSlot.Saddle] != null; }
+            get { return HasMount && (PetCompanions.MountLevel(Player.Info.Equipment[(int)EquipmentSlot.Mount].Info) > 0 || Slots.Length > (int)MountSlot.Saddle && Slots[(int)MountSlot.Saddle] != null); }
         }
         public bool CanMapRide
         {
@@ -704,7 +704,7 @@ namespace Server.MirDatabase
         }
         public bool CanAttack
         {
-            get { return HasMount && Slots[(int)MountSlot.Bells] != null || !RidingMount; }
+            get { return !RidingMount || HasMount && (PetCompanions.MountLevel(Player.Info.Equipment[(int)EquipmentSlot.Mount].Info) > 0 || Slots?.ElementAtOrDefault((int)MountSlot.Bells) != null); }
         }
         public bool SlowLoyalty
         {

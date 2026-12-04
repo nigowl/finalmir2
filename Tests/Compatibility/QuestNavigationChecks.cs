@@ -5,7 +5,7 @@ using Server.MirEnvir;
 using Server.MirObjects;
 using S = ServerPackets;
 
-internal static class QuestNavigationChecks
+internal static partial class QuestNavigationChecks
 {
     public static void Prepare(Mir2.Hosting.ProjectPaths paths)
     {
@@ -73,7 +73,8 @@ internal static class QuestNavigationChecks
             npc.Quests.Clear(); check(Read(2).Targets.Count == 0, "没有发布该任务的NPC仍被列出"); npc.Quests.Add(available);
             npc.Visible = false; check(Read(2).Targets.Count == 0, "隐藏的可接任务NPC仍被列出"); npc.Visible = true;
             npc.Visible = false; check(Read().Targets.Count == 0, "全局隐藏NPC泄露导航资料"); npc.Visible = true;
-            npc.VisibleLog[7] = false; check(Read().Targets.Count == 0, "本人不可见NPC泄露导航资料"); npc.VisibleLog.Clear();
+            npc.Info.FlagNeeded = 900; check(Read().Targets.Count == 0, "不满足旗标条件的NPC泄露导航资料"); npc.Info.FlagNeeded = 0;
+            npc.VisibleLog[7] = false; check(Read().Targets.Count > 0, "离开视野缓存错误隐藏远程NPC导航"); npc.VisibleLog.Clear();
             local.Info.Movements.Add(new MovementInfo { MapIndex = 702, Source = new(1, 2) });
             target = Read().Targets.Single();
             check(target.Reachable && target.NextLocation == new Point(1, 2) && target.TeleportLocation == target.Location && target.CanTeleport,

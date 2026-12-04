@@ -10,15 +10,15 @@ public partial class Main
         foreach (var group in offers.GroupBy(offer => PublicShopRules.GroupName(State.Items[offer.ItemIndex]))
             .OrderBy(group => MagicBloodStone.IsStone(State.Items[group.First().ItemIndex]) ? 0 : 1))
         {
-            if (group.Count() == 1) { PublicShopVariant(publicShopRows, group.Single()); continue; }
+            if (group.Count() == 1) { PublicShopVariant(publicShopRows, group.Single(), false); continue; }
             var prices = group.Select(offer => offer.Price).ToArray();
             var price = prices.Min() == prices.Max() ? $"{prices[0]:N0}" : $"{prices.Min():N0}–{prices.Max():N0}";
             var info = State.Items[group.First().ItemIndex];
-            var header = new Button { Name = "PublicShopGroup", Text = $"{(publicShopExpanded.Contains(group.Key) ? "－" : "＋")} {group.Key} · {price} 金币",
+            var header = new ShopItemButton { Name = "PublicShopGroup", Text = $"{group.Key} · {price} 金币", Expandable = true,
                 Alignment = HorizontalAlignment.Left, ToggleMode = true, FocusMode = FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(0, 30), SizeFlagsHorizontal = SizeFlags.ExpandFill, ExpandIcon = true };
+                CustomMinimumSize = new Vector2(0, 30), SizeFlagsHorizontal = SizeFlags.ExpandFill, ExpandIcon = true, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             header.SetMeta("no_selection_outline", true);
-            CellStyle(header, 5); header.AddThemeConstantOverride("icon_max_width", 24); publicShopRows.AddChild(header);
+            CellStyle(header, header.TextInset, 0); publicShopRows.AddChild(header);
             var sample = new UserItem(info) { Count = PublicShopRules.UnitCount(info) }; icons.Add((header, sample));
             header.SetPressedNoSignal(publicShopExpanded.Contains(group.Key));
             var entries = new VBoxContainer { Name = "PublicShopVariants", Visible = header.ButtonPressed, SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -26,23 +26,23 @@ public partial class Main
             header.Toggled += expanded =>
             {
                 if (expanded) publicShopExpanded.Add(group.Key); else publicShopExpanded.Remove(group.Key);
-                entries.Visible = expanded; header.Text = $"{(expanded ? "－" : "＋")} {group.Key} · {price} 金币";
+                entries.Visible = expanded; header.QueueRedraw();
             };
-            foreach (var entry in group.OrderBy(entry => entry.Price).ThenBy(entry => entry.ItemIndex)) PublicShopVariant(entries, entry);
+            foreach (var entry in group.OrderBy(entry => entry.Price).ThenBy(entry => entry.ItemIndex)) PublicShopVariant(entries, entry, true);
         }
     }
 
-    private void PublicShopVariant(Control parent, PublicShopEntry entry)
+    private void PublicShopVariant(Control parent, PublicShopEntry entry, bool nested)
     {
         var info = State.Items[entry.ItemIndex];
         var row = new HBoxContainer { Name = "PublicShopVariant", CustomMinimumSize = new Vector2(0, 38) };
         row.AddThemeConstantOverride("separation", 5); parent.AddChild(row);
         var sample = new UserItem(info) { Count = PublicShopRules.UnitCount(info), CurrentDura = info.Durability, MaxDura = info.Durability };
-        var description = new ItemTipButton { Name = "PublicShopItem", Text = $"{info.FriendlyName}\n{entry.Price:N0} 金币  {PublicShopRules.UnitText(info)}",
+        var description = new ShopItemButton { Name = "PublicShopItem", Text = $"{info.FriendlyName}\n{entry.Price:N0} 金币  {PublicShopRules.UnitText(info)}", Nested = nested,
             Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ExpandFill, ExpandIcon = true,
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.Arrow };
         description.SetMeta("no_selection_outline", true);
-        CellStyle(description, 12); description.AddThemeConstantOverride("icon_max_width", 24); row.AddChild(description);
+        CellStyle(description, description.TextInset, 0); row.AddChild(description);
         icons.Add((description, sample)); ItemTooltip(description, sample);
         var quantities = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         quantities.AddThemeConstantOverride("separation", 3); row.AddChild(quantities);

@@ -42,8 +42,11 @@ internal static class CompanionMovementChecks
         state.Me.Hidden=true;check(!CompanionSafety.CanRun(state,10000,9500),"隐身时自动跑步破除状态");state.Me.Hidden=false;
         foreach(var poison in new[]{PoisonType.Slow,PoisonType.Paralysis,PoisonType.LRParalysis,PoisonType.Frozen})
         {state.Me.Poison=poison;check(!CompanionSafety.CanRun(state,10000,9500),"异常状态仍跑步："+poison);}state.Me.Poison=PoisonType.None;
-        state.User.Equipment[(int)EquipmentSlot.Mount]=new(new ItemInfo{Type=ItemType.Mount});check(!CompanionSafety.CanRun(state,10000,9500),"骑乘三格状态被当两格跑步");state.User.Equipment[(int)EquipmentSlot.Mount]=null!;
-        state.UserBuffs[BuffType.SwiftFeet]=new ClientBuff();check(!CompanionSafety.CanRun(state,10000,9500),"疾风步三格状态被当两格跑步");state.UserBuffs.Clear();
+        state.User.Equipment[(int)EquipmentSlot.Mount]=new(new ItemInfo{Type=ItemType.Mount});
+        check(CompanionSafety.CanRun(state,10000,9500)&&ClientMovement.RunDistance(state)==2,"未上马却按骑乘步长跑步");
+        state.Me.RidingMount=true;check(CompanionSafety.CanRun(state,10000,9500)&&ClientMovement.RunDistance(state)==3,"已骑乘未使用三格步长");
+        state.Me.RidingMount=false;state.User.Equipment[(int)EquipmentSlot.Mount]=null!;
+        state.UserBuffs[BuffType.SwiftFeet]=new ClientBuff();check(CompanionSafety.CanRun(state,10000,9500)&&ClientMovement.RunDistance(state)==3,"疾风步未使用三格跑步");state.UserBuffs.Clear();
         state.StorageActive=true;check(!CompanionSafety.CanRun(state,10000,9500),"仓库交互仍跑步");state.StorageActive=false;
         state.Apply(new S.TradeAccept{Name="队友"});check(!CompanionSafety.CanRun(state,10000,9500),"交易交互仍跑步");
     }

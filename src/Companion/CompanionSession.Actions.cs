@@ -41,6 +41,8 @@ public sealed partial class CompanionSession
         if(state.StorageActive&&(!storagePage||Paused||user.HP*100L<=Math.Max(1,state.CalculateStats()[Stat.HP])*65||now-monsterAttackedAt<3000))CloseStorage();
         if(await Protect(now))return;
         if (Paused) { await Status("已暂停", "保持连接和保命，暂停发展决策"); return; }
+        if (await MaintainGuild(now)) return;
+        if (await InviteGuildApplicant(now)) return;
         if (moving)
         {
             if (now - moveSent > 3000) throw new TimeoutException("移动回执超时，已停止旧路线。");
@@ -62,6 +64,7 @@ public sealed partial class CompanionSession
         }
         if(storagePage){if(await UseStorage(now))return;}
         if (preparedSkill==null && pendingSkill==Spell.None && await ImproveEquipment()) return;
+        if (preparedSkill == null && pendingSkill == Spell.None && await MaintainCompanionPets(now)) return;
         var stats = state.CalculateStats();
         var low = CompanionSafety.LowHealth(user.HP,stats[Stat.HP],Profile.Traits.Risk);
         // 低血或围攻先尝试原撤退，普通补货不能驻足压过保命。

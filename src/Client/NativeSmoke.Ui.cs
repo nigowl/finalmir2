@@ -112,11 +112,11 @@ public partial class NativeSmoke
         GD.Print("PASS native settings reset: no battle skill selectors, class combo, cancel/failure preservation, confirmed defaults, atomic save and reopen.");
     }
 
-    private async Task EnterUiFixture()
+    private async Task EnterUiFixture(string account = "NativeSmoke", string characterName = "NativeWarrior")
     {
         await Until(() => Client.HandshakeReady);
-        Client.Login("NativeSmoke", "Native123"); await Packet<S.LoginSuccess>();
-        Client.Send(new C.StartGame { CharacterIndex = State.Characters.Single(character => character.Name == "NativeWarrior").Index });
+        Client.Login(account, "Native123"); await Packet<S.LoginSuccess>();
+        Client.Send(new C.StartGame { CharacterIndex = State.Characters.Single(character => character.Name == characterName).Index });
         await Until(() => State.User != null && !Client.World.Loading && Client.MiniMap.Revision.Length == 64);
     }
 }

@@ -29,13 +29,14 @@ public partial class Main
 
     private Button QuestRow(ClientQuestInfo quest, string state)
     {
-        var title = string.IsNullOrWhiteSpace(quest.Group) ? quest.Name : $"{quest.Group} · {quest.Name}";
+        var title = TownBounty.Is(quest.Group) ? $"{quest.Group[TownBounty.Prefix.Length..]} · {quest.Name}" :
+            string.IsNullOrWhiteSpace(quest.Group) ? quest.Name : $"{quest.Group} · {quest.Name}";
         var row = QuestTextStyle(new Button { Text = title, TooltipText = $"{title}\n{state}", Alignment = HorizontalAlignment.Left,
             CustomMinimumSize = new Vector2(0, 19), SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, ToggleMode = true,
             ButtonPressed = quest.Index == selectedQuest, FocusMode = FocusModeEnum.None }, 57);
         // NPC列表的底图每行19px：状态保留在固定窄列，名称只用文字色和悬停下划线反馈。
-        var status = new Label { Name = "QuestStatus", Text = state switch { "可接受" => "可接", "可交付" => "交付", "进行中" => "进行", _ => "完成" },
+        var status = new Label { Name = "QuestStatus", Text = state switch { "可接受" => "可接", "可交付" => "交付", "进行中" => "进行", "不可接" => "锁定", _ => "完成" },
             Position = new Vector2(23, 0), HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         status.AddThemeFontSizeOverride("font_size", ClientUi.Small);

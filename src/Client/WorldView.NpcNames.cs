@@ -13,7 +13,7 @@ public partial class WorldView
             DrawStringOutline(font, at, value, fontSize: size, size: 2, modulate: Colors.Black);
             DrawString(font, at, value, fontSize: size, modulate: colour);
         }
-        Line(actor.Name, 12, -3, new Color(actor.Colour.R / 255f, actor.Colour.G / 255f, actor.Colour.B / 255f));
-        Line(string.IsNullOrWhiteSpace(actor.NpcRole) ? "江湖人士" : actor.NpcRole, 10, 11, Colors.White);
+        Line(actor.Name, GuildNamePresentation.NameSize, -3, new Color(actor.Colour.R / 255f, actor.Colour.G / 255f, actor.Colour.B / 255f));
+        Line(string.IsNullOrWhiteSpace(actor.NpcRole) ? "江湖人士" : actor.NpcRole, GuildNamePresentation.GuildSize, 10, Colors.White);
     }
 }

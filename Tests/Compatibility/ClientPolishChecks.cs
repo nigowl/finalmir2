@@ -49,6 +49,13 @@ internal static class ClientPolishChecks
         check(!organizer.Begin(state.InventoryRevision, 100000, false), "未变化背包重复扫描");
         var snapshot = string.Join('/', inventory.Select(item => item == null ? "-" : $"{item.UniqueID}:{item.Count}"));
         var order = ClientInventoryOrganizer.DisplayOrder(inventory);
+        var preferences = new ClientPreferences { InventoryDisplayOrder = order };
+        var restored = System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(System.Text.Json.JsonSerializer.Serialize(preferences))!;
+        check(ClientInventoryOrganizer.RestoreDisplayOrder(inventory, restored.InventoryDisplayOrder).SequenceEqual(order), "重登设置没有保留整理后的真实显示格序");
+        var recovered = ClientInventoryOrganizer.RestoreDisplayOrder(inventory, [-1, order[0], order[0], 999999]);
+        check(recovered.Length == order.Length && recovered.Distinct().Count() == order.Length && recovered[0] == order[0], "旧排列含越界/重复格时丢失背包格子");
+        preferences.InventoryDisplayOrder = null!; preferences.Normalize();
+        check(preferences.InventoryDisplayOrder.Length == 0, "空排列设置导致登录失败");
         check(order.Length == 74 && order.Distinct().Count() == 74 && order.All(slot => slot >= 6) &&
             order.Take(2).All(slot => inventory[slot] != null) && snapshot == string.Join('/', inventory.Select(item => item == null ? "-" : $"{item.UniqueID}:{item.Count}")), "排序改变真实格位/数量或遗漏快捷槽");
         inventory[1] = new UserItem(new ItemInfo { Type = ItemType.Weapon });

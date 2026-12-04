@@ -1328,7 +1328,8 @@ public enum SpellEffect : byte
     FlamingMutantWeb,
     FurbolgWarriorCritical,
     Tester,
-    MoonMist
+    MoonMist,
+    GuildRallyFirework
 }
 
 
@@ -1736,6 +1737,10 @@ public enum ServerPacketIds : short
     AutomaticCombatTargets,
     OfflineHostingStatus,
     QuestTeleportResult,
+    GuildRallyInvitation,
+    BountyBoardState,
+    ObjectGuildLevel,
+    ItemActionFailure,
 }
 
 public enum ClientPacketIds : short
@@ -1919,6 +1924,12 @@ public enum ClientPacketIds : short
     OfflineHostingRequest,
     OfflineHostingClaim,
     QuestTeleportRequest,
+    GuildRallyRequest,
+    GuildRallyResponse,
+    BountyBoardRequest,
+    AcceptBounty,
+    GuildLevelPresentationRequest,
+    ItemFailureRequest,
 }
 
 public enum ConquestType : byte

@@ -46,11 +46,14 @@ internal static class NaturalChineseTextChecks
     {
         var rules = new List<string>();
         var display = false;
+        var implicitNpc = lines.Any(line => line.Trim().Equals("[@MAIN]", StringComparison.OrdinalIgnoreCase));
         foreach (var line in lines.Select(line => line.Trim()).Where(line => line.Length > 0))
         {
             if (line.StartsWith('#') || line.StartsWith('['))
             {
-                display = line.ToUpperInvariant() is "#SAY" or "#ELSESAY" or "[@DESCRIPTION]" or "[@TASKDESCRIPTION]" or "[@RETURNDESCRIPTION]" or "[@COMPLETION]";
+                // 原引擎每个NPC页默认进入对白，#IF/#ACT才切到条件或动作。
+                display = line.ToUpperInvariant() is "#SAY" or "#ELSESAY" or "[@DESCRIPTION]" or "[@TASKDESCRIPTION]" or "[@RETURNDESCRIPTION]" or "[@COMPLETION]" ||
+                    implicitNpc && line.StartsWith("[@", StringComparison.Ordinal);
                 rules.Add(line);
             }
             else if (!display)

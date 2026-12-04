@@ -4,7 +4,7 @@ public sealed partial class WorldDefinitions
 {
     public int PrepareItemDescriptions()
     {
-        var items = World.ItemInfoList.Where(item => string.IsNullOrWhiteSpace(item.ToolTip)).ToArray();
+        var items = World.ItemInfoList.Where(ItemDescriptions.NeedsUpdate).ToArray();
         if (items.Length == 0) return 0;
         var before = items.Select(item => item.ToolTip).ToArray();
         Commit("item-descriptions", () => { foreach (var item in items) item.ToolTip = ItemDescriptions.Default(item); },

@@ -1,5 +1,30 @@
 # 验证
 
+## 2026-12-03 装饰拾取宠物、盟重坐骑与default榜单落地
+
+新增灵鸡/梅花鹿永久非战斗拾取宠物，原动物素材、原宠物列表和模板编号等级变体，1–9级速度与生命/魔力加成，主人手丢排除、原掉落归属/容量/金币和交易保护保持。人物宠物格打开列表，选择装饰宠物时隐藏战斗模式、说明白字并可滚动；原战斗召唤物控制保留。盟重灵兽商人(325,330)、盟重马倌(335,330)通过原NPC买卖/确认升级，九阶青骢马沿原坐骑装备/骑乘，仅新马自备鞍具；升级保留原编号/耐久/配件，新定义先于RefreshItem同步。规则与安装边界见`docs/COMPANION_PETS.md`。
+
+独立候选`/private/tmp/mir2-item-lore.qwmq4pqo/source`的完整Debug方案、强制随包启动素材构建零警告/错误；本轮最终专项79宠物/12归属/32寻路/27悬赏/51对白/194模板会话/2991客户端/407物品UI均通过。隔离证据`/private/tmp/mir2-pet-system.abui3c_e`：SQL注入提交失败时内存/脚本回滚，31项安装及再次0项、原目录定义保持；真实Godot/原TCP购买/重复领养保物、鸡九级升级与满级/重放拒绝、出售退款、鹿装备/二级、马九阶原编号/耐久、原骑乘、原灵契出售、本人手丢不拾和第二角色真实掉落自动拾取均通过，未发送客户端PickUp代替宠物行为。完整进程重启后金币/背包/宠物等级与装备意图、坐骑编号/阶数/耐久/配件精确保持；装饰宠物详情截图及90px说明区/无攻击模式断言通过。
+
+实机阶段发现并修复坐骑进阶未先发新物品定义导致详情空引用，以及目标被主人/其他角色占用时无法走近拾取；后者复用相邻可达格和已有FollowerPath。测试最初过快发NPC包触发原限流，改为降低测试频率；已经消费的确认页不返回NPCResponse，负例改用KeepAlive屏障核对不扣款，未放宽正式限制。第一只测试鸡沿早期模板自动名带“1级”，后续新领养已用稳定种族名；最终鹿截图显示正确等级。
+
+本轮最初一次构建误在主源码目录执行；随后正常保存/停服并备份，后续构建全部显式在独立候选目录。default完整停服备份为`data/versions/default/runtime/backups/companion-pets-20261203-111622`，包含SQLite、world、清单、密钥和宠物实现前候选程序；这份旧候选程序不冒称误构建前的原输出。最终从候选暂存后原子替换Server（含配套worker）/Admin/Client，Shared四端和Core客户端/worker字节一致，新增两脚本uid已导入。
+
+default已通过受保护入口实际安装31项宠物坐骑定义、34成长主线、20悬赏模板，三入口重复均0；最终1663物品/573怪物/463地图/391NPC/217任务。旧142野猪牙任务定义和在途进度保留，但从土城榜[Quests]发放清单移除；SQLite实存10张不同编号/目标，容易5/普通3/凶险2，已不再仅旧任务循环。接取独占、补位和24小时期限的真实原TCP抢单/击杀/交付依据上一节QUEST_PROGRESSION专项，本轮未在default替真人接单。
+
+最终SQLite完整性、按Schema.Value解包后的200份陪玩身份/凭据/档案/人工意图及Settings/模型密钥逐项保持通过；真实在线数与Player状态核对17名（时点值），总开关/50上限保持，外部73154未动。default原生冷缓存客户端验证离线包、三音效、十英雄头像与边框、160选角帧、两次真实握手/重连通过；随后恢复普通客户端并确认真实版本握手。程序/接口/日志证据见同目录`default-*`及`/private/tmp/mir2-pets-deploy.log`。
+
+未复跑原有全量兼容入口的旧存档截断夹具失败，不将专项通过称为全量通过；原生测试仍有“缺少声音素材0”的已有告警。未做大规模多人、长期拾取/经济平衡、跨平台图形或全部地图的连续陪玩生存测试。
+
+
+## 2026-12-02 装备来历简介、玩家名称与英雄血量
+
+独立源码候选`/private/tmp/mir2-item-lore.qwmq4pqo/source`整方案Release及后续受影响客户端构建均为零警告/错误，客户端显式`RequireClientStartupAssets=true`。`--item-description-checks`1077项通过：两代自动文案精确升级、近似文字及多行手工说明保留、所有专属文案短行检查、原字段保存、幂等和SQLite注入失败回滚。当前1652物品只读审查，998件装备均有静态材质/器型/来历文案；解析前后原定义指纹与已存说明完全一致，候选预览无标题式重复名称和装备属性复述。1406项符合原安装条件，246项手工说明保持；完整首行预览见`docs/ITEM_DESCRIPTION_CATALOG.md`，审查数据在`/private/tmp/mir2-item-lore-review/{before,after}.json`。
+
+`--health-display-checks`47项通过，覆盖其他玩家、英雄独立ObjectType的精确HP首包与增量、隐藏/视野外保护、旧包/设置兼容和实际扣血边界。新增`python3 Tests/Compatibility/health-display.py --program-root <独立候选源码> --source-version <只读参考版本>`，只创建隔离夹具及端口。实际Godot/原TCP登录第二玩家、召唤双方英雄，鼠标操作玩家名称与血条独立开关、角色设置自动保存、完整停服重启及SQLite完整性均通过；原80HP伤害、护卫剩余HP秒杀和聊天检查保持通过。已目视基础页和双方英雄/其他玩家精确血量截图，440×350窗口保持，CRT参数各128宽/10间距、最后一行未溢出。
+
+最终证据为`/private/tmp/mir2-health.xuk5zgsj`的`native-first.log`、`native-saved.log`及`native.health-basic-settings.png`、`native.health-players-heroes.png`。首轮检查发现CRT旧控件动态宽度相贴，已固定后重跑完整通过；隐藏英雄测试原先把对象移除包也误判为血量包，已限定精确血量包断言。一次客户端增量构建误在主工作区执行且已结束，后续均显式独立工作目录；默认服务端/客户端及外部73154实例仍在，未停服安装或把运行进程当作已配套更新。没有复跑全部任务、所有职业战斗、跨平台或长期多人压力。
+
 
 ## 2026-12-02 参考详情布局、英雄技能与日常来源
 
@@ -1554,3 +1579,182 @@ default已正常退出旧微端57337，备份并原子替换为新微端58915；
 按后续要求，装备详情、文字提示、下拉、游戏菜单和物品右键菜单统一实际20%透明（80%不透明），保留原1px细金边、4px圆角与文字样式；提示/确认直角金框及大小地图保持上一轮效果。共用平面样式预扣正文下14%阴影的叠加，菜单窗口同时启用透明底，避免数值设为0.8但实际仍近乎不透明。
 
 `--verify-gold-frames`追加`NativeSmoke.FloatingOpacity`：在真实Godot中交替洋红/青色背景，检查两类提示面板、真实展开的游戏/右键菜单及鼠标点击打开的动态下拉都透出20%底色，并核对原1px金边不透明。独立Debug零警告错误；原提示/确认四角/分隔线、地图像素/命中、真实装备双卡片与说明滚轮到底/回顶、原资产保持、正常退出和隔离SQLite完整性均通过。证据`/private/tmp/mir2-native.overlay-opacity.bkyg5ux1`，未扩展为完整玩法/跨平台验证。
+
+### 2026-12-02 英雄头像与HUD素材
+
+按用户截图风格，经授权使用imagegen CLI/API的`gpt-image-2`生成五职业男女十张头像及独立头像框、面板和按钮四态。最终头像/头像框512×512，上部面板512×397，按钮512×207；PNG、来源、完整提示词和下载包见`src/Client/Art/HeroHud/README.md`与`output/imagegen/hero-hud-v2/`。
+
+英雄上部边框116×90、头像控件108×90保持Y=512，底部52×21双控件改在框外下方4像素处Y=606，整体约116×116。等级/职业左右各内缩6像素；按钮去掉密集内花角和虚线叠框，文字居中、原模式箭头裁去透明留白后缩至6×4。头像直接使用随包透明圆形PNG，独立雕金框不再从主血魔球抽取；真实血蓝和原召唤/模式回执保持。
+
+独立源码副本`/tmp/mir2-hero-hud.vUZNU1`执行完整Debug构建及最终客户端增量构建，均0警告/0错误，`RequireClientStartupAssets=true`。`python3 Tests/Compatibility/item-services.py --program-root=/tmp/mir2-hero-hud.vUZNU1 --source-data=<只读参考版本> --hero-portrait-only`最终隔离证据：`/private/var/folders/qh/qskd6jyn1ps4hyf5pv1b4g7m0000gn/T/mir2-heroes.presentation.services.1dl3fru9`。
+
+真实Godot与原TCP通过：十种职业/性别的不同512px纹理和透明四角；圆形点击、真实等级/职业、上下部布局及4像素框外间距；按钮四态无透明留白、有效6×4箭头；左右血魔环满/半/四分之一/空/负数/零上限/溢出；无英雄隐藏、休息资料、英雄窗口/背包、模式切换与休息/召唤；英雄编号、装备及共用包资产快照保持。正常退出客户端及停止隔离服通过。游戏内十种完整面板预览保存在`output/imagegen/hero-hud-v2/hero-hud-preview.jpg`。
+
+仅修改源码和生成素材，未替换正在运行的默认微端、游戏服或管理端；未做跨平台发布、完整重启恢复或长期性能验证。
+
+### 2026-12-02 客户端启动资源导入修复
+
+用户正常运行`start-client.sh`时，英雄PNG虽有`.import`声明，但本机不存在`.godot/imported/*.ctex`。实际日志先报头像框加载失败，`HeroHudArt`构造中断后`_Process/PrepareButtonTheme`才持续报空引用。旧测试预先执行编辑器导入，未覆盖真实开发入口。
+
+`scripts/launch.sh`现在在客户端C#编译后执行`Godot --headless --editor --path <Client> --import --quit`，成功后才进入旧实例替换；导入失败沿原错误退出并释放启动锁，保留旧PID和进程。`Tests/Deployment/version-selection.py`追加系统Bash下编译/导入/运行顺序和导入失败保护。`resources.py`改走真实`start-client.sh`、隔离runtime并清除继承登录资料，日志出现空引用或资源加载失败即拒绝；原生离线检查增加十种英雄头像/头像框/面板/按钮导入纹理。
+
+证据`/private/tmp/mir2-client-startup.JE9A4j`：无Godot导入缓存的源码副本用旧入口复现缺`.ctex`、素材构造失败与相同主题空引用（Godot当时仍返回0，因此不能只验退出码）。修复入口实际编译0警告/0错误、自动导入、真实Godot离线基础素材/十种英雄纹理/160选角帧/15项UI/三种内置声音、两次原TCP版本握手和重连保图通过，未注册或进入正式角色。资源回归证据`/var/folders/qh/qskd6jyn1ps4hyf5pv1b4g7m0000gn/T/mir2-resources.536h1plm`。
+
+当前项目也已完成16项英雄纹理导入，并以原客户端程序集实际图形窗口启动/版本握手，无错误（`root-native-startup.log`）；服务端、Shared与客户端程序集SHA-256均保持，未重启游戏服/管理端。另一次headless运行探测出现既有装备发光着色器编译错误，不能把图形窗口通过等同headless全功能通过；该探测未再出现素材缺失或主题空引用。脚本语法、版本/参数及失败保护、`git diff --check`通过；未重复跨平台发布、资产或长期压力验证。
+
+## 任务来源、数量与地图连接点（2026-12-02）
+
+独立源码候选 `/private/tmp/mir2-task-fixes.icyvx4iu/source`；不将构建目录的修改等同运行进程已更新。`--item-description-checks` 55项、`--quest-map-checks` 71项，覆盖旧文案识别/自定义保留、事务保存/失败回滚、逐项任务数量、隐式NPC对白/原指令保留、稳定刷新组/活怪坐标及禁战/禁掉落/阻挡排除、地图连接缓存生命周期与对白链接。
+
+`python3 Tests/Compatibility/quest-sources.py --program-root=<独立候选> --source-version=<参考版本>`通过SQLite在线备份复制隔离版本，关闭隔离陪玩；验证任务安装的注入写入失败/文件与内存撤回、完整备份、重启加载、真实布怪数量、幂等无新备份、1652件物品属性指纹保持和SQLite完整性。证据`/private/tmp/mir2-quest-sources.2i60d5nv`，18处来源/脚本/位置修正、1406项简介更新。163任务逐项结果与保留的旧内容缺口见`docs/QUEST_AUDIT.md`。
+
+隔离Godot `--verify-map-connections`配合`--fixture ... --gm-fixture`实际原TCP接收`NewMapInfo`，验证小/大地图标识、目的地悬停、48×32投影、点击吸附并步行穿出口，次图隐藏出口不显示；证据`/private/tmp/mir2-native.connections.oc9v_g_6`及两张截图。未逐项实玩163任务或长期多人掉落经济测试。
+
+最终独立整方案Release（含必需客户端启动素材）零警告/错误；3996项完整中文迁移检查、71项任务/地图、55项简介、151项公共服务检查通过。中文迁移的脚本规则校验沿原引擎NPC页默认对白语义识别隐式正文，仍逐项比较#IF/#ACT、商品表、任务表及奖励。图标按用户补充要求取消地图常驻文字，仅保留悬停名称/坐标；最终原生Godot/TCP检查再次通过。
+
+
+## 行会、底栏对齐、排列持久化及英雄宠物效率（2026-12-02）
+
+仅在独立源码副本 `/private/tmp/mir2-item-lore.qwmq4pqo/source` 构建，未覆盖正在运行的默认服或外部实例。整方案Release及最后受影响客户端目标均0警告/0错误，启用`RequireClientStartupAssets=true`。
+
+专项通过：`--hero-combat-checks`75项（无目标/两具尸体真实补召及MP、共用护符回执、禁宠/缺蓝/缺符/休息/冷却，另含法师分身维护）；`--follower-path-checks`32项（真实Walk/Run绕U形墙、动态占位、目标/地图变化、不可达退避及主人转向稳定）；`--pet-ownership-checks`12项；`--guild-level-checks`21项；`--guild-application-checks`7项；`--client-polish-checks`249项；`--client-window-checks`50项；原建会17项、行会战争23项。测试地图100次有界不可达搜索约108.5ms，仅为局部采样，不代表整服负载。
+
+完整可复用入口：
+
+```sh
+python3 Tests/Compatibility/window-polish.py --program-root=<独立Debug候选源码> --source-data=<只读参考版本> --improvements
+```
+
+该入口启动真正的`CompanionSession`作为招募者（聊天关闭、LLM关闭），由Godot玩家点击申请、收到原邀请后本人确认入会；验证好友和行会底栏、9级1279/1280的注入边界样本、实际设置按钮重复点击、整理原子保存、原LogOut重登及完整服务端/客户端重启后即时格序、物品编号/数量/金币恢复和SQLite完整性。
+
+证据：`/private/var/folders/qh/qskd6jyn1ps4hyf5pv1b4g7m0000gn/T/mir2-heroes.presentation.windows.gjiz3b__`。首轮原生UI、设置、陪玩入会和重登通过后，接敌合成地图夹具使用空装备数组导致测试自身越界；修正为14格后只继续剩余阶段，`native-approach-resume.log`与`native-restart-resume.log`均通过。截图另发现旧Y=390的行会底栏压住原背景分隔线；最终行会底栏Y=402、好友Y=260，均填满原生HBox的26像素行。`native-layout-final.log`逐项确认所有底栏控件相对Y=0且高26，截图已核对。仅Godot AStar接敌地图及长行会标签为测试注入，不冒充真实全地图怪物或1280人在线。
+
+微端真实移动目标追击使用`--verify-movement --movement-guild-fixture --verify-pursuit-only`，配合`--fixture ... --gm-fixture --guild-fixture`。证据：`/private/var/folders/qh/qskd6jyn1ps4hyf5pv1b4g7m0000gn/T/mir2-native.pursuit.upfxxunj/native-pursuit-final.log`。原双TCP确认走路单格、跑步覆盖旧行走目的地，移动目标连续走5次，己方以1/2/2格走跑在2616ms追至1格。第二连接沿现有专项等待原服5秒同IP保护，未降低限制。前置通用24格连续跑步采样通过，但旧转身检查曾收到`0,1,2,1`回执，未报告该转身检查通过；之后只执行本次接敌范围的独立入口。
+
+未替换默认服配套程序，未做全地图、大规模拥堵、多人攻城或跨平台压力验证；原有野怪AI、超距召回、协议及存档字段布局保持。
+
+
+## 行会权限、会长维护与穿云箭（2026-12-03）
+
+继续仅在`/private/tmp/mir2-item-lore.qwmq4pqo/source`独立构建；完整方案Release（必需启动素材）及Debug兼容目标0警告/0错误。未覆盖运行中的default服务端/管理端/陪玩，外部73154保持。
+
+`--guild-enhancement-checks`通过128项：三套模板/普通成员不晋升/成员存档及在线刷新、30天与上线/晋升/身份/自定义公告保护、实际清理仅改变会籍、行会名初始与增量/入退会/切图、原UseItem消耗与能力/冷却/令牌/拒绝/过期/重放/切会/死亡/堵满邻格/禁图、原包往返、安装名称/形状冲突；原行会/仓库存取和资金守恒、SQLite原子保存/失败回滚；真实CompanionSession的本地TCP输出、每分钟节流、维护回执未知暂停及换会隔离。补验非会长不能授予自身未持有权限，或通过调整职位间接授予。另通过行会等级21、明确申请7、建会17、行会战23、客户端细节249、窗口50及陪玩行会63项原回归。
+
+可复用原生入口：
+
+```sh
+python3 Tests/Compatibility/window-polish.py --program-root=<独立候选> --source-data=<只读参考版本> --guild-features
+# 在该入口保留的隔离目录继续新的权限专项，不重跑穿云箭及安装阶段：
+python3 Tests/Compatibility/window-polish.py --program-root=<独立候选> --source-data=<只读参考版本> --resume=<上述隔离目录> --permissions-only
+# 仅继续完整重启后的恢复检查：
+python3 Tests/Compatibility/window-polish.py --program-root=<独立候选> --source-data=<只读参考版本> --resume=<上述隔离目录> --guild-features --saved-only
+```
+
+证据目录：`/private/var/folders/qh/qskd6jyn1ps4hyf5pv1b4g7m0000gn/T/mir2-heroes.presentation.windows.qyld763s`。受保护安装实际注入SQLite失败后无内存/数据残留，成功有完整备份，重复不再上架/备份；测试商城倍率1.5，基价50000的穿云箭实际报价、扣费75000，证明新商品继承倍率。`native-resumed.log`由两个原TCP角色完成帮会模板、加入、原生行/权限网格矩形检查、仓库拒绝、真实购买、仅耗1支/冷却拒绝、升空与绽放截图、拒绝不移动、60秒后确认并实际传到相邻格。初次测试邀请在两个连接间未等待开关回执，随后补上真正确认；只复用隔离版本继续原生阶段，未重做已通过的安装阶段。
+
+`native-permissions.log`验证无权限、部分招收/公告/存入及部分职位管理员的真实显示；普通会员只见本人只读权限，管理入口按权显示；实际修改/撤销权限后即时刷新。原安全格内伪造仓库、资金、公告和权限请求未改变个人资产；部分管理员伪造授予取出权限被服务端中文拒绝；公告撤权保留未提交草稿。原生矩形和截图核对编辑网格水平/上下边缘及边界。专项结束恢复隔离角色的原普通职位。
+
+`native-restart.log`及最终`saved-only`检查确认完整服务端/客户端重启后，Godot玩家背包的编号、数量、品质、耐久和金币精确恢复，行会、职位及头顶行会字段一致，SQLite integrity_check为ok。仅隔离测试，未安装default穿云箭定义或热改正式行会。原生阶段有一次macOS输入法mach端口系统消息，测试正常退出；不把它当C#游戏异常或宣称所有系统日志完全无杂讯。未做跨平台、大规模集结或长期陪玩维护/攻城压力。
+
+
+## 行会紧凑列表、商品图标与成长主线/独占悬赏（2026-12-03）
+
+行会成员行高26px、间隔2px；权限只读行22px、编辑行24px、网格间距2px，移除原固定撑高。NPC及商城共用26×26细边图标框，图像等比居中在24×24内，展开符号单独位于最左；NPC行30px、商城组30px/规格38px。原服务链接及权限保持，买入类型读取真实新货/旧货并按职业开关过滤，修复重复品类、句号及土城路标冗余说明。
+
+新增34项1–34级成长主线，五职业共用上一项前置，安装时按实际经验表配置衔接奖励。土城悬赏20个原任务模板随机展示10张（容易5/普通3/凶险2），独立编号被领取后立即同档补位；每人限1张、24小时内交付，完成击杀仍计时，在线/重登/交付前清理过期。原野猪牙停止新接但保留在途交付，不追溯加期限。榜单与原账户在同一SQLite事务保存，沿用原自动保存周期。宿主/Shared/Core/陪玩/微端须配套；显式受保护安装和边界见`docs/QUEST_PROGRESSION.md`。
+
+专项通过：`--bounty-board-checks`27项、`--npc-dialogue-checks`51项、`--public-services-checks`151项。隔离入口：
+
+```sh
+python3 Tests/Compatibility/quest-progression.py --program-root=<独立Debug候选> --source-version=<只读参考版本> --native
+```
+
+证据`/private/tmp/mir2-quest-progression.jfndq_7m`。SQLite一致性备份复制版本、隔离世界/端口/锁、关闭陪玩调度，只读复用素材。主线与悬赏安装通过注入SQL失败后的脚本/定义回滚、完整备份、幂等、正常重启；全部54项新任务公开可达/有效刷新来源审查无警告，原163项定义与物品/怪物指纹保持。首次安装测试发现新脚本未预解析导致榜单缺目标，现已在提交前解析，榜单初始化纳入同一可回滚变更。
+
+原TCP验证双玩家争抢同编号仅一人成功、旧编号及原AcceptQuest绕过拒绝、同时限一项且榜单保持10张，真实沃玛卫士击杀/一次发奖/重复交付不发奖。新手真实击杀5只鸡、交付升至2级并立即解锁下一主线。注入榜单保存失败，账户与榜单两侧快照均未提交，随后正常保存；两次完整进程重启保持金币/经验/完成记录与原截止时间，离线已完成但过期委托不发奖，SQLite integrity_check为ok。
+
+测试中依次修正无选择奖励的FinishQuest默认索引、缺少新手木剑的1级夹具、战斗退出保护前仅发送一次LogOut；保留已通过的战斗/奖励进度继续检查，没有重建角色或重复安装。真实战斗用隔离低血目标验证计数与奖励，不能当成35级逐级实玩或真实Boss难度证明。Godot原生`--verify-list-polish`及三张截图验证10张榜单/真实截止时间、不同尺寸NPC图标、商城规格与展开符号，个人资产保持；NPC商品样本仅为客户端只读呈现，商城数据来自原TCP。
+
+行会复用`window-polish.py --permissions-only --resume=...`：证据`/private/var/folders/qh/qskd6jyn1ps4hyf5pv1b4g7m0000gn/T/mir2-heroes.presentation.windows.qyld763s/native-permissions.log`。实际成员行高/间距断言、无权限/部分权限/管理员原生界面、实时撤权和原TCP越权拒绝通过，截图目视确认权限不再被固定高度撑开。macOS输入法仍出现一次IMKCFRunLoopWakeUpReliable系统消息，未出现C#或Godot ERROR。
+
+仅修改源码和隔离版本，未安装default或替换其正在运行的程序。原25项未发布旧支线仍见`QUEST_AUDIT.md`，未将新增主线视作旧任务全部修复；未做长期多人/经济平衡或跨平台验证。误用不存在的`--quest-navigation-checks`曾落入全量兼容入口，在`AdministrationChecks.cs:31`的旧自定义存档截断夹具失败，本轮未处理，不计为全量兼容通过。
+
+最终独立整方案Release启用`RequireClientStartupAssets=true`，0警告/0错误；Debug兼容目标亦0警告/0错误。Python语法与`git diff --check`通过。本轮最终界面裁图见`output/list-quest-polish-20261203/preview.jpg`。
+
+## 宠物拾取、装备入口、原坐骑表现与名称等级色（2026-12-03）
+
+新装饰宠物装备即拾取，不再受旧半自动/分类过滤影响；逐件保护主人手丢物，可拾同格正常掉落，不可达目标有界退避。人物装备页左下36×32原空格显示宠物，左键卸下、右键换宠，英雄上下文隐藏；删除右侧宠物和旧道士召唤物界面。左下新增骑乘按钮，沿原命令与回执；复用原马库、骑手帧与三格跑步。NPC和商城只有多规格才显示分组层。场景名称11号、行会小字9号，独立订阅真实行会等级，九档由灰白至金色，不改旧包布局或宠物存档。
+
+独立候选`/private/tmp/mir2-item-lore.qwmq4pqo/source`最终整方案Debug构建启用`RequireClientStartupAssets=true`，零警告/错误。最终通过`--client-checks`2991项、`--equipment-appearance-checks`90项、`--follower-path-checks`32项、`--pet-ownership-checks`12项、`--pet-companion-checks`98项；保留原短装备数组夹具，修复新MountType读取的越界，不扩大数组掩盖问题。局部不可达采样约157.8ms/100次，只代表测试地图。未将旧全量Administration截断存档夹具失败计为通过。
+
+可复用隔离入口：
+
+```sh
+python3 Tests/Compatibility/pet-polish.py --program-root=<独立Debug候选> --test-root=<已有mir2-pet-system隔离目录>
+```
+
+证据`/private/tmp/mir2-pet-system.abui3c_e/polish`，续验日志`/private/tmp/mir2-pet-polish-native.log`及`/private/tmp/mir2-pet-polish-saved.log`。原生Godot/Metal与双原TCP验证已装备宠物卸下/重新装备、旧HUD不存在、旧模式包不能关闭新宠物拾取、另一玩家走到6格外丢金币/药水后宠物自行走去拾取；未发客户端PickUp代替宠物。使用克隆的旧宠物设置包，不让测试直接修改本地权威快照。真实上马/下马、站立及奔跑的马和骑手帧、三格原移动回执已截图核对。NPC样本为只读客户端呈现；商城逐类使用真实货架检查单件直显/多规格分组。完整服务端进程重启保留宠物等级/装备意图、坐骑编号/配件/金币及背包；CurrentDura按原坐骑忠诚允许休息自然恢复，其余资产精确比较，SQLite完整性为ok。
+
+`native.smaller-names-nine-guild-colours.png`核对11/9字号、原红白名和九档配色；九级仅客户端呈现样本，真实订阅另核对隔离角色实际等级。未在default修改行会等级或创建测试角色。
+
+default已正常保存、停服、完整备份至`runtime/backups/pet-polish-20261203-213243`，配套程序先暂存再原子替换，保留旧三端输出；Godot重新导入、正常客户端版本握手通过。本轮只更新程序，不重复调用内容安装。其后终端启动器重新构建并正常重启三端；最终采用当前管理进程号/归属标记复核，不再引用旧PID。1028个源码文件与候选一致、四端Shared及客户端/worker Core一致；200份Schema.Value内的档案身份/配置/意愿和设置/模型密钥保持，196档案启用，实际36名陪玩/36条worker原TCP连接及正常客户端TCP保持，世界1663物品/573怪物/463地图/391NPC/217任务/202账户、10张榜单及SQLite完整性正常。外部73154实例未动；最终记录为上述证据目录`default-verified.json`及备份内`verified.json`。
+
+未重复长期多人、全部坐骑外观、全地图拾取、真实怪物新掉落击杀链或跨平台图形验证；本轮旧HeroManagement/Social完整入口未全跑，旧声音0缺源提示亦未作为已修复项。
+
+## 宠物坐骑扩充、碎片恢复、骑战及商品图标/缩进（2026-12-03）
+
+宠物扩为20种、每种9级，坐骑使用Mount/00–46全部47种、每种9阶；旧鸡鹿模板、青骢马九阶编号和已有实物保留。升级仍走真实NPC确认，当前等级×10000金币及×10个对应碎片，1升2需10片，之后20至80片；先整体校验普通包/材料包，不足及不可用绑定/租赁材料不扣钱。装备生效的宠物及完好坐骑各按每级每秒恢复5HP/MP，可叠加，保留死亡/禁药/交易/租赁/禁宠及原上限，卡顿不追补。详情复用原装备卡，短说明不重复全部属性，不扩协议/存档。
+
+476种正常、有经验、非宠物怪物新增独立宠物/坐骑碎片，基础概率2%+等级×0.5%，上限50%，继续原全局倍率/掉宝结算。每怪新增外层表引用原掉落，原组合合并标志保持；鸡鹿普通碎片死亡落地、割取不重复。隔离实际解析476张表并逐根/分组核对19820条原规则一致；材料为原CraftingMaterial/999堆叠。安装预检47坐骑6768个站立/走跑帧及20宠物素材，未知自定义冲突拒绝，SQLite及文件提交失败一起回滚。
+
+骑乘问题修复三处：等级坐骑自备基础战铃，普通旧坐骑仍要求原配件；射击/施法也映射骑手MountAttack，部分坐骑缺攻击帧时保留原待机造型且不阻塞出手；战士骑乘不按原服会取消的两格刺杀停位/准备近战招式。原服务端伤害、PK、蓝量、冷却和骑乘技能限制不放宽。真实Godot以旧青骢马击杀割取鸡，拾取宠物自动收齐两种碎片；Shape46实际骑乘追击至相邻格、原HP及负伤害回执确认命中，缺攻击帧回退保持坐骑可见。
+
+逐一检查20宠物/47坐骑的67个图标，原Mount46的283×283画布实体仅占67×124，是过小的直接原因。图标改取斜侧站立帧，以AtlasTexture裁透明边，商店/背包/装备/详情共用；原场景纹理/偏移/动画不变，冷元数据到达前不缓存旧蛋/马图标或错误朝向。原生检查包含透明边人工样本、67个实际纹理与缓存身份、三种真实格子控件、装备宠物/坐骑悬停详情；已目视核对全量图及详情。
+
+按最新要求，NPC/商城顺序为图标、＋/－、正文。符号宽度按实际字体字号测量，子商品缩进同源、正文和父分组对齐，单件不留空符号栏，各交互状态相同，数量操作仍独立右侧。新增原生检查真实NPC展开/折叠、11→15→11字号自适应，商城全部5分类/6分组/73行和数量列无覆盖，资产保持；已目视核对NPC及商城截图。
+
+独立候选完整Debug方案、强制随包启动素材构建零警告/错误；623扩充、746宠物、2992客户端战斗/动画、90装备表现、32寻路、12归属检查通过。入口：
+
+```sh
+python3 Tests/Compatibility/pet-expansion.py --program-root=<独立Debug候选> --test-root=<已有隔离mir2-pet-system.expansion目录>
+```
+
+证据目录`/private/tmp/mir2-pet-system.expansion._xioy5ym`和`/private/tmp/mir2-pet-expansion-review`。SQL注入失败回滚、1570项扩充安装及再次0项、20种购买领养、9碎片不足拒绝、真实死亡掉落及自动拾取至10、两类各扣10片和10000金币、后续缺20片拒绝、坐骑编号/品种/配件保留均通过。完整服务端进程重启后20种宠物等级/装备意图、材料、背包、金币、装备编号/属性/配件精确保持；坐骑忠诚只允许原休息恢复，SQLite完整性为ok。阶段文件防重复安装/夹具/扣费，已完成升级后仅`--resume-combat`续验，不重购或重复升级。
+
+最初货架件数断言误计旧货，改为逐一核对完整品种；连续测试领养触发原五秒限流后降低测试频率，正式限制保持。试炼地图独立隔离旧卫兵；攻击确认改用目标实际HP/负伤害回执（本人不接收自己的ObjectAttack广播），RichTextLabel用GetParsedText读取实际内容。以上测试修正不放宽生产规则；已消费测试资产保留续验，未重置。
+
+default已正常保存、停服，完整备份`runtime/backups/pet-expansion-20261203-234539`，包含SQLite/world/清单/密钥；旧配套三端输出保留于各原目录旁`.pet-expansion-before-20261203-234539`。独立候选暂存后原子替换Server/配套worker/Admin/Client；保留已有Godot uid并导入新脚本。受保护入口实际安装1570项、再次0项，最终2106物品/735怪物/463地图/391NPC/217任务/202账户；原编号目录条目和非本次NPC脚本的原world文件保持。四端Shared与客户端/worker Core一致，200份Schema.Value内档案身份/配置/意愿及设置/模型密钥保持，真实客户端版本握手、陪玩原TCP恢复、SQLite完整性及外部隔离实例保持。记录见证据目录`default-installation.json`、`default-verified.json`及备份内`verified.json`，在线数随日程变化；未在default创建测试账户或消费真人资产。
+
+未逐职业/逐坐骑/逐技能长时实战、全地图拾取、长期经济或多人压力/跨平台图形验证；20种装饰宠物中部分原素材无召唤声音，缺源诊断保留，未伪造新声音。
+
+
+### 2026-12-04：物品拒绝原因、陪玩宠物坐骑与新任务
+
+独立候选 `/private/tmp/mir2-item-lore.qwmq4pqo/source`，强制随包基础素材构建，主目录未构建。新增 `--item-failure-checks` 覆盖服务端真实等级/职业/性别/负重/骑乘/重复学书/禁药/绑定拒绝、原失败不扣资产、说明包不能解锁/串唯一编号、协议往返、三项宠物成长及缩放、坐骑空槽/三格路线、NPC离开视野缓存与实际资格区分。扩展宠物扫描检查一级7格与九级15格真实范围；原宠物/碎片/成长/寻路/任务/英雄/自动学书/客户端/导航及NPC会话专项一并回归。
+
+`Tests/Companions/pets.py --program-root <候选> --reference <已停止的宠物扩充隔离版本>` 新建独立版本；只读复用libraries/sounds，地图实际复制（受管理相对路径不允许文件符号链接），SQLite backup克隆后仅隔离删除原陪玩配置。夹具明确注入富余金币、药品、十片碎片、已学技能与两项1只目标，验证实际TCP采购/领养/装备/双方升级、金币材料扣除/重启不重复、坐骑上马，以及连续两项成长主线和连续悬赏接交；不以夹具难度代替真实世界整条主线平衡。`--resume`只继续未完成阶段，`--native-only`不重放采购升级。
+
+证据 `/private/tmp/mir2-companions-pets-lzs0swyh`：真实购买、升级及完整重启日志；后续连续主线与悬赏、原生Godot/TCP对应等级60/40的拒绝、骑乘同族灵契不消耗切换已升级药师灵鼠、75%模型及“PetKeeper的宠物”场景名称均通过。截图 `native.item-failure-pet-growth.png` / `native.pet-growth-world.png`。先前失败分别定位为旧NPC访问冷却、夹具只写内存未写任务脚本/遗漏负编号交付链接，以及原VisibleLog视野缓存误用；均修正后复测。发现的仓库/交易期间赶路开盾越权在原判断处补保护。未做全职业长期坐骑战斗、全34任务真实难度通关、多人资源竞争或跨平台验证。
+
+最终候选全新隔离流程 `/private/tmp/mir2-companions-pets-w67p664e/result.json` 全部通过；5,196项相关专项与379项物品安全回归通过、零警告构建。最新一轮包含真实采购/碎片升级、完整重启、连续主线与连续悬赏、原生客户端截图；不会用前一轮程序的结果代替当前候选验证。
+
+default已正常保存/停服、完整备份并四端原子更新，备份`item-errors-pet-growth-20261204-091405`；463地图/2106物品/735怪物/391NPC/217任务/202账户及200陪玩档案配置、身份、设置和密钥逐项保持，世界定义/脚本未改，SQLite integrity_check=ok。Server/Admin恢复、原生客户端版本握手与worker原TCP实际重连已核对；外部73154实例未动。记录`/private/tmp/mir2-item-errors-review/default-verified.json`及`/private/tmp/mir2-item-errors-deployment.json`。原UI及短时流程验证不代表全34主线/全职业/长期多人平衡通过。
+
+
+## 陪玩宠骑自然使用、碎片降率与NPC近邻外观（2026-12-04）
+
+正式200陪玩审查发现旧通用发展会给英雄规划坐骑，执行采购却跳过宠骑；首购还被普通英雄发展及连续主线挤占。现在统一交专门宠骑计划，优先级仍低于保命补给、修理、已齐交付、筹资和明确行会行动。真实货架首购最多1件、已有红药、保留半数金币；已有宠物/灵契/坐骑不重购，两类碎片不作为普通余料回收或暂存到仅剩5片。原UseItem/装备/升级确认、金币材料及未知回执保护保持。
+
+476张自动碎片外层表基础率降90%，现为0.2%+怪物等级×0.05%、5%封顶，1级0.25%、20级1.2%、40级2.2%、80级4.2%、96级起5%；原全局掉率/掉宝继续结算，两种独立判定。真实引擎解析逐表核对概率与19820条原掉落不变，已有碎片不减少。精确识别两条自动说明替换为林小满/牧长风，手工说明保留。
+
+391NPC全图审查，同图切比雪夫64格内原有96对相同外观，52项显式修订后0对；额外比对实际像素避免不同图号同一造型。按原素材匹配身份，保留原编号、内部名、脚本、位置及纪念身份；宠物商人显示林小满/宠物买卖·升级、马倌牧长风/坐骑买卖·进阶。自定义冲突/缺帧拒绝、SQLite注入失败回滚、完整备份及幂等通过。真实Godot/TCP核对两姓名/职能/外观，32个新用素材库三朝向的全部站立/手势帧成功解码，并目视盟重截图。
+
+独立候选`/private/tmp/mir2-item-lore.qwmq4pqo/source`整方案Debug及强制随包启动素材构建0警告/0错误。专项5外观、59陪玩发展、56补给、58任务、136英雄、17鉴定、624宠骑扩充、748宠物/存档/权限、64失败原因、51对白、194NPC模板及379物品安全通过。最终真实集成`/private/tmp/mir2-companions-pets-rrulq44q/result.json`通过：16万金币且带主线，原TCP购宠购骑、灵契领养/装备、双方十碎片升级、骑乘、金币材料守恒及完整进程重启后不重复；连续两主线与两悬赏接交、原生失败提示/同族灵契切换/75%模型与主人名称均通过。全图证据`/private/tmp/mir2-npc-appearance-ugdzyfds/result.json`、`native.log`、`native.npc-revised-town.png`；没有以客户端拾取包代替宠物行为。
+
+首轮default正常保存、停服、完整SQLite/world/清单/密钥备份`runtime/backups/pet-npc-20261204-134803`，四端配套原子更新；实际安装52外观和478宠骑项（476表+2自动说明），重复均0。自然运行发现管理端同进程重启后Envir.NPCs残留旧实例，表现为旧商人ObjectID交替失败；启动清空旧列表修根因。新增`--npc-runtime-checks`走真实GameRuntime连续重启两次，均保持389个当轮实例且旧ObjectID全部退出，随后5外观/59发展重验通过。此检查区分391份NPC定义与实际加载的389个实例，不删除定义。
+
+最终再次正常保存、停服并完整备份`pet-npc-restart-20261204-135852`，只配套替换程序，不重放已完成内容安装；391份NPC逐项及全部world文件保持。463地图/2106物品/735怪物/391NPC/217任务/202账户、200份档案身份/配置/人工意图及设置/密钥保持，SQLite完整性、Shared四端/Core两端一致、原生客户端握手与陪玩原TCP恢复通过，外部隔离实例73154未动。巡检200档案时27名已装备等级坐骑，含自然2/3阶；正式已有buy/use/装备/骑乘及宠物升级成功回执，未GM补物、补金币或清人工/错误保护。最终采样16在线/16条worker连接只是重启后登录队列时点，不是恒定在线数。
+
+证据`/private/tmp/mir2-pet-npc-review/`：`unit-final.log`、`restart-build.log`、`restart-runtime.log`、`integration-final.log`、`npc-integration.log`、`natural-observation-*.json`、`final-natural-observation.json`、`restart-update/default-verified.json`及两份部署checkpoint。早期有一次误在主目录构建，后续均显式在独立候选构建，最终按正常停服完整替换及实际握手/TCP恢复核对，未把磁盘输出当作内存程序已更新。
+
+没有复跑全部兼容入口；旧Administration截断存档夹具的EndOfStream失败不计通过。原生仍有既存声音0缺源提示。未做全部200陪玩即时到店、全地图长途生存、长期碎片经济/多人竞争及跨平台图形验证。

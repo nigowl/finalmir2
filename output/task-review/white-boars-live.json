@@ -1,0 +1,96 @@
+[
+  {
+    "map": 203,
+    "task": [
+      {
+        "id": 5932,
+        "mapId": 203,
+        "mapName": "地下4层·石墓",
+        "monsterId": 175,
+        "monsterName": "白野猪0",
+        "x": 200,
+        "y": 200,
+        "count": 12,
+        "spread": 40,
+        "delayMinutes": 5,
+        "randomDelayMinutes": 0,
+        "direction": 0,
+        "route": "",
+        "saveTime": false,
+        "ticks": 0,
+        "alive": 12,
+        "secondsUntilSpawn": 300,
+        "version": "8c85948ba3ba59b1de8f3a4d558fa5798b3b6e00d85a4e131bdc7dcddd68ed8f"
+      }
+    ],
+    "rare": [
+      {
+        "id": 2760,
+        "mapId": 203,
+        "mapName": "地下4层·石墓",
+        "monsterId": 174,
+        "monsterName": "白野猪",
+        "x": 200,
+        "y": 200,
+        "count": 1,
+        "spread": 200,
+        "delayMinutes": 120,
+        "randomDelayMinutes": 0,
+        "direction": 0,
+        "route": "",
+        "saveTime": false,
+        "ticks": 0,
+        "alive": 1,
+        "secondsUntilSpawn": 3740,
+        "version": "420cb2898eed50fa36b3416255e280f8c1708c4225264542fa2acfb2d59d5c90"
+      }
+    ]
+  },
+  {
+    "map": 204,
+    "task": [
+      {
+        "id": 5933,
+        "mapId": 204,
+        "mapName": "地下5层·石墓",
+        "monsterId": 175,
+        "monsterName": "白野猪0",
+        "x": 200,
+        "y": 200,
+        "count": 12,
+        "spread": 40,
+        "delayMinutes": 5,
+        "randomDelayMinutes": 0,
+        "direction": 0,
+        "route": "",
+        "saveTime": false,
+        "ticks": 0,
+        "alive": 12,
+        "secondsUntilSpawn": 300,
+        "version": "16db6b44295d2bdfeca79a6b8d2e6e550078859ae94d481c6df1610a7eda1ed2"
+      }
+    ],
+    "rare": [
+      {
+        "id": 2776,
+        "mapId": 204,
+        "mapName": "地下5层·石墓",
+        "monsterId": 174,
+        "monsterName": "白野猪",
+        "x": 200,
+        "y": 200,
+        "count": 1,
+        "spread": 200,
+        "delayMinutes": 120,
+        "randomDelayMinutes": 0,
+        "direction": 0,
+        "route": "",
+        "saveTime": false,
+        "ticks": 0,
+        "alive": 1,
+        "secondsUntilSpawn": 3740,
+        "version": "ca25a17fa59f7959fa1627df63c152438db68103d434f27f501e461037e5e8f5"
+      }
+    ]
+  }
+]

@@ -6,6 +6,7 @@ namespace Mir2.Companion;
 
 public sealed partial class CompanionSession
 {
+    private string itemFailureReason = "";
     private string? pendingAsset;
     private ulong assetId;
     private int boughtItem;
@@ -18,12 +19,17 @@ public sealed partial class CompanionSession
         "storage-store"=>"存仓", "storage-take"=>"取回", "storage-split"=>"仓库拆分", "storage-password" or "storage-unlock"=>"仓库认证", "guild-create"=>"建会", "guild-join"=>"入会", "guild-register"=>"攻城报名", _=>"资产操作"};
     private async Task Asset(Packet packet, string kind, ulong id)
     {
+        itemFailureReason = "";
         pendingAsset=kind; assetId=id; assetSent=Environment.TickCount64; receivedPurchase=false;purchasePaid=false;
         await connection.Send(packet); nextAction=assetSent+500;
     }
     private async Task ApplyAssetResult(Packet packet)
     {
         if (pendingAsset == null) return;
+        if (packet is S.ItemActionFailure detail && detail.UniqueID == assetId &&
+            detail.Grid == (pendingAsset.StartsWith("hero-", StringComparison.Ordinal) ? MirGridType.HeroInventory : MirGridType.Inventory))
+        { itemFailureReason = detail.Reason; return; }
+        if (await CompanionCareResult(packet)) return;
         if (await PublicServiceResult(packet)) return;
         if(await StorageResult(packet))return;
         bool? success = packet switch
@@ -45,6 +51,7 @@ public sealed partial class CompanionSession
             S.SellItem p when pendingAsset=="sell" && p.UniqueID==assetId => p.Success,
             S.ItemRepaired p when pendingAsset=="repair" && p.UniqueID==assetId => true,
             S.ChangeQuest p when pendingAsset=="quest" && p.Quest.Id==(int)assetId => true,
+            S.BountyBoardState p when pendingAsset=="quest" && state.QuestDefinitions.TryGetValue((int)assetId, out var bounty) && TownBounty.Is(bounty.Group) => p.ActiveQuest == (int)assetId,
             S.GuildStatus p when pendingAsset is "guild-create" or "guild-join" && p.GuildName.Equals(pendingGuildName,StringComparison.OrdinalIgnoreCase) => true,
             _ => null
         };
@@ -57,18 +64,19 @@ public sealed partial class CompanionSession
             if(receivedPurchase&&purchasePaid)success=true;
         }
         if (success == null) return;
+        if (!success.Value && pendingAsset == "quest") { acceptedQuests.Remove((int)assetId); finishedQuests.Remove((int)assetId); }
         if (pendingAsset == "guild-register" && success.Value && Profile.Chat && state.InGuild && state.Guild?.MyRankId == 0)
             await connection.Send(new C.Chat { Message="!~已完成本会攻城报名，大家准备药品装备，临近原定战期按集结路线出征！" });
         if (pendingAsset=="appraise" && success.Value &&
             state.User!.Inventory.FirstOrDefault(item=>item?.UniqueID==assetId) is not {Identified:true})
             throw new InvalidDataException("鉴定成功回执与原装备状态不一致，停止资产操作。");
         // RepairItem 是原服先发的解锁包，成功还会跟随 ItemRepaired，不能提前当成拒绝。
-        if (!success.Value && pendingAsset!="buy") (pendingAsset.StartsWith("hero-",StringComparison.Ordinal)?heroRefused:refused).Add(assetId);
+        if (!success.Value && pendingAsset!="buy" && pendingAsset!="quest") (pendingAsset.StartsWith("hero-",StringComparison.Ordinal)?heroRefused:refused).Add(assetId);
         var restoreSlot=pendingAsset=="repair" && success.Value?repairSlot:-1;
         if (pendingAsset=="repair" || pendingAsset is "remove" or "hero-remove" && !success.Value) {repairItem=0;repairSlot=-1;}
         var heroWear = pendingAsset == "hero-equip" && success.Value ? state.Hero?.Equipment.FirstOrDefault(item => item?.UniqueID == assetId) : null;
         await report(new("asset",Profile.Id,Text:pendingAsset+":"+(success.Value?"成功":"拒绝"),
-            Reason: packet is S.Chat rejected ? rejected.Message : heroWear == null ? "" : $"英雄已装备{heroWear.Info.FriendlyName}（定义 {heroWear.ItemIndex}，编号 {assetId}）"));
+            Reason: !success.Value && itemFailureReason.Length > 0 ? itemFailureReason : packet is S.Chat rejected ? rejected.Message : heroWear == null ? "" : $"英雄已装备{heroWear.Info.FriendlyName}（定义 {heroWear.ItemIndex}，编号 {assetId}）"));
         if (pendingAsset=="buy" && !success.Value)
         {
             await report(new("goal-blocked",Profile.Id,Reason:((S.Chat)packet).Message,Text:Knowledge?.Goal?.Key??""));
@@ -94,7 +102,7 @@ public sealed partial class CompanionSession
     }
     private static int Slot(ItemType type) => type switch
     { ItemType.Weapon=>0, ItemType.Armour=>1, ItemType.Helmet=>2, ItemType.Torch=>3, ItemType.Necklace=>4,
-      ItemType.Bracelet=>5, ItemType.Ring=>7, ItemType.Amulet=>9, ItemType.Belt=>10, ItemType.Boots=>11, ItemType.Stone=>12, _=>-1 };
+      ItemType.Bracelet=>5, ItemType.Ring=>7, ItemType.Amulet=>9, ItemType.Belt=>10, ItemType.Boots=>11, ItemType.Stone=>12, ItemType.Mount=>13, _=>-1 };
     private bool MatchesIdentity(ItemInfo info)
     {
         var user=state.User!;
@@ -118,10 +126,12 @@ public sealed partial class CompanionSession
                 Mir2.Companions.CompanionInventoryRules.Caster(user.Magics.Select(m=>m.Spell)));
             if (slot>=0 && slot<user.Equipment.Length)
             {
+                if (await DismountForItems()) return true;
                 await Asset(new C.EquipItem{Grid=MirGridType.Inventory,UniqueID=item.UniqueID,To=slot},"equip",item.UniqueID); return true;
             }
             if (item.Info.Type==ItemType.Book && !user.Magics.Any(m=>(int)m.Spell==item.Info.Shape))
-            { await Asset(new C.UseItem{Grid=MirGridType.Inventory,UniqueID=item.UniqueID},"use",item.UniqueID); return true; }
+            {
+                if (await DismountForItems()) return true; await Asset(new C.UseItem{Grid=MirGridType.Inventory,UniqueID=item.UniqueID},"use",item.UniqueID); return true; }
         }
         return false;
     }

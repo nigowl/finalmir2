@@ -117,6 +117,11 @@ public abstract class Packet
             case (short)ClientPacketIds.RecycleItem: return new C.RecycleItem();
             case (short)ClientPacketIds.PublicShopBuy: return new C.PublicShopBuy();
             case (short)ClientPacketIds.QuestNavigationRequest: return new C.QuestNavigationRequest();
+            case (short)ClientPacketIds.ItemFailureRequest: return new C.ItemFailureRequest();
+            case (short)ClientPacketIds.BountyBoardRequest: return new C.BountyBoardRequest();
+            case (short)ClientPacketIds.AcceptBounty: return new C.AcceptBounty();
+            case (short)ClientPacketIds.GuildRallyRequest: return new C.GuildRallyRequest();
+            case (short)ClientPacketIds.GuildRallyResponse: return new C.GuildRallyResponse();
             case (short)ClientPacketIds.QuestTeleportRequest: return new C.QuestTeleportRequest();
             case (short)ClientPacketIds.CharacterLocationRequest:
                 return new C.CharacterLocationRequest();
@@ -129,6 +134,7 @@ public abstract class Packet
             case (short)ClientPacketIds.AutomaticCombatRequest: return new C.AutomaticCombatRequest();
             case (short)ClientPacketIds.OfflineHostingRequest: return new C.OfflineHostingRequest();
             case (short)ClientPacketIds.OfflineHostingClaim: return new C.OfflineHostingClaim();
+            case (short)ClientPacketIds.GuildLevelPresentationRequest: return new C.GuildLevelPresentationRequest();
             case (short)ClientPacketIds.ClientPresentationRequest: return new C.ClientPresentationRequest();
             case (short)ClientPacketIds.AppraiseEquipment: return new C.AppraiseEquipment();
             case (short)ClientPacketIds.StorageRequest: return new C.StorageRequest();
@@ -990,6 +996,10 @@ public abstract class Packet
             case (short)ServerPacketIds.RecycleItemResult: return new S.RecycleItemResult();
             case (short)ServerPacketIds.PublicShopResult: return new S.PublicShopResult();
             case (short)ServerPacketIds.QuestNavigation: return new S.QuestNavigation();
+            case (short)ServerPacketIds.ObjectGuildLevel: return new S.ObjectGuildLevel();
+            case (short)ServerPacketIds.ItemActionFailure: return new S.ItemActionFailure();
+            case (short)ServerPacketIds.BountyBoardState: return new S.BountyBoardState();
+            case (short)ServerPacketIds.GuildRallyInvitation: return new S.GuildRallyInvitation();
             case (short)ServerPacketIds.QuestTeleportResult: return new S.QuestTeleportResult();
             case (short)ServerPacketIds.CharacterLocation:
                 return new S.CharacterLocation();

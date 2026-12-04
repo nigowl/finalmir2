@@ -73,24 +73,23 @@ proxy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
 thread = threading.Thread(target=proxy.serve_forever, daemon=True)
 thread.start()
 try:
-    if not args.published_client:
-        subprocess.run(["dotnet", "build", "src/Client/Client.Godot.csproj", "-p:RequireClientStartupAssets=true",
-                        "--verbosity", "quiet"], cwd=root, check=True)
-    env = dict(os.environ, MIR2_CLIENT_CACHE=str(evidence / "cache"), MIR2_CLIENT_SETTINGS=str(evidence / "settings.json"))
-    godot = env.get("GODOT_BIN", "/Applications/Godot_mono.app/Contents/MacOS/Godot")
+    env = dict(os.environ, MIR2_CLIENT_CACHE=str(evidence / "cache"), MIR2_CLIENT_SETTINGS=str(evidence / "settings.json"),
+               MIR2_RUNTIME_ROOT=str(evidence / "runtime"))
+    env.pop("MIR2_LOGIN_ACCOUNT", None)
+    env.pop("MIR2_LOGIN_PASSWORD", None)
     check = "--verify-connection-failures" if args.connection_failures else "--verify-resource-startup"
-    launcher = [str(args.published_client.resolve() / "start.sh")] if args.published_client else [godot, "--path", str(root / "src/Client")]
+    launcher = [str(args.published_client.resolve() / "start.sh")] if args.published_client else [str(root / "start-client.sh")]
     smoke_args = ["--fixture-world"] if args.fixture_world else []
     with (evidence / "client.log").open("w") as output:
         mode = ["--headless"] if args.connection_failures else []
         result = subprocess.run([*launcher, *mode, "--max-fps", "60",
             "--log-file", str(evidence / "godot.log"), "--", check,
             f"--server=http://127.0.0.1:{proxy.server_port}", f"--screenshot={evidence / 'client.png'}", *smoke_args],
-            cwd=evidence, env=env, stdout=output, stderr=subprocess.STDOUT, timeout=180)
+            cwd=evidence, env=env, stdout=output, stderr=subprocess.STDOUT, timeout=240)
     log = (evidence / "client.log").read_text()
     print(log)
     marker = "PASS native connection retry" if args.connection_failures else "PASS native resource startup"
-    if result.returncode or marker not in log:
+    if result.returncode or marker not in log or "NullReferenceException" in log or "Failed loading resource:" in log:
         raise SystemExit(result.returncode or 1)
     assert not blocked, blocked
     if args.fixture_world:

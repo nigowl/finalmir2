@@ -84,7 +84,7 @@ VersionDirectory 是完整版本目录，支持绝对路径；相对路径始终
 
 管理密钥文件与 `MIR2_ADMIN_KEY` 均不限制非空密钥长度，单字符或短密钥也可使用；空白环境变量沿用文件配置，空白文件拒绝启动。读取已有密钥不会重置或改写它，未提供密钥时仍生成64位十六进制随机值。文件600/目录700权限、固定时间比较、登录限流、防伪/Cookie及版本校验保持不变；公网使用短密钥时更容易被猜中。
 
-根目录 start-server.sh、start-admin.sh、start-client.sh 是 Debug/Development 开发入口，先构建并安全替换所属实例，默认使用 data/versions/default；管理仅本机开发免密。publish.sh 和发布程序仍为 Release，管理密钥登录不变。
+根目录 start-server.sh、start-admin.sh、start-client.sh 是 Debug/Development 开发入口，先构建并安全替换所属实例，默认使用 data/versions/default；管理仅本机开发免密。客户端编译后先执行Godot无界面资源导入，再停止旧客户端并运行；`dotnet build`不会生成PNG/字体的Godot导入缓存，不能省略此步骤。构建或导入失败保留旧实例。publish.sh 和发布程序仍为 Release，管理密钥登录不变。
 
 ## 增加玩法版本
 

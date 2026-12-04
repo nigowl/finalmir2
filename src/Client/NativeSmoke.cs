@@ -28,7 +28,12 @@ public partial class NativeSmoke : Node
                 return;
             }
             Client.EffectPlayed += id => effectsPlayed.Add(id);
+            if (OS.GetCmdlineUserArgs().Contains("--verify-map-connections")) { await VerifyMapConnections(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-item-services")) { await VerifyItemServices(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-npc-appearances")) { await VerifyNpcAppearances(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-item-failures")) { await VerifyItemFailures(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-companion-pets")) { await VerifyCompanionPets(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-list-polish")) { await VerifyListPolish(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-window-polish")) { await VerifyWindowPolish(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-equipment-sets")) { await VerifyEquipmentSets(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-item-prices")) { await VerifyItemPrices(); return; }

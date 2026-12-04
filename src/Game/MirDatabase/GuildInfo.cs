@@ -8,7 +8,7 @@ namespace Server.MirDatabase
     {
         public int GuildIndex = 0;
         public string Name = "";
-        public byte Level = 0;
+        public byte Level = 1;
         public byte SparePoints = 0;
         public long Experience = 0;
         public uint Gold = 0;
@@ -60,20 +60,7 @@ namespace Server.MirDatabase
             Membercount++;
             NeedSave = true;
 
-            if (Level < Settings.Guild_ExperienceList.Count)
-            {
-                MaxExperience = Settings.Guild_ExperienceList[Level];
-            }
-
-            if (Name == Settings.NewbieGuild)
-            {
-                MemberCap = Settings.NewbieGuildMaxSize;
-                Level = 21;
-            }
-            else if(Level < Settings.Guild_MembercapList.Count)
-            {
-                MemberCap = Settings.Guild_MembercapList[Level];
-            }
+            RefreshProgression();
 
             FlagColour = Color.FromArgb(255, Envir.Random.Next(255), Envir.Random.Next(255), Envir.Random.Next(255));
         }
@@ -156,19 +143,7 @@ namespace Server.MirDatabase
                 Notice.Add(reader.ReadString());
             }
 
-            if (Level < Settings.Guild_ExperienceList.Count)
-            {
-                MaxExperience = Settings.Guild_ExperienceList[Level];
-            }
-
-            if (Name == Settings.NewbieGuild)
-            {
-                MemberCap = Settings.NewbieGuildMaxSize;
-            }
-            else if (Level < Settings.Guild_MembercapList.Count)
-            {
-                MemberCap = Settings.Guild_MembercapList[Level];
-            }
+            RefreshProgression();
 
             if (version > 72)
             {
@@ -184,6 +159,15 @@ namespace Server.MirDatabase
                 GTPrice = reader.ReadInt32();
                 GTBegin = DateTime.FromBinary(reader.ReadInt64());
             }
+        }
+
+        public void RefreshProgression()
+        {
+            var level = Helpers.GuildLevelRules.Level(Level);
+            if (level != Level) NeedSave = true;
+            Level = level;
+            MemberCap = Helpers.GuildLevelRules.Capacity(level);
+            MaxExperience = Helpers.GuildLevelRules.NextExperience(level);
         }
 
         public void Save(BinaryWriter writer)

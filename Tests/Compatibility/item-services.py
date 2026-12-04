@@ -19,6 +19,7 @@ mode.add_argument('--presentation-only', action='store_true')
 mode.add_argument('--equipment-slots-only', action='store_true')
 mode.add_argument('--equipment-recycle-settings-only', action='store_true')
 mode.add_argument('--interaction-only', action='store_true')
+mode.add_argument('--hero-portrait-only', action='store_true')
 args = parser.parse_args()
 program = args.program_root.resolve()
 source = args.source_data.resolve()
@@ -108,6 +109,9 @@ try:
         '--screenshot=' + str(root / 'client.png')]
     if not args.presentation_only and not args.equipment_slots_only and not args.equipment_recycle_settings_only:
         run(base + ['--verify-hero-portrait'], 'native-hero-border', timeout=180)
+        if args.hero_portrait_only:
+            print('PASS 英雄头像、512px素材、血蓝环及原TCP交互专项。', flush=True)
+            raise SystemExit(0)
     client = base + ['--verify-item-services', '--services-record=' + str(root / 'assets.json')]
     if args.interaction_only:
         run(client + ['--verify-item-presentation', '--verify-game-interactions'], 'native-game-interactions', timeout=180)

@@ -963,18 +963,14 @@ namespace Server.MirObjects
         {
             return false;
         }
-        protected bool TryLuckWeapon()
+        protected bool TryLuckWeapon(Action<string> rejection = null)
         {
+            bool Deny(string reason) { rejection?.Invoke(reason); return false; }
             var item = Info.Equipment[(int)EquipmentSlot.Weapon];
-
-            if (item == null || item.AddedStats[Stat.Luck] >= 7)
-                return false;
-
-            if (item.Info.Bind.HasFlag(BindMode.DontUpgrade))
-                return false;
-
-            if (item.RentalInformation != null && item.RentalInformation.BindingFlags.HasFlag(BindMode.DontUpgrade))
-                return false;
+            if (item == null) return Deny("尚未装备武器，请先装备要祝福的武器。");
+            if (item.AddedStats[Stat.Luck] >= 7) return Deny("武器已达到祝福上限（幸运+7）。");
+            if (item.Info.Bind.HasFlag(BindMode.DontUpgrade) || item.RentalInformation?.BindingFlags.HasFlag(BindMode.DontUpgrade) == true)
+                return Deny("该武器的绑定或租赁规则禁止祝福。");
 
             string message = String.Empty;
             ChatType chatType;
@@ -1021,155 +1017,41 @@ namespace Server.MirObjects
 
             return true;
         }
-        protected bool CanUseItem(UserItem item)
+        private bool CheckItemRequirements(UserItem item, Action<string> rejection)
         {
-            if (item == null || item.Count < 1 ||
-                (item.RentalInformation != null && item.RentalInformation.BindingFlags != BindMode.None)) return false;
-
-            switch (Gender)
+            bool Deny(string reason) { rejection?.Invoke(reason); return false; }
+            var gender = Gender == MirGender.Male ? RequiredGender.Male : RequiredGender.Female;
+            if (!item.Info.RequiredGender.HasFlag(gender))
+                return Deny("仅限" + (Gender == MirGender.Male ? "女性" : "男性") + "角色使用。");
+            var requiredClass = Class switch { MirClass.Warrior => RequiredClass.Warrior, MirClass.Wizard => RequiredClass.Wizard,
+                MirClass.Taoist => RequiredClass.Taoist, MirClass.Assassin => RequiredClass.Assassin, MirClass.Archer => RequiredClass.Archer, _ => RequiredClass.None };
+            if (requiredClass != RequiredClass.None && !item.Info.RequiredClass.HasFlag(requiredClass))
             {
-                case MirGender.Male:
-                    if (!item.Info.RequiredGender.HasFlag(RequiredGender.Male))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NotFemale), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case MirGender.Female:
-                    if (!item.Info.RequiredGender.HasFlag(RequiredGender.Female))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NotMale), ChatType.System);
-                        return false;
-                    }
-                    break;
+                var names = new[] { (RequiredClass.Warrior, "战士"), (RequiredClass.Wizard, "法师"), (RequiredClass.Taoist, "道士"),
+                    (RequiredClass.Assassin, "刺客"), (RequiredClass.Archer, "弓箭手") };
+                return Deny("职业不符，仅限" + string.Join("、", names.Where(pair => item.Info.RequiredClass.HasFlag(pair.Item1)).Select(pair => pair.Item2)) + "使用。");
             }
-
-            switch (Class)
+            var type = item.Info.RequiredType;
+            var amount = item.Info.RequiredAmount;
+            if (type == RequiredType.Level && Level < amount) return Deny($"需要{amount}级，当前{Level}级。");
+            if (type == RequiredType.MaxLevel && Level > amount) return Deny($"最高允许{amount}级，当前{Level}级。");
+            var (stat, name) = type switch
             {
-                case MirClass.Warrior:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Warrior))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.WarriorsCannotUseItem), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case MirClass.Wizard:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Wizard))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.WizardsCannotUseItem), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case MirClass.Taoist:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Taoist))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaoistsCannotUseItem), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case MirClass.Assassin:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Assassin))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.AssassinsCannotUseItem), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case MirClass.Archer:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Archer))
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.ArchersCannotUseItem), ChatType.System);
-                        return false;
-                    } 
-                    break;
-            }
-
-            switch (item.Info.RequiredType)
-            {
-                case RequiredType.Level:
-                    if (Level < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.LowLevel), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MaxAC:
-                    if (Stats[Stat.MaxAC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNotEnoughAC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MaxMAC:
-                    if (Stats[Stat.MaxMAC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNotEnoughMAC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MaxDC:
-                    if (Stats[Stat.MaxDC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.LowDC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MaxMC:
-                    if (Stats[Stat.MaxMC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.LowMC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MaxSC:
-                    if (Stats[Stat.MaxSC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.LowSC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MaxLevel:
-                    if (Level > item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouExceededMaxLevel), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MinAC:
-                    if (Stats[Stat.MinAC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNoBaseAC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MinMAC:
-                    if (Stats[Stat.MinMAC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNoBaseMAC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MinDC:
-                    if (Stats[Stat.MinDC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNoBaseDC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MinMC:
-                    if (Stats[Stat.MinMC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNoBaseMC), ChatType.System);
-                        return false;
-                    }
-                    break;
-                case RequiredType.MinSC:
-                    if (Stats[Stat.MinSC] < item.Info.RequiredAmount)
-                    {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouNoBaseSC), ChatType.System);
-                        return false;
-                    }
-                    break;
-            }
+                RequiredType.MaxAC => (Stat.MaxAC, "防御上限"), RequiredType.MaxMAC => (Stat.MaxMAC, "魔防上限"),
+                RequiredType.MaxDC => (Stat.MaxDC, "攻击上限"), RequiredType.MaxMC => (Stat.MaxMC, "魔法上限"), RequiredType.MaxSC => (Stat.MaxSC, "道术上限"),
+                RequiredType.MinAC => (Stat.MinAC, "防御下限"), RequiredType.MinMAC => (Stat.MinMAC, "魔防下限"),
+                RequiredType.MinDC => (Stat.MinDC, "攻击下限"), RequiredType.MinMC => (Stat.MinMC, "魔法下限"), RequiredType.MinSC => (Stat.MinSC, "道术下限"),
+                _ => (Stat.MinAC, "")
+            };
+            return name.Length == 0 || Stats[stat] >= amount || Deny($"需要{name}{amount}，当前{Stats[stat]}。");
+        }
+        protected bool CanUseItem(UserItem item, Action<string> rejection = null)
+        {
+            bool Deny(string reason) { if (rejection != null) rejection(reason); else ReceiveChat(reason, ChatType.Hint); return false; }
+            void Explain(string reason) { Deny(reason); }
+            if (item?.Info == null || item.Count < 1) return Deny("物品已不存在或数量不足，请刷新背包。");
+            if (item.RentalInformation != null && item.RentalInformation.BindingFlags != BindMode.None) return Deny("该租赁物品的绑定规则禁止使用。");
+            if (!CheckItemRequirements(item, Explain)) return false;
 
             switch (item.Info.Type)
             {
@@ -1179,29 +1061,25 @@ namespace Server.MirObjects
                         case 0:
                             if (CurrentMap.Info.NoEscape)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanNotDungeon), ChatType.System);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanNotDungeon));
                             }
                             break;
                         case 1:
                             if (CurrentMap.Info.NoTownTeleport)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NoTownTeleport), ChatType.System);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NoTownTeleport));
                             }
                             break;
                         case 2:
                             if (CurrentMap.Info.NoRandom)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanNotRandom), ChatType.System);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanNotRandom));
                             }
                             break;
                         case 6:
                             if (!Dead)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotResurrection), ChatType.Hint);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotResurrection));
                             }
                             break;
                         case 10:
@@ -1210,22 +1088,19 @@ namespace Server.MirObjects
 
                                 if (MyGuild == null)
                                 {
-                                    ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouMustBeInGuildToUseSkill), ChatType.Hint);
-                                    return false;
+                                    return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouMustBeInGuildToUseSkill));
                                 }
                                 if (MyGuildRank != MyGuild.Ranks[0])
                                 {
-                                    ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouMustBeGuildLeaderToUseSkill), ChatType.Hint);
-                                    return false;
+                                    return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouMustBeGuildLeaderToUseSkill));
                                 }
                                 GuildBuffInfo buffInfo = Envir.FindGuildBuffInfo(skillId);
 
-                                if (buffInfo == null) return false;
+                                if (buffInfo == null) return Deny("该行会技能定义不存在，请联系管理员。");
 
                                 if (MyGuild.BuffList.Any(e => e.Info.Id == skillId))
                                 {
-                                    ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YourGuildAlreadyHasSkill), ChatType.Hint);
-                                    return false;
+                                    return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YourGuildAlreadyHasSkill));
                                 }
                             }
                             break;
@@ -1234,15 +1109,14 @@ namespace Server.MirObjects
                 case ItemType.Potion:
                     if (CurrentMap.Info.NoDrug)
                     {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouCannotUsePotionsHere), ChatType.System);
-                        return false;
+                        return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouCannotUsePotionsHere));
                     }
                     break;
 
                 case ItemType.Book:
                     if (Info.Magics.Any(t => t.Spell == (Spell)item.Info.Shape))
                     {
-                        return false;
+                        return Deny("已经学会此技能，无需重复使用技能书。");
                     }
                     break;
                 case ItemType.Saddle:
@@ -1252,8 +1126,7 @@ namespace Server.MirObjects
                 case ItemType.Reins:
                     if (Info.Equipment[(int)EquipmentSlot.Mount] == null)
                     {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanOnlyUseWithMount), ChatType.System);
-                        return false;
+                        return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanOnlyUseWithMount));
                     }
                     break;
                 case ItemType.Hook:
@@ -1263,8 +1136,7 @@ namespace Server.MirObjects
                 case ItemType.Reel:
                     if (Info.Equipment[(int)EquipmentSlot.Weapon] == null || !Info.Equipment[(int)EquipmentSlot.Weapon].Info.IsFishingRod)
                     {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanOnlyUseWithFishingRod), ChatType.System);
-                        return false;
+                        return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanOnlyUseWithFishingRod));
                     }
                     break;
                 case ItemType.Socket:
@@ -1273,22 +1145,20 @@ namespace Server.MirObjects
                     switch (item.Info.Shape)
                     {
                         case 20://mirror rename creature
-                            if (Info.IntelligentCreatures.Count == 0) return false;
+                            if (Info.IntelligentCreatures.Count == 0) return Deny("尚未拥有宠物，无法使用宠物改名道具。");
                             break;
                         case 21://creature stone
                             break;
                         case 22://nuts maintain food levels
                             if (!CreatureSummoned)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanUseWithSummonedCreature), ChatType.System);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanUseWithSummonedCreature));
                             }
                             break;
                         case 23://basic creature food
                             if (!CreatureSummoned)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanUseWithSummonedCreature), ChatType.System);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanUseWithSummonedCreature));
                             }
                             else
                             {
@@ -1300,18 +1170,16 @@ namespace Server.MirObjects
                                     if (pet.PetType != SummonedCreatureType) continue;
                                     if (pet.Fullness > 9900)
                                     {
-                                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.PetIsNotHungry), pet.Name), ChatType.System);
-                                        return false;
+                                        return Deny(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.PetIsNotHungry), pet.Name));
                                     }
                                     return true;
                                 }
-                                return false;
+                                return Deny("当前召唤宠物尚未到场，请稍后再使用宠物用品。");
                             }
                         case 24://wonderpill vitalize creature
                             if (!CreatureSummoned)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanUseWithSummonedCreature), ChatType.System);
-                                return false;
+                                return Deny(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanUseWithSummonedCreature));
                             }
                             else
                             {
@@ -1323,12 +1191,11 @@ namespace Server.MirObjects
                                     if (pet.PetType != SummonedCreatureType) continue;
                                     if (pet.Fullness > 0)
                                     {
-                                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.PetDoesNotNeedVitalize), pet.Name), ChatType.System);
-                                        return false;
+                                        return Deny(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.PetDoesNotNeedVitalize), pet.Name));
                                     }
                                     return true;
                                 }
-                                return false;
+                                return Deny("当前召唤宠物尚未到场，请稍后再使用宠物用品。");
                             }
                         case 25://Strongbox
                             break;
@@ -1340,9 +1207,10 @@ namespace Server.MirObjects
                     break;
             }
 
-            if (RidingMount && item.Info.Type != ItemType.Scroll && item.Info.Type != ItemType.Potion)
+            if (RidingMount && item.Info.Type != ItemType.Scroll && item.Info.Type != ItemType.Potion &&
+                !(item.Info.Type == ItemType.Pets && PetCompanions.IsPet((IntelligentCreatureType)item.Info.Shape)))
             {
-                return false;
+                return Deny("骑乘时不能使用此物品，请先下马。");
             }
 
             return true;
@@ -1748,6 +1616,7 @@ namespace Server.MirObjects
             Stats[Stat.AttackSpeed] += Settings.PlayerAttackSpeedBonus;
             RefreshBagWeight();
             RefreshEquipmentStats();
+            if (this is PlayerObject && CreatureSummoned) Stats.Add(PetCompanions.Bonus(SummonedCreatureType));
             RefreshItemSetStats();
             RefreshMirSetStats();
             RefreshConfiguredSetStats();
@@ -4432,7 +4301,7 @@ namespace Server.MirObjects
                 return;
             }
 
-            if (Pets.Count(x => x.Race == ObjectType.Monster) >= 2) return;
+            if (Pets.Count(x => x.Race == ObjectType.Monster && !x.Dead) >= 2) return;
 
             UserItem item = GetAmulet(1);
             if (item == null) return;
@@ -4481,7 +4350,7 @@ namespace Server.MirObjects
                 return;
             }
 
-            if (Pets.Count(x => x.Race == ObjectType.Monster) >= 2) return;
+            if (Pets.Count(x => x.Race == ObjectType.Monster && !x.Dead) >= 2) return;
 
             UserItem item = GetAmulet(5);
             if (item == null) return;
@@ -4732,7 +4601,7 @@ namespace Server.MirObjects
                 return;
             }
 
-            if (Pets.Count(x => x.Race == ObjectType.Monster) >= 2) return;
+            if (Pets.Count(x => x.Race == ObjectType.Monster && !x.Dead) >= 2) return;
 
             UserItem item = GetAmulet(2);
             if (item == null) return;
@@ -6710,7 +6579,7 @@ namespace Server.MirObjects
                         return;
                     }
 
-                    if (Pets.Count(x => x.Race == ObjectType.Monster) >= 2) return;
+                    if (Pets.Count(x => x.Race == ObjectType.Monster && !x.Dead) >= 2) return;
 
                     //left it in for future summon amulets
                     //UserItem item = GetAmulet(5);
@@ -7687,169 +7556,85 @@ namespace Server.MirObjects
 
             return true;
         }
-        public bool CanEquipItem(UserItem item, int slot, bool checkWeight = true)
+        public bool CanEquipItem(UserItem item, int slot, bool checkWeight = true, Action<string> rejection = null)
         {
+            bool Deny(string reason) { rejection?.Invoke(reason); return false; }
+            if (item?.Info == null) return Deny("装备已不存在，请刷新背包。");
+            if (slot < 0 || slot >= Info.Equipment.Length) return Deny("目标装备格无效。");
             switch ((EquipmentSlot)slot)
             {
                 case EquipmentSlot.Weapon:
                     if (item.Info.Type != ItemType.Weapon)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Armour:
                     if (item.Info.Type != ItemType.Armour)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Helmet:
                     if (item.Info.Type != ItemType.Helmet)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Torch:
                     if (item.Info.Type != ItemType.Torch)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Necklace:
                     if (item.Info.Type != ItemType.Necklace)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.BraceletL:
                     if (item.Info.Type != ItemType.Bracelet)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.BraceletR:
                     if (item.Info.Type != ItemType.Bracelet && item.Info.Type != ItemType.Amulet)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.RingL:
                 case EquipmentSlot.RingR:
                     if (item.Info.Type != ItemType.Ring)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Amulet:
                     if (item.Info.Type != ItemType.Amulet)// || item.Info.Shape == 0
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Boots:
                     if (item.Info.Type != ItemType.Boots)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Belt:
                     if (item.Info.Type != ItemType.Belt)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Stone:
                     if (item.Info.Type != ItemType.Stone)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 case EquipmentSlot.Mount:
                     if (item.Info.Type != ItemType.Mount)
-                        return false;
+                        return Deny("此物品不能穿戴到所选装备格。");
                     break;
                 default:
-                    return false;
+                    return Deny("此物品不能穿戴到所选装备格。");
             }
 
 
-            switch (Gender)
-            {
-                case MirGender.Male:
-                    if (!item.Info.RequiredGender.HasFlag(RequiredGender.Male))
-                        return false;
-                    break;
-                case MirGender.Female:
-                    if (!item.Info.RequiredGender.HasFlag(RequiredGender.Female))
-                        return false;
-                    break;
-            }
-
-
-            switch (Class)
-            {
-                case MirClass.Warrior:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Warrior))
-                        return false;
-                    break;
-                case MirClass.Wizard:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Wizard))
-                        return false;
-                    break;
-                case MirClass.Taoist:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Taoist))
-                        return false;
-                    break;
-                case MirClass.Assassin:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Assassin))
-                        return false;
-                    break;
-                case MirClass.Archer:
-                    if (!item.Info.RequiredClass.HasFlag(RequiredClass.Archer))
-                        return false;
-                    break;
-            }
-
-            switch (item.Info.RequiredType)
-            {
-                case RequiredType.Level:
-                    if (Level < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MaxAC:
-                    if (Stats[Stat.MaxAC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MaxMAC:
-                    if (Stats[Stat.MaxMAC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MaxDC:
-                    if (Stats[Stat.MaxDC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MaxMC:
-                    if (Stats[Stat.MaxMC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MaxSC:
-                    if (Stats[Stat.MaxSC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MaxLevel:
-                    if (Level > item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MinAC:
-                    if (Stats[Stat.MinAC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MinMAC:
-                    if (Stats[Stat.MinMAC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MinDC:
-                    if (Stats[Stat.MinDC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MinMC:
-                    if (Stats[Stat.MinMC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-                case RequiredType.MinSC:
-                    if (Stats[Stat.MinSC] < item.Info.RequiredAmount)
-                        return false;
-                    break;
-            }
+            if (!CheckItemRequirements(item, rejection)) return false;
 
             if (checkWeight && (item.Info.Type == ItemType.Weapon || item.Info.Type == ItemType.Torch))
             {
                 if (item.Weight - (Info.Equipment[slot] != null ? Info.Equipment[slot].Weight : 0) + CurrentHandWeight > Stats[Stat.HandWeight])
-                    return false;
+                    return Deny($"手持负重不足：穿戴后{item.Weight - (Info.Equipment[slot]?.Weight ?? 0) + CurrentHandWeight:0.##}，上限{Stats[Stat.HandWeight]}。");
             }
             else if (checkWeight)
                 if (item.Weight - (Info.Equipment[slot] != null ? Info.Equipment[slot].Weight : 0) + CurrentWearWeight > Stats[Stat.WearWeight])
-                return false;
+                return Deny($"穿戴负重不足：穿戴后{item.Weight - (Info.Equipment[slot]?.Weight ?? 0) + CurrentWearWeight:0.##}，上限{Stats[Stat.WearWeight]}。");
 
             if (RidingMount && item.Info.Type != ItemType.Torch)
             {
-                return false;
+                return Deny("骑乘时不能更换此装备，请先下马。");
             }
 
             return true;

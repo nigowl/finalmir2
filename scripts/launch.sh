@@ -82,6 +82,10 @@ esac
 BUILD_ARGS=(--configuration "$CONFIG" --nologo --verbosity quiet -m:1 --disable-build-servers)
 if [ "$ROLE" = client ]; then BUILD_ARGS+=(-p:RequireClientStartupAssets=true); fi
 dotnet build "$PROJECT" "${BUILD_ARGS[@]}"
+if [ "$ROLE" = client ]; then
+  # dotnet只编译C#，新增PNG/字体须由Godot导入；失败时仍保留旧实例。
+  "$GODOT" --headless --editor --path "$ROOT/src/Client" --import --quit
+fi
 owned() {
   local pid="$1" command executable
   [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" != "$$" ] || return 1

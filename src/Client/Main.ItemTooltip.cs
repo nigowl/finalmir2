@@ -5,7 +5,7 @@ public partial class Main
 {
     private string ItemText(UserItem item) => string.Join('\n', new[] { ItemPresentation.Name(item) }
         .Append(ItemPresentation.Category(item)).Concat(ItemPresentation.Stats(item)).Concat(ItemPresentation.Requirements(item, State, HeroInventoryContext).Select(requirement => requirement.Text))
-        .Append(ItemPresentation.Details(item)).Append(item.Info?.ToolTip ?? ""));
+        .Append(ItemPresentation.Details(item)).Append(item.Info == null ? "" : ItemDescriptions.Text(item.Info)));
 
     private void ItemTooltip(Button button, UserItem? item, string empty = "空格")
     {
@@ -81,7 +81,9 @@ public partial class Main
                 BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
                 ContentMarginLeft = 3, ContentMarginRight = 3, ContentMarginTop = 3, ContentMarginBottom = 3 });
             frame.AddChild(inset);
-            var image = Picture(inset, "Items", item.Info.Image, 0, 0);
+            var image = new ItemIconRect { Assets = Assets, Info = item.Info, Texture = Assets.ItemIcon(item.Info),
+                MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.Nearest };
+            inset.AddChild(image);
             image.Name = "ItemTooltipImage"; image.CustomMinimumSize = new Vector2(32, 32);
             image.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize; image.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
             image.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
@@ -108,6 +110,22 @@ public partial class Main
             }
             text.AddText("\n");
         }
+        var petType = item.Info?.Type == ItemType.Pets ? (IntelligentCreatureType)item.Info.Shape : IntelligentCreatureType.None;
+        var companionLevel = PetCompanions.IsPet(petType) ? PetCompanions.Level(petType) : PetCompanions.MountLevel(item.Info);
+        if (companionLevel > 0)
+        {
+            column.AddChild(new ItemTooltipSeparator()); text = MakeText(column, "CompanionProperties");
+            Line("[随行属性]：", sectionColour);
+            if (PetCompanions.IsPet(petType))
+            {
+                Line($"生命 +{companionLevel * 10}　魔力 +{companionLevel * 5}");
+                Line($"自动拾取间隔 {PetCompanions.PickupMilliseconds(petType) / 1000.0:0.0}秒");
+            }
+            var recovery = PetCompanions.RecoveryPerSecond(companionLevel);
+            Line($"每秒恢复生命 {recovery}　魔力 {recovery}");
+            if (!PetCompanions.IsPet(petType)) Line("自带鞍具与战铃，可骑乘作战");
+            Line("装备后生效", new Color("b8b0a2"));
+        }
         if (EquipmentAppraisal.SpecialText(item) is { Length: > 0 } special)
         {
             column.AddChild(new ItemTooltipSeparator()); text = MakeText(column, "ItemSpecialProperties");
@@ -120,10 +138,11 @@ public partial class Main
             Line("[使用要求]：", sectionColour);
             foreach (var requirement in requirements) Line(requirement.Text, requirement.Met ? null : new Color("ff6060"));
         }
-        if (candidate == null && !string.IsNullOrWhiteSpace(item.Info?.ToolTip) && (item.Info.ToolTip.Trim().Contains('\n') || item.Info.ToolTip.Trim().Length > 20))
+        var fullDescription = item.Info == null ? "" : ItemDescriptions.Text(item.Info);
+        if (candidate == null && (fullDescription.Trim().Contains('\n') || fullDescription.Trim().Length > 20))
         {
             column.AddChild(new ItemTooltipSeparator()); text = MakeText(column, "ItemDescription");
-            Line("[物品说明]：", sectionColour); Line(item.Info.ToolTip);
+            Line("[物品说明]：", sectionColour); Line(fullDescription);
         }
         var setLines = EquipmentSetPresentation.Lines(item, State.EquipmentSets, SubjectEquipment, State.Items).ToArray();
         if (setLines.Length > 0)

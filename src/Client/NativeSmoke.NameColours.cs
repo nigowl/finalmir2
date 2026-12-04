@@ -95,11 +95,11 @@ public partial class NativeSmoke
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var font = ThemeDB.FallbackFont; var anchor = Client.World.NameAnchor(actor, Environment.TickCount64);
-        anchor.Y += (font.GetAscent(12) - font.GetDescent(12)) / 2;
-        var width = font.GetStringSize(actor.Name, fontSize: 12).X;
+        anchor.Y += (font.GetAscent(GuildNamePresentation.NameSize) - font.GetDescent(GuildNamePresentation.NameSize)) / 2;
+        var width = font.GetStringSize(actor.Name, fontSize: GuildNamePresentation.NameSize).X;
         using var image = GetViewport().GetTexture().GetImage(); var scale = image.GetWidth() / 1024f;
         var matches = 0;
-        for (var y = (int)((anchor.Y - font.GetAscent(12)) * scale); y < (anchor.Y + font.GetDescent(12)) * scale; y++)
+        for (var y = (int)((anchor.Y - font.GetAscent(GuildNamePresentation.NameSize)) * scale); y < (anchor.Y + font.GetDescent(GuildNamePresentation.NameSize)) * scale; y++)
         for (var x = (int)((anchor.X - width / 2) * scale); x < (anchor.X + width / 2) * scale; x++)
         {
             var pixel = image.GetPixel(x, y);

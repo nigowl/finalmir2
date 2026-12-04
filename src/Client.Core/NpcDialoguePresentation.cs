@@ -16,7 +16,7 @@ public static class NpcDialoguePresentation
         foreach (var original in page.SelectMany(raw => raw.Replace("\r", "").Split('\n')))
         {
             var removed = false;
-            var line = Links.Replace(original, match =>
+            var line = Links.Replace(ChineseText.Name(original), match =>
             {
                 var caption = PlainText(match.Groups[1].Value).Trim();
                 var key = match.Groups[2].Value.Split('/')[0];
@@ -32,6 +32,7 @@ public static class NpcDialoguePresentation
                 line = Regex.Replace(line, @"(?<=>)\s*[-|·｜—]+\s*$|^\s*[-|·｜—]+\s*(?=<)", "");
                 if (string.IsNullOrWhiteSpace(line) || Regex.IsMatch(PlainText(line), @"^[\s\-—─━_=＝*＊·.。~～|｜]+$")) continue;
             }
+            line = Regex.Replace(line, @"^(<+前往\s*商铺/@[^<>]+>+)\s*可传送到附近店铺[。．.!！]?$", "$1");
             if (Divider.IsMatch(PlainText(line).Trim())) continue;
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -58,7 +59,7 @@ public static class NpcDialoguePresentation
             // 整段链接色只表示可点击，旁边说明仍按实际关键信息着色。
             return SplitLink(colour.Groups[1].Value);
         }
-        var action = Regex.Match(caption, @"^(特殊修理|修理|卖出|出售|查看|购买|兑换|领取|了解|询问|前往|进入|学习|制作|锻造|寄存|取回|打开|申请|取消|返回)\s*(.+)$");
+        var action = Regex.Match(caption, @"^(特殊修理|修理|卖出|出售|查看|买入|购买|兑换|领取|了解|询问|前往|进入|学习|制作|锻造|寄存|取回|打开|申请|取消|返回)\s*(.+)$");
         if (action.Success) return (action.Groups[1].Value, action.Groups[2].Value.Trim());
         var requirement = Regex.Match(caption, @"^(.+?)(?:\s+(\d[\d,]*(?:级|金币|小时|分钟|秒))|·(\d{1,3}(?:,\d{3})+))$");
         if (requirement.Success) return (PlainText(requirement.Groups[1].Value), requirement.Groups[2].Success ? requirement.Groups[2].Value : $"{{{requirement.Groups[3].Value}/Yellow}}");

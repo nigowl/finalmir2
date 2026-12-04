@@ -80,7 +80,7 @@ public partial class NativeSmoke
         var panel = (Control)Client.FindChild("PublicShopDialog", true, false);
         var tabs = panel.FindChildren("*", "Button", true, false).OfType<Button>().Where(button => button.ThemeTypeVariation == "GameTab").ToArray();
         var rows = (VBoxContainer)Client.FindChild("PublicShopRows", true, false);
-        await Until(() => rows.GetChildCount() > 0 && rows.GetChild<Button>(0).Icon != null);
+        await Until(() => rows.GetChildCount() > 0 && rows.GetChild<ShopItemButton>(0).ItemIcon != null);
         if (tabs.Length != 5 || !tabs.Select(tab => tab.Text).SequenceEqual(new[] { "药水", "卷轴", "符毒", "补给", "技能" }) || tabs.Select(tab => tab.Size.X).Distinct().Count() != 1 || panel.GetThemeStylebox("panel") is not StyleBoxTexture)
             throw new Exception("公共商店未复用原边框或分类页签不对齐。");
         var confirm = (ConfirmationDialog)Client.FindChild("PublicShopConfirmation", true, false);
@@ -134,7 +134,7 @@ public partial class NativeSmoke
         if (!rows.FindChildren("PublicShopItem", "Button", true, false).Cast<Button>()
             .Any(button => button.IsVisibleInTree() && button.Text.Contains($"沃玛角\n{1_000_000:N0} 金币")))
             throw new Exception("补给页未显示100万金币的沃玛角。");
-        await Until(() => rows.GetChild<Button>(0).Icon != null && rows.FindChildren("PublicShopItem", "Button", true, false).Cast<Button>().Where(button => button.Text.Contains("魔血石")).All(button => button.Icon != null));
+        await Until(() => rows.GetChild<ShopItemButton>(0).ItemIcon != null && rows.FindChildren("PublicShopItem", "Button", true, false).Cast<Button>().Where(button => button.Text.Contains("魔血石")).All(button => button is ShopItemButton { ItemIcon: not null }));
         await CombatScreenshot("public-shop-stones");
         icon.EmitSignal(BaseButton.SignalName.Pressed);
         stage = "game menu list icon and close control";

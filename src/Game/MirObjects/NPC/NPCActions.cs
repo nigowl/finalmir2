@@ -1,4 +1,4 @@
-﻿namespace Server.MirObjects
+namespace Server.MirObjects
 {
     public class NPCActions
     {
@@ -117,5 +117,6 @@
         HeroGiveSkill,
         HeroRemoveSkill,
         CityTravel,
+        CompanionCare,
     }
 }

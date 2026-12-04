@@ -351,7 +351,7 @@ namespace Server.MirDatabase
             {
                 EndDateTime = Envir.Now;
 
-                if (Info.TimeLimitInSeconds > 0)
+                if (Info.TimeLimitInSeconds > 0 && !Info.TownBounty)
                 {
                     Owner.ExpireTimer($"Quest-{Index}");
                 }
@@ -452,14 +452,14 @@ namespace Server.MirDatabase
 
             for (int i = 0; i < KillTaskCount.Count; i++)
             {
-                if (string.IsNullOrEmpty(Info.KillTasks[i].Message))
+                if (string.IsNullOrEmpty(KillTaskCount[i].Info.Message))
                 {
                     TaskList.Add(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.KillCountProgress), KillTaskCount[i].Info.Monster.GameName, KillTaskCount[i].Count,
                         KillTaskCount[i].Info.Count, KillTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
                 else
                 {
-                    TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.KillTasks[i].Message), KillTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                    TaskList.Add(string.Format("{0} {1}", $"{ChineseText.Name(KillTaskCount[i].Info.Message)}：{KillTaskCount[i].Count}/{KillTaskCount[i].Info.Count}", KillTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
             }
         }
@@ -477,19 +477,18 @@ namespace Server.MirDatabase
                 }
                 
                 TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.ItemMessage), allComplete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
-                return;
             }
 
             for (int i = 0; i < ItemTaskCount.Count; i++)
             {
-                if (string.IsNullOrEmpty(Info.ItemTasks[i].Message))
+                if (string.IsNullOrEmpty(ItemTaskCount[i].Info.Message))
                 {
-                    TaskList.Add(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.CollectProgress), Info.ItemTasks[i].Item.FriendlyName, ItemTaskCount[i].Count,
-                        Info.ItemTasks[i].Count, ItemTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                    TaskList.Add(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.CollectProgress), ItemTaskCount[i].Info.Item.FriendlyName, ItemTaskCount[i].Count,
+                        ItemTaskCount[i].Info.Count, ItemTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
                 else
                 {
-                    TaskList.Add(string.Format("{0} {1}", ChineseText.Name(Info.ItemTasks[i].Message), ItemTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
+                    TaskList.Add(string.Format("{0} {1}", $"{ChineseText.Name(ItemTaskCount[i].Info.Message)}：{ItemTaskCount[i].Count}/{ItemTaskCount[i].Info.Count}", ItemTaskCount[i].Complete ? GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.TaskCompleted) : ""));
                 }
             }
         }

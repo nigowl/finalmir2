@@ -42,7 +42,8 @@ internal static class GuildWarFixture
         foreach (var (offset, name) in new[] { (0, "WarGuildA"), (6, "WarGuildB"), (12, "WarGuildC") })
         {
             var leader = roles[offset];
-            var info = new GuildInfo(new PlayerObject { Info = leader }, name) { GuildIndex = ++world.NextGuildID, Gold = offset == 12 ? 2999U : 10000U, MemberCap = 30 };
+            var info = new GuildInfo(new PlayerObject { Info = leader }, name) { GuildIndex = ++world.NextGuildID, Gold = offset == 12 ? 2999U : 10000U, Level = 4 };
+            info.RefreshProgression();
             info.Ranks[0].Members[0].Player = null; info.Ranks[0].Members[0].Online = false;
             var members = new GuildRank { Index = 1, Name = "会员" }; info.Ranks.Add(members);
             foreach (var role in roles.Skip(offset).Take(offset == 12 ? 4 : 6))

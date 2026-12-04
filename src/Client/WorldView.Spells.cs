@@ -84,6 +84,7 @@ public partial class WorldView
                     AddEffect(clip, p.ObjectID, p.Location, now, p.Spell == Spell.MeteorStrike ? 3000 : 0);
                 break;
             case S.ObjectEffect p when State.Actors.TryGetValue(p.ObjectID, out var actor):
+                if (p.Effect == SpellEffect.GuildRallyFirework) { AddGuildFirework(actor.Location, now); break; }
                 if (p.Effect == SpellEffect.MagicShieldDown) break;
                 if (p.Effect is SpellEffect.MagicShieldUp or SpellEffect.ElementalBarrierUp) break;
                 if (p.Effect == SpellEffect.DelayedExplosion)

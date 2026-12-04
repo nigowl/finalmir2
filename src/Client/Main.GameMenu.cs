@@ -64,7 +64,7 @@ public partial class Main
             case 10: ToggleEquipmentPage(0); break;
             case 11: ToggleEquipmentPage(3); break;
             case 12: if (questList.Visible) CloseQuests(); else OpenQuestJournal(); break;
-            case 13: if (settingsDialog.Visible) CloseSettings(); else OpenSettings(); break;
+            case 13: ToggleSettings(); break;
             case 19: OpenItemService(PanelType.Recycle); break;
             case 14: MiniMap.SetExpanded(!MiniMap.Expanded); break;
             case >= 15 and <= 18: ToggleSocial(id - 15); break;

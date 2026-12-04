@@ -20,6 +20,12 @@ public partial class GameMiniMap : Control
     public IReadOnlyList<Point> Route = [];
     public event Action<Point>? DestinationSelected;
     public event Action<Point>? TeleportRequested;
+    public event Action<int>? MapInfoRequested;
+    internal IEnumerable<ClientMovementInfo> Connections => State.Map != null && State.MapDetails.TryGetValue(State.Map.MapIndex, out var info)
+        ? info.Movements.Where(exit => exit.Location.X >= 0 && exit.Location.Y >= 0 && exit.Location.X < width && exit.Location.Y < height) : [];
+    internal Vector2 Project(Point point) => ImageRect.Position + new Vector2((point.X + .5f) / width, (point.Y + .5f) / height) * ImageRect.Size;
+    internal ClientMovementInfo? ConnectionAt(Vector2 point) => Connections.OrderBy(exit => Project(exit.Location).DistanceSquaredTo(point))
+        .FirstOrDefault(exit => Project(exit.Location).DistanceTo(point) <= (Expanded ? 9 : 6));
     private Vector2 Padding => new(Border * 2, Border * 2 + (Expanded ? HeaderHeight + FooterHeight : 0));
     private Rect2 CloseRect => new(Size.X - Border - 22, Border, 22, HeaderHeight);
     public override void _Ready()
@@ -83,13 +89,17 @@ public partial class GameMiniMap : Control
             if (CellAt(mouse.Position) is { } destination) TeleportRequested?.Invoke(destination);
             return;
         }
-        var point = CloseRect.HasPoint(mouse.Position) ? null : CellAt(mouse.Position);
+        var point = CloseRect.HasPoint(mouse.Position) ? null : ConnectionAt(mouse.Position)?.Location ?? CellAt(mouse.Position);
         SetExpanded(false);
         if (point.HasValue) DestinationSelected?.Invoke(point.Value);
     }
 
     public override void _Process(double delta)
     {
+        if (State.RequestMapDetails()) MapInfoRequested?.Invoke(State.Map!.MapIndex);
+        var hovered = texture == null ? null : ConnectionAt(GetLocalMousePosition());
+        TooltipText = hovered == null ? "黄色为当前位置 · 青色菱形为出入口 · M 放大后点击寻路" :
+            $"出入口 → {hovered.Title}（{hovered.Location.X},{hovered.Location.Y}）\n放大地图后点击此标记寻路";
         caption.Text = $"{State.Map?.Title} [{State.Map?.FileName}] · 左键寻路 / 右键传送（需权限） · M / Esc 关闭";
         var name = State.Map?.FileName ?? "";
         if (name != file || assetVersion != Assets.Version)
@@ -137,6 +147,13 @@ public partial class GameMiniMap : Control
             // 小地图只合成一次半透明地图，不在其下重复铺底而抵消透明度。
             DrawTextureRect(texture, rect, false, Colors.White with { A = Expanded ? 1 : .8f });
             DrawRoute(rect);
+            foreach (var exit in Connections)
+            {
+                var center = Project(exit.Location); var radius = Expanded ? 5 : 3;
+                var diamond = new[] { center + new Vector2(0, -radius), center + new Vector2(radius, 0), center + new Vector2(0, radius), center + new Vector2(-radius, 0), center + new Vector2(0, -radius) };
+                DrawCircle(center, radius + 2, new Color("151d22"));
+                DrawPolyline(diamond, new Color("65f0dc"), 1.5f, true);
+            }
             if (State.User != null && width > 0 && height > 0)
             {
                 var point = State.User.Location;
@@ -154,8 +171,9 @@ public partial class GameMiniMap : Control
             var close = Assets.Sprite("Prguse2", 360);
             if (close != null) DrawTexture(close.Texture, CloseRect.Position + new Vector2(2, 1));
             var point = CellAt(GetLocalMousePosition());
-            var text = error.Length > 0 ? "地图加载失败，将自动重试" : texture == null ? "地图加载中…" : point.HasValue ? $"目标坐标 {point.Value.X},{point.Value.Y}" : "黄色标记为当前位置";
-            DrawString(ThemeDB.FallbackFont, new Vector2(Border + 8, Size.Y - Border - 5), text, fontSize: 12, modulate: Colors.Wheat);
+            var exit = texture == null ? null : ConnectionAt(GetLocalMousePosition());
+            var text = error.Length > 0 ? "地图加载失败，将自动重试" : texture == null ? "地图加载中…" : exit != null ? $"出入口 → {exit.Title}（{exit.Location.X},{exit.Location.Y}） · 点击寻路" : point.HasValue ? $"目标坐标 {point.Value.X},{point.Value.Y} · 青色菱形为出入口" : "黄色为当前位置 · 青色菱形为出入口";
+            DrawString(GetThemeDefaultFont(), new Vector2(Border + 8, Size.Y - Border - 5), text, fontSize: 12, modulate: Colors.Wheat);
         }
     }
 

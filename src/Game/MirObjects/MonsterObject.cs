@@ -1831,7 +1831,9 @@ namespace Server.MirObjects
 
             if (Master != null)
             {
-                MoveTo(Master.Back);
+                if (Functions.InRange(CurrentLocation, Master.CurrentLocation, 2) &&
+                    Functions.CanFly(CurrentLocation, Master.CurrentLocation, CurrentMap.ValidPoint)) return;
+                MoveTo(Master.CurrentLocation);
                 return;
             }
 
@@ -2035,9 +2037,20 @@ namespace Server.MirObjects
             return true;
         }
 
+        private Helpers.FollowerPath followerPath;
+
         protected virtual void MoveTo(Point location)
         {
             if (CurrentLocation == location) return;
+
+            if (Master != null)
+            {
+                if (!CanMove) return;
+                followerPath ??= new Helpers.FollowerPath();
+                var step = followerPath.NextStep(this, location, Envir.Time);
+                if (step != null) Walk(Functions.DirectionFromPoint(CurrentLocation, step.Value));
+                return;
+            }
 
             bool inRange = Functions.InRange(location, CurrentLocation, 1);
 

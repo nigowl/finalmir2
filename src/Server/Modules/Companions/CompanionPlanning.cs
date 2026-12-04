@@ -51,8 +51,7 @@ public static class CompanionPlanning
         var hops = new Dictionary<int, int>();
         var routes = Routes(player.CurrentMap.Info.Index, world.MapInfoList, player.GroupMembers?.Count ?? 0, hops);
         var maps = world.MapList.Where(map => routes.ContainsKey(map.Info.Index)).DistinctBy(map => map.Info.Index).ToArray();
-        var npcs = world.NPCs.Where(npc => npc.Visible && npc.CurrentMap != null && routes.ContainsKey(npc.CurrentMap.Info.Index) &&
-            (!npc.VisibleLog.TryGetValue(player.Info.Index, out var visible) || visible)).ToArray();
+        var npcs = world.NPCs.Where(npc => npc.CurrentMap != null && routes.ContainsKey(npc.CurrentMap.Info.Index) && npc.IsVisibleTo(player)).ToArray();
         KnownGoal NpcGoal(string kind, QuestInfo quest, NPCObject npc) => new(kind, npc.CurrentMap.Info.Index,
             npc.CurrentLocation.X, npc.CurrentLocation.Y, $"{(kind == "turn-in" ? "交付" : "接取")}任务“{quest.Name}”：{npc.Name}", quest.Index, npc.ObjectID,
             NextExit: routes[npc.CurrentMap.Info.Index], Key:$"{kind}/{quest.Index}/{npc.ObjectID}");
@@ -90,15 +89,24 @@ public static class CompanionPlanning
             return Hunt(player, profile, maps, routes, objectsByMap, null, 0, "积累建会资金，暂停非必要发展消费", blocked, funds:true, hops:hops) ??
                 new("wait",player.CurrentMap.Info.Index,player.CurrentLocation.X,player.CurrentLocation.Y,"暂无可安全筹资的真实金币来源，保留建会计划等待重试",Key:"fund/guild-wait");
         if (guildGoal != null) return guildGoal;
+        if (CompanionPetDevelopment.Choose(player, profile, npcs, routes, blocked) is { } petDevelopment) return petDevelopment;
         if (CompanionHeroes.Choose(player, npcs, routes, blocked) is { } hero) return hero;
         if (CompanionDevelopment.Choose(player, profile, npcs, routes, blocked, previousGoal, hero:true) is { } heroDevelopment) return heroDevelopment;
         var candidates = player.CurrentQuests.Count < Globals.MaxConcurrentQuests
             ? npcs.SelectMany(npc => npc.Quests.Select(quest => (npc, quest)))
                 .Where(pair => pair.npc.ObjectID == pair.quest.NpcIndex &&
-                    pair.quest.CanAccept(player) && !player.CompletedQuests.Contains(pair.quest.Index) &&
+                    pair.quest.CanAccept(player) && (pair.quest.Type == QuestType.Repeatable || !player.CompletedQuests.Contains(pair.quest.Index)) &&
                     !player.CurrentQuests.Any(quest => quest.Index == pair.quest.Index) && blocked?.Contains(NpcGoal("accept",pair.quest,pair.npc).Key)!=true)
                 .OrderBy(pair => pair.npc.CurrentMap == player.CurrentMap ? Distance(player.CurrentLocation, pair.npc.CurrentLocation) : 10000).ToArray()
             : [];
+        var story = player.CurrentQuests.FirstOrDefault(quest => !quest.Completed && quest.Info.Group == "成长主线");
+        if (story != null && Hunt(player, profile, maps, routes, objectsByMap, QuestMonsters(story.Info).ToHashSet(), story.Index,
+            "继续成长主线：“" + story.Info.Name + "”", blocked) is { } storyHunt) return storyHunt;
+        if (story == null)
+            foreach (var (npc, quest) in candidates.Where(pair => pair.quest.Group == "成长主线").OrderBy(pair => pair.quest.RequiredMinLevel))
+                if (RewardsFit(player, quest) && (quest.KillTasks.Count == 0 && quest.ItemTasks.Count == 0 ||
+                    Hunt(player, profile, maps, routes, objectsByMap, QuestMonsters(quest).ToHashSet(), quest.Index, "预检成长主线", blocked) != null))
+                { player.CheckQuestInfo(quest); return NpcGoal("accept", quest, npc); }
         var busyDaily = player.CurrentQuests.Any(q => q.Info.MengchongDaily && !q.Completed);
         var dailyMaps = maps.Where(map => !map.Info.NoDropMonster).ToArray();
         foreach (var (npc, quest) in candidates.Where(pair => pair.quest.MengchongDaily &&

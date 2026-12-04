@@ -57,6 +57,15 @@ public sealed class ClientInventoryOrganizer
         .ThenByDescending(slot => inventory[slot]?.Count)
         .ThenBy(slot => slot).ToArray();
 
+    public static int[] RestoreDisplayOrder(UserItem[] inventory, IEnumerable<int>? saved)
+    {
+        var slots = ItemPresentation.BagSlots(inventory);
+        var valid = slots.ToHashSet();
+        var order = (saved ?? []).Where(valid.Contains).Distinct().Take(slots.Length).ToArray();
+        var restored = order.ToHashSet();
+        return order.Concat(slots.Where(slot => !restored.Contains(slot))).ToArray();
+    }
+
     public void Sent(Packet packet)
     {
         if (ReferenceEquals(packet, Pending)) return;

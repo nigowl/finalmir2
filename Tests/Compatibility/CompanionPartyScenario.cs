@@ -41,7 +41,7 @@ internal static class CompanionPartyScenario
         File.WriteAllText(Path.Combine(Settings.NPCPath,"NativePartyStart.txt"),"[@MAIN]\n#SAY\n先组队协作猎杀。\n[Quests]\n1\n");
         File.WriteAllText(Path.Combine(Settings.NPCPath,"NativePartyFinish.txt"),"[@MAIN]\n#SAY\n从公开入口前来交付。\n[Quests]\n-1\n");
         // 仅准备既有会籍的隔离数据，建会/入会的原NPC资产流程由guilds.py单独覆盖。
-        var guild=new GuildInfo(new PlayerObject{Info=characters[0]},"隔离组队行会"){GuildIndex=++world.NextGuildID,MemberCap=20};
+        var guild=new GuildInfo(new PlayerObject{Info=characters[0]},"隔离组队行会"){GuildIndex=++world.NextGuildID,Level=3};guild.RefreshProgression();
         guild.Ranks[0].Members[0].Player=null;guild.Ranks[0].Members[0].Online=false;
         guild.Ranks.Add(new GuildRank{Index=1,Name="会员",Members=[new GuildMember{Name=characters[2].Name,Id=characters[2].Index}]});guild.Membercount=2;
         characters[0].GuildIndex=characters[2].GuildIndex=guild.GuildIndex;world.GuildList=[guild];

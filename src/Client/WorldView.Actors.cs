@@ -19,7 +19,7 @@ public partial class WorldView
         return new Vector2(point.X, point.Y);
     }
 
-    private static PlayerArt PlayerArt(Actor actor, MirAction action) => OriginalPlayerArt.Resolve(actor.Class, actor.Gender, actor.Armour, actor.Hair, actor.Weapon, action);
+    private static PlayerArt PlayerArt(Actor actor, MirAction action) => OriginalPlayerArt.Resolve(actor.Class, actor.Gender, actor.Armour, actor.Hair, actor.Weapon, OriginalPlayerArt.Animation(actor.Class, actor.Weapon, action, actor.RidingMount && !actor.Dead));
     private static string ActorLibrary(Actor actor, MirAction? action = null) => actor.Kind == ObjectType.Player ? PlayerArt(actor, action ?? actor.Action).Body : actor.Kind == ObjectType.Merchant
         ? actor.Image >= 1000 ? $"Flag/{actor.Image - 1000:00}" : $"NPC/{actor.Image:00}"
         : actor.IsShinsu && action == MirAction.Show ? "Monster/079"
@@ -40,7 +40,7 @@ public partial class WorldView
         var position = Screen(Visual(actor, now));
         if (actor.Kind is ObjectType.Player or ObjectType.Merchant or ObjectType.Monster)
         {
-            return position + (NameBody(actor) is { } body ? body.Offset + body.BodyCentre : new Vector2(24, -24));
+            return position + (NameBody(actor) is { } body ? new Vector2(24, 16) + (body.Offset + body.BodyCentre - new Vector2(24, 16)) * CompanionPetPresentation.Scale(actor) : new Vector2(24, -24));
         }
         return position + new Vector2(24, actor.Kind == ObjectType.Item ? -4 : -46);
     }
@@ -49,7 +49,8 @@ public partial class WorldView
     {
         // 用固定朝向的站立帧取身体中心，当前动作或朝向只影响造型。
         var library = ActorLibrary(actor, MirAction.Standing);
-        if (Assets.Frames(library)?.Frames.GetValueOrDefault(MirAction.Standing) is not { } frame) return null;
+        var standing = actor.Kind == ObjectType.Player ? OriginalPlayerArt.Animation(actor.Class, actor.Weapon, MirAction.Standing, actor.RidingMount && !actor.Dead) : MirAction.Standing;
+        if (Assets.Frames(library)?.Frames.GetValueOrDefault(standing) is not { } frame) return null;
         var direction = actor.Kind == ObjectType.Merchant ? 0 : (int)MirDirection.Down;
         var offset = actor.Kind == ObjectType.Player ? PlayerArt(actor, MirAction.Standing).BodyOffset : 0;
         return Assets.Sprite(library, frame.Start + direction * frame.OffSet + offset);
@@ -58,13 +59,31 @@ public partial class WorldView
     public bool PlayerAnimationReady(MirDirection direction, MirAction action)
     {
         var actor = State.Me;
-        if (actor == null || Assets.Frames(ActorLibrary(actor, action))?.Frames.TryGetValue(OriginalPlayerArt.Animation(actor.Class, actor.Weapon, action), out var frame) != true) return false;
+        if (actor == null || Assets.Frames(ActorLibrary(actor, action))?.Frames.TryGetValue(OriginalPlayerArt.Animation(actor.Class, actor.Weapon, action, actor.RidingMount && !actor.Dead), out var frame) != true) return false;
         var art = PlayerArt(actor, action);
         var ready = Assets.PrepareAnimation(art.Body, frame, direction, art.BodyOffset);
         ready &= Assets.PrepareAnimation(art.Hair, frame, direction, art.BodyOffset);
-        if (art.Weapon.Length > 0) ready &= Assets.PrepareAnimation(art.Weapon, frame, direction, art.WeaponOffset);
-        if (art.SecondWeapon.Length > 0) ready &= Assets.PrepareAnimation(art.SecondWeapon, frame, direction, art.WeaponOffset);
+        if (actor.RidingMount && actor.MountType >= 0)
+        {
+            var mountFrame = frame.Start == FrameSet.Player[MirAction.MountAttack].Start ? FrameSet.Player[MirAction.MountStanding] : frame;
+            ready &= Assets.PrepareAnimation($"Mount/{actor.MountType:00}", mountFrame, direction, -416);
+        }
+        if (!actor.RidingMount && art.Weapon.Length > 0) ready &= Assets.PrepareAnimation(art.Weapon, frame, direction, art.WeaponOffset);
+        if (!actor.RidingMount && art.SecondWeapon.Length > 0) ready &= Assets.PrepareAnimation(art.SecondWeapon, frame, direction, art.WeaponOffset);
         return ready;
+    }
+
+    internal SpriteImage? MountedBody(Actor actor, Frame riderFrame, int index, long now)
+    {
+        var library = $"Mount/{actor.MountType:00}"; var direction = actor.MovementDirectionAt(now);
+        if (riderFrame.Start >= 416 && index >= 416)
+        {
+            Assets.PrepareAnimation(library, riderFrame, direction, -416);
+            if (Assets.Sprite(library, index - 416) is { } body) return body;
+        }
+        // 部分原坐骑没有攻击帧；保留原待机造型，不能等空帧导致不攻击或悬空。
+        var idle = FrameSet.Player[MirAction.MountStanding]; Assets.PrepareAnimation(library, idle, direction, -416);
+        return Assets.Sprite(library, idle.Start - 416 + (int)direction * idle.OffSet + idle.IndexAt(now, true));
     }
 
     internal bool MeleeReady(Spell spell, byte level, MirDirection direction)
@@ -90,10 +109,10 @@ public partial class WorldView
         var frames = Assets.Frames(ActorLibrary(actor, renderAction));
         if (frames == null) return null;
         var action = renderAction;
-        if (actor.Kind == ObjectType.Player) action = OriginalPlayerArt.Animation(actor.Class, actor.Weapon, action);
+        if (actor.Kind == ObjectType.Player) action = OriginalPlayerArt.Animation(actor.Class, actor.Weapon, action, actor.RidingMount && !actor.Dead);
         else action = OriginalActorFrames.Resolve(frames.Frames, action);
         var elapsed = actor.Dead && actor.Action == MirAction.Die ? DeathElapsed(actor, now) : Math.Max(0, now - actor.ActionTime);
-        if (actor.Kind == ObjectType.Player && action is not (MirAction.Walking or MirAction.Running or MirAction.WalkingBow or MirAction.RunningBow)) elapsed = elapsed * actor.PlayerTiming.ActionSpeedPercent / 100;
+        if (actor.Kind == ObjectType.Player && action is not (MirAction.Walking or MirAction.Running or MirAction.WalkingBow or MirAction.RunningBow or MirAction.MountWalking or MirAction.MountRunning)) elapsed = elapsed * actor.PlayerTiming.ActionSpeedPercent / 100;
         if (!actor.Casting && actor.ActionSpell == Spell.DoubleSlash && action == MirAction.Attack1)
         {
             if (elapsed >= 552) action = MirAction.Standing;
@@ -101,10 +120,10 @@ public partial class WorldView
         }
         if (frames.Frames.TryGetValue(action, out var active))
         {
-            var stepping = action is MirAction.Walking or MirAction.Running or MirAction.WalkingBow or MirAction.RunningBow;
+            var stepping = action is MirAction.Walking or MirAction.Running or MirAction.WalkingBow or MirAction.RunningBow or MirAction.MountWalking or MirAction.MountRunning;
             var duration = stepping ? actor.MovementDuration(Actor.MoveDuration) : active.Duration;
             if (elapsed >= duration)
-                action = actor.Dead ? actor.Harvested ? MirAction.Skeleton : MirAction.Dead : IdleAction(actor, now);
+                action = actor.Dead ? actor.Harvested ? MirAction.Skeleton : MirAction.Dead : OriginalPlayerArt.Animation(actor.Class, actor.Weapon, IdleAction(actor, now), actor.RidingMount);
             else if (stepping)
                 elapsed = actor.MovementAnimationElapsed(now, active.Duration) % active.Duration;
         }
@@ -121,7 +140,7 @@ public partial class WorldView
             frame = actor.Kind == ObjectType.Player ? frame : OriginalActorFrames.Idle(frames.Frames, actor.Id, actor.Kind == ObjectType.Merchant, now, out elapsed);
         else if (action == MirAction.Stance) elapsed = 0;
         if (frame == null) return null;
-        index = frame.Start + (int)actor.MovementDirectionAt(now) * frame.OffSet + frame.IndexAt(action == MirAction.Standing && actor.Kind == ObjectType.Player ? now * actor.PlayerTiming.ActionSpeedPercent / 100 : elapsed, action == MirAction.Standing);
+        index = frame.Start + (int)actor.MovementDirectionAt(now) * frame.OffSet + frame.IndexAt(action is MirAction.Standing or MirAction.MountStanding && actor.Kind == ObjectType.Player ? now * actor.PlayerTiming.ActionSpeedPercent / 100 : elapsed, action is MirAction.Standing or MirAction.MountStanding);
         return frame;
     }
 
@@ -263,10 +282,16 @@ public partial class WorldView
         if (actor.Kind == ObjectType.Player)
         {
             var art = PlayerArt(actor, RenderAction(actor, now));
+            if (actor.RidingMount && actor.MountType >= 0 && !actor.Dead)
+            {
+                // 沿原客户端：马匹帧为人物骑乘帧减416，先画马再画骑手。
+                if (MountedBody(actor, frame, index, now) is { } mount)
+                    DrawTexture(mount.Texture, position + mount.Offset, new GColor(tint, actor.Hidden ? .5f : 1f));
+            }
             Assets.PrepareAnimation(library, frame, direction, art.BodyOffset);
             Assets.PrepareAnimation(art.Hair, frame, direction, art.BodyOffset);
-            if (art.Weapon.Length > 0) Assets.PrepareAnimation(art.Weapon, frame, direction, art.WeaponOffset);
-            if (art.SecondWeapon.Length > 0) Assets.PrepareAnimation(art.SecondWeapon, frame, direction, art.WeaponOffset);
+            if (!actor.RidingMount && art.Weapon.Length > 0) Assets.PrepareAnimation(art.Weapon, frame, direction, art.WeaponOffset);
+            if (!actor.RidingMount && art.SecondWeapon.Length > 0) Assets.PrepareAnimation(art.SecondWeapon, frame, direction, art.WeaponOffset);
             var opacity = actor.Hidden ? .5f : 1f;
             var body = Assets.Sprite(library, index + art.BodyOffset);
             var entry = VisualState(actor);
@@ -278,12 +303,12 @@ public partial class WorldView
                 return;
             }
             var weaponBehind = direction is MirDirection.Left or MirDirection.Up or MirDirection.UpLeft or MirDirection.DownLeft;
-            if (weaponBehind && actor.Weapon >= 0) DrawSprite(art.Weapon, index + art.WeaponOffset, position, opacity, tint);
-            if (!weaponBehind && art.SecondWeapon.Length > 0) DrawSprite(art.SecondWeapon, index + art.WeaponOffset, position, opacity, tint);
+            if (!actor.RidingMount && weaponBehind && actor.Weapon >= 0) DrawSprite(art.Weapon, index + art.WeaponOffset, position, opacity, tint);
+            if (!actor.RidingMount && !weaponBehind && art.SecondWeapon.Length > 0) DrawSprite(art.SecondWeapon, index + art.WeaponOffset, position, opacity, tint);
             if (body != null) DrawTexture(body.Texture, position + body.Offset, new GColor(tint, opacity));
             DrawSprite(art.Hair, index + art.BodyOffset, position, opacity, tint);
-            if (!weaponBehind && actor.Weapon >= 0) DrawSprite(art.Weapon, index + art.WeaponOffset, position, opacity, tint);
-            if (weaponBehind && art.SecondWeapon.Length > 0) DrawSprite(art.SecondWeapon, index + art.WeaponOffset, position, opacity, tint);
+            if (!actor.RidingMount && !weaponBehind && actor.Weapon >= 0) DrawSprite(art.Weapon, index + art.WeaponOffset, position, opacity, tint);
+            if (!actor.RidingMount && weaponBehind && art.SecondWeapon.Length > 0) DrawSprite(art.SecondWeapon, index + art.WeaponOffset, position, opacity, tint);
             QueueEquipmentGlow(actor, art, index, body, position, opacity, now);
             DrawPlayerEffects(actor, now, position);
         }
@@ -292,7 +317,12 @@ public partial class WorldView
         else
         {
             Assets.PrepareAnimation(library, frame, direction);
-            if (ActorBody(actor, now) is { } body) DrawTexture(body.Texture, position + body.Offset, tint);
+            if (ActorBody(actor, now) is { } body)
+            {
+                var scale = CompanionPetPresentation.Scale(actor);
+                var anchor = new Vector2(24, 16);
+                DrawTextureRect(body.Texture, new Rect2(position + anchor + (body.Offset - anchor) * scale, body.Size * scale), false, tint);
+            }
         }
         if (actor.Kind == ObjectType.Merchant && State.QuestsAt(actor.Id).FirstOrDefault() is { } quest)
         {

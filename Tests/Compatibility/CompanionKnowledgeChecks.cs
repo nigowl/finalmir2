@@ -70,7 +70,7 @@ internal static class CompanionKnowledgeChecks
             {
                 var header=new byte[4];await stream.ReadExactlyAsync(header,timeout.Token);
                 var body=new byte[BitConverter.ToUInt16(header)-4];await stream.ReadExactlyAsync(body,timeout.Token);
-                var id=BitConverter.ToInt16(header,2);if(id!=(short)ClientPacketIds.KeepAlive)return id;
+                var id=BitConverter.ToInt16(header,2);if(id!=(short)ClientPacketIds.GuildRallyRequest && id!=(short)ClientPacketIds.BountyBoardRequest && id!=(short)ClientPacketIds.ItemFailureRequest && id!=(short)ClientPacketIds.KeepAlive)return id;
             }
         }
     }

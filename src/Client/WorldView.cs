@@ -85,26 +85,37 @@ public partial class WorldView : Node2D
         finally { foreach (var point in occupied) navigation.SetPointSolid(point, false); }
     }
 
-    internal Point? Approach(Actor target, int runDistance = 1)
+    internal Point? Approach(Actor target, int runDistance = 1, Point? preferred = null)
     {
         if (State.User == null) return null;
+        var current = State.User.Location;
+        var distance = Functions.MaxDistance(current, target.Location);
+        var movingTarget = target.Action == MirAction.Walking && Environment.TickCount64 - target.MotionTime < target.MovementDuration(600) + 100;
+        if (preferred is { } saved && saved != target.Location && Functions.InRange(saved, target.Location, 1) &&
+            Walkable(saved))
+        {
+            var path = PathTo(saved);
+            if (path.Length > 1 && (runDistance <= 1 || distance > runDistance + 1 || ClientMovement.StepIndex(path, runDistance) == runDistance)) return saved;
+        }
         var cells = Enumerable.Range(-1, 3).SelectMany(dx => Enumerable.Range(-1, 3).Select(dy => new Point(target.Location.X + dx, target.Location.Y + dy)))
-            .Where(point => point != target.Location && Walkable(point)).OrderBy(point => Functions.MaxDistance(point, State.User.Location))
-            .ThenBy(point => Math.Abs(point.X - State.User.Location.X) + Math.Abs(point.Y - State.User.Location.Y));
-        Point? nearest = null, flank = null;
+            .Where(point => point != target.Location && Walkable(point)).OrderBy(point => Functions.MaxDistance(point, current))
+            .ThenBy(point => Math.Abs(point.X - current.X) + Math.Abs(point.Y - current.Y));
+        Point? nearest = null, flank = null, directRun = null;
+        var shortest = int.MaxValue;
         foreach (var point in cells)
         {
-            if (point == State.User.Location) return point;
+            if (point == current) return point;
             var route = PathTo(point);
             if (route.Length <= 1) continue;
-            nearest ??= point;
-            if (route.Length == 2 && Functions.DirectionFromPoint(State.User.Location, point) != Functions.DirectionFromPoint(State.User.Location, target.Location)) flank ??= point;
-            // 近身追击优先可直接跑到的相邻格，避免永远一步步追着移动目标走。
-            if (runDistance <= 1 || Functions.MaxDistance(State.User.Location, target.Location) > runDistance + 1 ||
-                ClientMovement.StepIndex(route, runDistance) == runDistance && (nearest == point || route.Length <= runDistance + 1)) return point;
+            if (route.Length < shortest) { nearest = point; shortest = route.Length; }
+            if (route.Length == 2 && Functions.DirectionFromPoint(current, point) != Functions.DirectionFromPoint(current, target.Location)) flank ??= point;
+            if (runDistance > 1 && route.Length <= runDistance + 1 && ClientMovement.StepIndex(route, runDistance) == runDistance) directRun ??= point;
+            // 已达到几何下限，无需继续搜索其余相邻格；近身移动目标仍保留跑步/贴侧选择。
+            if ((runDistance <= 1 || distance > runDistance + 1) && shortest == Math.Max(2, distance)) break;
         }
+        if (runDistance > 1 && distance <= runDistance + 1 && directRun != null) return directRun;
         // 正前方两格被步行目标占着时先贴侧面，下一步即可跑到邻格，避免同速尾随。
-        return runDistance > 1 && target.Action == MirAction.Walking && Environment.TickCount64 - target.MotionTime < target.MovementDuration(600) + 100 ? flank ?? nearest : nearest;
+        return runDistance > 1 && movingTarget && distance <= runDistance + 1 ? flank ?? nearest : nearest;
     }
 
     public Point CellAt(Vector2 screen)
@@ -123,7 +134,8 @@ public partial class WorldView : Node2D
             {
                 var p = Screen(Visual(a, frameTime));
                 return a.Kind == ObjectType.Item ? new Rect2(p, new Vector2(48, 32)).HasPoint(screen)
-                    : new Rect2(p + new Vector2(-5, -65), new Vector2(60, 95)).HasPoint(screen);
+                    : new Rect2(p + new Vector2(24, 16) + new Vector2(-29, -81) * CompanionPetPresentation.Scale(a),
+                        new Vector2(60, 95) * CompanionPetPresentation.Scale(a)).HasPoint(screen);
             });
     }
 
@@ -135,16 +147,16 @@ public partial class WorldView : Node2D
     private Vector2 SnapWorldPixel(Vector2 point) => (point * renderScale).Round() / renderScale;
 
     public uint Hovered { get; private set; }
-    internal bool ShowNpcNames = true, ShowMonsterNames, ShowItemNames;
+    internal bool ShowNpcNames = true, ShowPlayerNames = true, ShowMonsterNames, ShowItemNames;
     internal ClientPreferences? ItemPreferences;
-    internal bool NameVisible(Actor actor) => actor.Id == State.User?.ObjectID || (actor.Kind switch
+    internal bool NameVisible(Actor actor) => actor.Kind switch
     {
-        ObjectType.Player => actor.Id == Hovered || actor.Id == Selected,
+        ObjectType.Player => ShowPlayerNames || actor.Id == Hovered || actor.Id == Selected,
         ObjectType.Merchant => ShowNpcNames || actor.Id == Hovered || actor.Id == Selected,
         ObjectType.Monster => ShowMonsterNames || actor.Id == Hovered || actor.Id == Selected,
         ObjectType.Item => (ItemPreferences?.ForItem(ClientPickup.Name(actor)).HasFlag(ItemActions.Display) ?? ShowItemNames) || actor.Id == Hovered || actor.Id == Selected,
         _ => actor.Id == Selected
-    });
+    };
     internal void UpdateHover(Vector2 screen, bool overUi) => Hovered = overUi ? 0 : ActorAt(screen)?.Id ?? 0;
     public override void _Process(double delta)
     {
@@ -231,15 +243,22 @@ public partial class WorldView : Node2D
             if (!NameVisible(actor)) continue;
             var p = NameAnchor(actor, now);
             if (actor.Kind == ObjectType.Merchant) { DrawNpcName(actor, p); continue; }
-            var namePosition = p - new Vector2(ThemeDB.FallbackFont.GetStringSize(actor.Name, fontSize: 12).X / 2, 0);
+            var namePosition = p - new Vector2(ThemeDB.FallbackFont.GetStringSize(actor.Name, fontSize: GuildNamePresentation.NameSize).X / 2, 0);
             if (actor.Kind is ObjectType.Player or ObjectType.Merchant or ObjectType.Monster)
-                namePosition.Y += (ThemeDB.FallbackFont.GetAscent(12) - ThemeDB.FallbackFont.GetDescent(12)) / 2;
-            DrawStringOutline(ThemeDB.FallbackFont, namePosition, actor.Name, fontSize: 12, size: 2, modulate: Colors.Black);
+                namePosition.Y += (ThemeDB.FallbackFont.GetAscent(GuildNamePresentation.NameSize) - ThemeDB.FallbackFont.GetDescent(GuildNamePresentation.NameSize)) / 2;
+            DrawStringOutline(ThemeDB.FallbackFont, namePosition, actor.Name, fontSize: GuildNamePresentation.NameSize, size: 2, modulate: Colors.Black);
             DrawString(ThemeDB.FallbackFont, namePosition, actor.Name,
-                fontSize: 12, modulate: new GColor(actor.Colour.R / 255f, actor.Colour.G / 255f, actor.Colour.B / 255f, actor.Colour.A / 255f));
-
+                fontSize: GuildNamePresentation.NameSize, modulate: new GColor(actor.Colour.R / 255f, actor.Colour.G / 255f, actor.Colour.B / 255f, actor.Colour.A / 255f));
+            if (actor.Kind == ObjectType.Player && actor.GuildName.Length > 0)
+            {
+                var title = actor.GuildName;
+                var guildPosition = new Vector2(p.X - ThemeDB.FallbackFont.GetStringSize(title, fontSize: GuildNamePresentation.GuildSize).X / 2, namePosition.Y + 12);
+                DrawStringOutline(ThemeDB.FallbackFont, guildPosition, title, fontSize: GuildNamePresentation.GuildSize, size: 2, modulate: Colors.Black);
+                DrawString(ThemeDB.FallbackFont, guildPosition, title, fontSize: GuildNamePresentation.GuildSize, modulate: new GColor(GuildNamePresentation.Colour(actor.GuildLevel)));
+            }
         }
         DrawSpells(now);
+        DrawGuildFireworks(now);
     }
 
     private static int CompareDrawOrder((Actor Actor, float Depth, bool Ground) a, (Actor Actor, float Depth, bool Ground) b)

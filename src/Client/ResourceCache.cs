@@ -18,6 +18,18 @@ public sealed record SpriteImage(Texture2D Texture, Vector2 Offset, Vector2 Size
 {
     public Vector2 BodyCentre { get; init; } = Size / 2;
     public Vector2 HeadAnchor { get; init; } = new(Size.X / 2, 0);
+    private Texture2D? iconTexture;
+    public Texture2D IconTexture
+    {
+        get
+        {
+            if (iconTexture != null) return iconTexture;
+            using var pixels = Texture.GetImage(); var used = pixels.GetUsedRect();
+            // 只裁界面图标，原场景纹理、偏移和动画尺寸保持不变。
+            return iconTexture = used.Size == Vector2I.Zero ? Texture : new AtlasTexture { Atlas = Texture,
+                Region = new Rect2(used.Position.X, used.Position.Y, used.Size.X, used.Size.Y), FilterClip = true };
+        }
+    }
 }
 public sealed record LibraryFrames(int Count, FrameSet Frames);
 
@@ -50,6 +62,8 @@ public sealed partial class ResourceCache : IDisposable
     public bool SupportsHealthDisplay { get; private set; }
     public bool SupportsAutomaticCombat { get; private set; }
     public bool SupportsEquipmentGlow { get; private set; }
+    public bool SupportsItemFailureReasons { get; private set; }
+    public bool SupportsGuildLevels { get; private set; }
     public bool SupportsItemPrices { get; private set; }
     public bool SupportsHeroRecovery { get; private set; }
     public bool SupportsHeroDeletion { get; private set; }
@@ -60,6 +74,8 @@ public sealed partial class ResourceCache : IDisposable
     public int AttackModes { get; private set; } = 6;
     public bool SupportsEquipmentSets { get; private set; }
     public bool SupportsGuildDirectory { get; private set; }
+    public bool SupportsGuildRally { get; private set; }
+    public bool SupportsBountyBoard { get; private set; }
     public bool SupportsNpcItemServices { get; private set; }
     private Uri? serviceAddress;
     public Mir2.StorageUnlockHint[] StorageUnlocks { get; private set; } = [];
@@ -150,8 +166,12 @@ public sealed partial class ResourceCache : IDisposable
         SupportsAutomaticCombat = manifest.RootElement.TryGetProperty("automaticCombat", out var combat) && combat.ValueKind == JsonValueKind.True;
         SupportsEquipmentSets = manifest.RootElement.TryGetProperty("equipmentSets", out var equipmentSets) && equipmentSets.ValueKind == JsonValueKind.True;
         SupportsNpcItemServices = manifest.RootElement.TryGetProperty("npcItemServices", out var services) && services.ValueKind == JsonValueKind.True;
+        SupportsBountyBoard = manifest.RootElement.TryGetProperty("bountyBoard", out var bounty) && bounty.ValueKind == JsonValueKind.True;
+        SupportsGuildRally = manifest.RootElement.TryGetProperty("guildRally", out var rally) && rally.ValueKind == JsonValueKind.True;
         SupportsGuildDirectory = manifest.RootElement.TryGetProperty("guildDirectory", out var guildDirectory) && guildDirectory.ValueKind == JsonValueKind.True;
         SupportsItemPrices = manifest.RootElement.TryGetProperty("itemPrices", out var itemPrices) && itemPrices.ValueKind == JsonValueKind.True;
+        SupportsItemFailureReasons = manifest.RootElement.TryGetProperty("itemFailureReasons", out var itemFailure) && itemFailure.ValueKind == JsonValueKind.True;
+        SupportsGuildLevels = manifest.RootElement.TryGetProperty("guildLevels", out var guildLevels) && guildLevels.ValueKind == JsonValueKind.True;
         SupportsEquipmentGlow = manifest.RootElement.TryGetProperty("equipmentGlow", out var equipmentGlow) && equipmentGlow.ValueKind == JsonValueKind.True;
         SupportsItemRecycling = manifest.RootElement.TryGetProperty("itemRecycling", out var recycling) && recycling.ValueKind == JsonValueKind.True;
         if (!manifest.RootElement.TryGetProperty("playerMoveMilliseconds", out var move) || !move.TryGetInt32(out var milliseconds))

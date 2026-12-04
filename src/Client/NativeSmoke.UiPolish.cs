@@ -88,7 +88,7 @@ public partial class NativeSmoke
         await Screenshot("polish-quest-npcs");
         await ClickSelectionControl(filters[0]); await Screenshot("polish-quest-current");
         await ClickSelectionControl(filters[1]); await Screenshot("polish-quest-completed"); WindowCall("CloseQuests");
-        await OpenCombinedShop("查看 商店");
+        await OpenCombinedShop("买入 ");
         Button[] groups = [];
         await Until(() => (groups = Client.FindChildren("GoodsGroup", "Button", true, false).OfType<Button>().ToArray()).Length > 0);
         groups[0].ButtonPressed = true;

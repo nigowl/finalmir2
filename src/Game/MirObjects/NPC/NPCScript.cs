@@ -907,7 +907,10 @@ namespace Server.MirObjects
 
         private void Response(PlayerObject player, NPCPage page)
         {
-            player.Enqueue(new S.NPCResponse { Page = NpcShopPresentation.Format(player.NPCSpeech, Types) });
+            var used = NPCObject.Get(player.NPCObjectID)?.UsedGoods ?? new List<UserItem>();
+            player.Enqueue(new S.NPCResponse { Page = NpcShopPresentation.Format(player.NPCSpeech, Types,
+                Goods.Where(item => item.Info != null && Settings.IsItemEnabled(item.Info)).Select(item => item.Info.Type),
+                used.Where(item => item.Info != null && Settings.IsItemEnabled(item.Info)).Select(item => item.Info.Type)) });
 
             ProcessSpecial(player, page);
         }

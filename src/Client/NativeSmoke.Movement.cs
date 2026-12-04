@@ -11,8 +11,10 @@ public partial class NativeSmoke
     {
         if (!(Environment.GetEnvironmentVariable("MIR2_CLIENT_CACHE") ?? "").Contains("mir2-native.", StringComparison.Ordinal))
             throw new InvalidOperationException("跑步检查必须使用隔离原生fixture。");
-        await EnterUiFixture();
-        await ProfileMovement();
+        var guildFixture = OS.GetCmdlineUserArgs().Contains("--movement-guild-fixture");
+        await EnterUiFixture(guildFixture ? "NativeGuild" : "NativeSmoke", guildFixture ? "NativeGuildLead" : "NativeWarrior");
+        var pursuitOnly = OS.GetCmdlineUserArgs().Contains("--verify-pursuit-only");
+        if (!pursuitOnly) await ProfileMovement();
         var start = State.User!.Location;
         var direction = Enum.GetValues<MirDirection>().First(dir =>
             Enumerable.Range(0, 12).All(step => Client.World.Walkable(Functions.PointMove(start, dir, step))) &&
@@ -20,9 +22,12 @@ public partial class NativeSmoke
         var goal = Functions.PointMove(start, direction, 4);
         stage = "turn respects original one-step restart then resumes running";
         Client.SetDestination(start, false);
-        var acknowledged = packets.OfType<S.UserLocation>().Count();
-        Client.Send(new C.Turn { Direction = direction });
-        await Until(() => packets.OfType<S.UserLocation>().Count() > acknowledged);
+        if (!pursuitOnly)
+        {
+            var acknowledged = packets.OfType<S.UserLocation>().Count();
+            Client.Send(new C.Turn { Direction = direction });
+            await Until(() => packets.OfType<S.UserLocation>().Count() > acknowledged);
+        }
         var distances = new List<int>(); var previous = State.User.Location;
         void Received(Packet packet)
         {
@@ -32,11 +37,14 @@ public partial class NativeSmoke
         Client.PacketReceived += Received;
         try
         {
-            Client.SetDestination(goal, true); await Until(() => State.User.Location == goal);
-            if (distances.FirstOrDefault() != 1 || !distances.Contains(2) || distances.Any(distance => distance == 0))
-                throw new Exception("转身后没有按原规则一步起跑或移动被拒绝：" + string.Join(',', distances));
-            GD.Print("PASS native run qualification: original turn requires exactly one restart step, then two-cell run with no rejected movement.");
-            Client.SetDestination(start, true); await Until(() => State.User.Location == start);
+            if (!pursuitOnly)
+            {
+                Client.SetDestination(goal, true); await Until(() => State.User.Location == goal);
+                if (distances.FirstOrDefault() != 1 || !distances.Contains(2) || distances.Any(distance => distance == 0))
+                    throw new Exception("转身后没有按原规则一步起跑或移动被拒绝：" + string.Join(',', distances));
+                GD.Print("PASS native run qualification: original turn requires exactly one restart step, then two-cell run with no rejected movement.");
+                Client.SetDestination(start, true); await Until(() => State.User.Location == start);
+            }
             await VerifyChasingPlayer(start, direction, distances);
         }
         finally { Client.PacketReceived -= Received; }
@@ -53,6 +61,8 @@ public partial class NativeSmoke
             if (bot.Errors.TryDequeue(out var error)) throw new IOException(error);
         }
         async Task BotUntil(Func<bool> condition) => await Until(() => { Drain(); return condition(); });
+        // 等待原服5秒同IP连接保护，不降低服务端限制。
+        await ToSignal(GetTree().CreateTimer(5.2), SceneTreeTimer.SignalName.Timeout);
         await bot.Connect(Client.Assets.Host, Client.Assets.GamePort);
         await BotUntil(() => received.OfType<S.Connected>().Any());
         await bot.Send(new C.ClientVersion { VersionHash = [] }); await BotUntil(() => received.OfType<S.ClientVersion>().Any());

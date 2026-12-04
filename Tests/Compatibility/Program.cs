@@ -10,9 +10,30 @@ using Mir2.Management;
 
 if (args.Contains("--guild-war-soak"))
 { var at = Array.IndexOf(args, "--guild-war-soak"); await GuildWarSoak.Run(int.Parse(args[at + 1]), int.Parse(args[at + 2]), args[at + 3]); return; }
+if (args.Contains("--companion-pet-fixture"))
+{ var at = Array.IndexOf(args, "--companion-pet-fixture"); CompanionPetFixture.Prepare(new ProjectPaths(), int.Parse(args[at + 1]), args[at + 2]); return; }
+if (args.Contains("--item-failure-checks"))
+{ var count = 0; ItemFailureChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} item refusal, mounted pet and companion mount checks."); return; }
+if (args.Contains("--npc-runtime-checks")) { await NpcAppearanceChecks.Runtime(new ProjectPaths()); return; }
+if (args.Contains("--npc-appearance-fixture")) { NpcAppearanceChecks.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--npc-appearance-checks"))
+{ var count = 0; NpcAppearanceChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} NPC art/identity/idempotence/rollback checks."); return; }
+if (args.Contains("--pet-companion-checks"))
+{ var count = 0; PetPickupChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); PetCompanionChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} companion pet/level/save/protocol/mount/security checks."); return; }
+if (args.Contains("--pet-expansion-checks"))
+{ var count = 0; PetExpansionChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} pet/mount varieties, fragments, costs and regeneration checks."); return; }
+if (args.Contains("--pet-companion-fixture")) { PetCompanionFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--pet-expansion-fixture")) { PetExpansionFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--bounty-board-checks"))
+{ var count = 0; BountyBoardChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} bounty board/claim/expiry/persistence/protocol checks."); return; }
+if (args.Contains("--guild-level-checks"))
+{ var count = 0; GuildLevelChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} guild levels/capacity/recruitment checks."); return; }
+if (args.Contains("--guild-application-recruiter")) { await GuildApplicationSession.Run(args); return; }
 if (args.Contains("--equipment-set-audit")) { EquipmentSetAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--equipment-set-audit")+1]); return; }
 if (args.Contains("--hero-skill-reload-fixture")) { HeroSkillReloadFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--hero-skill-reload-session")) { await HeroSkillReloadSession.Run(args); return; }
+if (args.Contains("--quest-progression-session")) { await QuestProgressionSession.Run(args); return; }
+if (args.Contains("--quest-progression-fixture")) { QuestProgressionFixture.Prepare(new ProjectPaths(), args.Contains("--expire-bounty"), args.Contains("--story-starter")); return; }
 if (args.Contains("--world-content-audit")) { WorldContentAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--world-content-audit")+1]); return; }
 if (args.Contains("--item-name-audit")) { ItemNameAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--item-name-audit")+1]); return; }
 if (args.Contains("--equipment-set-fixture")) { EquipmentSetFixture.Prepare(new ProjectPaths()); return; }
@@ -42,6 +63,7 @@ if (args.Contains("--equipment-play-fixture")) { EquipmentPlayFixture.Prepare(ne
 if (args.Contains("--item-service-fixture")) { ItemServiceFixture.Prepare(new ProjectPaths(), args.Contains("--item-presentation-fixture")); return; }
 if (args.Contains("--equipment-slot-fixture")) { ItemServiceFixture.PrepareEquipmentSlots(new ProjectPaths()); return; }
 if (args.Contains("--interaction-fixture")) { InteractionFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--guild-features-fixture")) { GuildFeaturesFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--window-polish-fixture")) { WindowPolishFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--equipment-appraisal-upgrade")) { EquipmentAppraisalChecks.Upgrade(new ProjectPaths()); return; }
 if (args.Contains("--npc-name-audit")) { var at = Array.IndexOf(args, "--npc-name-audit"); NpcLabelChecks.Audit(args[at + 1], args[at + 2]); return; }
@@ -89,6 +111,12 @@ if (args.Contains("--chinese-checks")) { ChineseTranslationChecks.Run(new Projec
 if(args.Contains("--companion-supervision-setup")){CompanionSupervisionChecks.Prepare(new ProjectPaths());return;}
 
 var checks = 0;
+if (args.Contains("--guild-enhancement-checks"))
+{ GuildEnhancementChecks.Run(Check); GuildChecks.Run(Check); await CompanionGuildMaintenanceChecks.Run(Check); Console.WriteLine($"PASS {checks} guild templates/authority/maintenance/names/rally checks."); return; }
+if (args.Contains("--follower-path-checks"))
+{ FollowerPathChecks.Run(Check); Console.WriteLine($"PASS {checks} hero/pet bounded path, real walk/run and dynamic obstacle checks."); return; }
+if (args.Contains("--guild-application-checks"))
+{ await CompanionGuildApplicationChecks.Run(Check); Console.WriteLine($"PASS {checks} explicit guild application, permission, bounded queue and changed guild checks."); return; }
 if (args.Contains("--companion-pickup-checks"))
 { await CompanionPickupChecks.Run(Check); CompanionLootChecks.Run(Check); Console.WriteLine($"PASS {checks} companion pickup/equipment/priority checks."); return; }
 if (args.Contains("--companion-decisions-checks"))
@@ -197,6 +225,8 @@ if (args.Contains("--item-definition-checks"))
     finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     Console.WriteLine($"PASS {checks} item definition editing checks."); return;
 }
+if (args.Contains("--quest-map-checks"))
+{ QuestMessageChecks.Run(Check); QuestTranslationChecks.Run(Check); QuestNavigationChecks.Run(Check); QuestNavigationChecks.Hunts(Check); MapConnectionChecks.Run(Check); NpcDialoguePresentationChecks.Run(Check); Console.WriteLine($"PASS {checks} quest sources, quantities, map connections and dialogue checks."); return; }
 if (args.Contains("--item-description-checks"))
 {
     var folder = Path.Combine(Path.GetTempPath(), "mir2-item-description-checks-" + Guid.NewGuid().ToString("N"));

@@ -1,0 +1,130 @@
+[
+  {
+    "file": "archer-female.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "327582e0952944b63826f3aff76df0637506ea0a4f0a5cdc2383ca3c2943c0e6"
+  },
+  {
+    "file": "archer-male.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "26235fc93413296742d35475be928209e3428aa0f63c3afeb96668c9a9a35dba"
+  },
+  {
+    "file": "assassin-female.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "e5500ed80f06f6a2f06da5fb9b5c75f7aff3c5da6f9efaf6782836d1ff579329"
+  },
+  {
+    "file": "assassin-male.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "23261c75ea82fcb4ddf585b668d2b9b1913b010d04c2ca8a850bd3caaa48be5c"
+  },
+  {
+    "file": "button-disabled.png",
+    "size": [
+      512,
+      207
+    ],
+    "sha256": "91650dbe6c24d2f5c2468d2f484434d2841277bb61a25d42216aa8a02f98d55f"
+  },
+  {
+    "file": "button-hover.png",
+    "size": [
+      512,
+      207
+    ],
+    "sha256": "33125d5218f13dfaede27e00d75bc3c40d82e18d1dad8d32c89b6f5b927412c3"
+  },
+  {
+    "file": "button-normal.png",
+    "size": [
+      512,
+      207
+    ],
+    "sha256": "4af1872d24aeffa071101a95b697c8f991595d55358ed76eb17426475f71d5c0"
+  },
+  {
+    "file": "button-pressed.png",
+    "size": [
+      512,
+      207
+    ],
+    "sha256": "dd8978a2886be0637f3a9c2510bf201fe984ce5e6c9779be1e9306697037a3f0"
+  },
+  {
+    "file": "panel-background.png",
+    "size": [
+      512,
+      397
+    ],
+    "sha256": "7e1a41d658bcb568c3592c44571e45e88779ed68c49d922b161d0f30c28b15ee"
+  },
+  {
+    "file": "portrait-frame.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "38852921e61b7f3454f70b5c3cd8e007174a581bbe78f49516b1ef09ae4d0d3d"
+  },
+  {
+    "file": "taoist-female.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "2131dffd180f0992d1c9595e16ee22b7e610bd9d2fed19e7c12fd3b32db72935"
+  },
+  {
+    "file": "taoist-male.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "4ba0877b3fc6ed05eafe74216a2b8b4e797d32e14f52477974af0753ab980a8d"
+  },
+  {
+    "file": "warrior-female.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "752c8fb98147cb9c528bdab425f8839873fb8117c42171e4c41a3e074406346b"
+  },
+  {
+    "file": "warrior-male.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "03eefcc4ed37adb634c692c4b790936b61c5a335084f4317ec8fb6ee38ae2f9e"
+  },
+  {
+    "file": "wizard-female.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "3bbad1b22461c26303c15580a46b0d0a92d5900cf305669a51be743b3182cfcb"
+  },
+  {
+    "file": "wizard-male.png",
+    "size": [
+      512,
+      512
+    ],
+    "sha256": "1113541eb74cc86a4ca454f1ed62b78e10e72e825b4a9f47867727127720265a"
+  }
+]

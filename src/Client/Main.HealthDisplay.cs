@@ -7,9 +7,11 @@ public partial class Main
 
     private void RequestEquipmentGlow()
     {
+        if (State.User != null && Assets.SupportsItemFailureReasons && HandshakeReady) Send(new C.ItemFailureRequest());
         if (State.User != null && Assets.SupportsEquipmentSets && HandshakeReady) Send(new C.EquipmentSetsRequest());
         if (State.User != null && Assets.SupportsItemPrices && HandshakeReady) Send(new C.ItemPricesRequest());
         if (State.User != null && Assets.SupportsEquipmentGlow && HandshakeReady) Send(new C.ClientPresentationRequest());
+        if (State.User != null && Assets.SupportsGuildLevels && HandshakeReady) Send(new C.GuildLevelPresentationRequest());
     }
 
     private void RequestHealthDisplay()

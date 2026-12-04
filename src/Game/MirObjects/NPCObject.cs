@@ -419,34 +419,18 @@ namespace Server.MirObjects
         public override void Broadcast(Packet p) => CurrentMap?.BroadcastNPC(p, CurrentLocation);
 
 
+        // 离开NPC视野也会把VisibleLog置false，不能用该发送缓存判断远程任务是否有资格访问。
+        public bool IsVisibleTo(PlayerObject player) => Visible &&
+            !(Conq?.WarIsOn == true && !Info.ConquestVisible) &&
+            (Info.FlagNeeded == 0 || player.Info.Flags[Info.FlagNeeded]) &&
+            (Info.MinLev == 0 || player.Level >= Info.MinLev) && (Info.MaxLev == 0 || player.Level <= Info.MaxLev) &&
+            (Info.ClassRequired.Length == 0 || player.Class.ToString() == Info.ClassRequired);
+
         public void CheckVisible(PlayerObject Player, bool Force = false)
         {
             VisibleLog.TryGetValue(Player.Info.Index, out bool canSee);
 
-            if (Conq != null &&
-                Conq.WarIsOn &&
-                !Info.ConquestVisible)
-            {
-                if (canSee) CurrentMap.BroadcastNPC(new S.ObjectRemove { ObjectID = ObjectID }, CurrentLocation, Player);
-                VisibleLog[Player.Info.Index] = false;
-                return;
-            }
-
-            if (Info.FlagNeeded != 0 && !Player.Info.Flags[Info.FlagNeeded])
-            {
-                if (canSee) CurrentMap.BroadcastNPC(new S.ObjectRemove { ObjectID = ObjectID }, CurrentLocation, Player);
-                VisibleLog[Player.Info.Index] = false;
-                return;
-            }
-
-            if (Info.MinLev != 0 && Player.Level < Info.MinLev || Info.MaxLev != 0 && Player.Level > Info.MaxLev)
-            {
-                if (canSee) CurrentMap.BroadcastNPC(new S.ObjectRemove { ObjectID = ObjectID }, CurrentLocation, Player);
-                VisibleLog[Player.Info.Index] = false;
-                return;
-            }
-
-            if (Info.ClassRequired != "" && Player.Class.ToString() != Info.ClassRequired)
+            if (!IsVisibleTo(Player))
             {
                 if (canSee) CurrentMap.BroadcastNPC(new S.ObjectRemove { ObjectID = ObjectID }, CurrentLocation, Player);
                 VisibleLog[Player.Info.Index] = false;

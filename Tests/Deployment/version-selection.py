@@ -58,8 +58,12 @@ with tempfile.TemporaryDirectory(prefix='mir2-version-select-') as temporary:
     (tools / 'bash').symlink_to('/bin/bash')
     stub = f'#!{sys.executable}\n' + '''import json, os, pathlib, sys
 name = pathlib.Path(sys.argv[0]).name
+with open(os.environ['MIR2_TEST_COMMANDS'], 'a') as calls:
+    calls.write(json.dumps({'name': name, 'args': sys.argv[1:]}) + '\\n')
 if name == 'ps' or name == 'dotnet' and sys.argv[1:2] == ['build']:
     sys.exit(0)
+if name == 'godot' and '--import' in sys.argv:
+    sys.exit(int(os.environ.get('MIR2_TEST_IMPORT_EXIT', '0')))
 if name == 'godot' and sys.argv[1:] == ['--version']:
     print('4.7.2.stable.mono')
 else:
@@ -69,14 +73,24 @@ else:
         path = tools / name
         path.write_text(stub)
         path.chmod(0o755)
-    environment.update(PATH=str(tools) + os.pathsep + environment['PATH'], GODOT_BIN=str(tools / 'godot'))
+    command_log = root / 'commands.jsonl'
+    environment.update(PATH=str(tools) + os.pathsep + environment['PATH'], GODOT_BIN=str(tools / 'godot'),
+                       MIR2_TEST_COMMANDS=str(command_log))
 
     def launch(script, arguments=(), version_name='default'):
+        command_log.write_text('')
         result = subprocess.run(['/bin/bash', str(script), *arguments], cwd='/tmp', env=environment,
                                 text=True, capture_output=True, timeout=10)
         assert result.returncode == 0, result.stdout + result.stderr
         value = json.loads(result.stdout.splitlines()[-1])
         assert pathlib.Path(value['data']) == (root / 'data/versions' / version_name).resolve(), value
+        calls = [json.loads(line) for line in command_log.read_text().splitlines()]
+        if script.name == 'start-client.sh':
+            imports = [call for call in calls if call['name'] == 'godot' and '--import' in call['args']]
+            assert len(imports) == 1 and imports[0]['args'] == [
+                '--headless', '--editor', '--path', str(root / 'src/Client'), '--import', '--quit'], calls
+            build = next(i for i, call in enumerate(calls) if call['name'] == 'dotnet' and call['args'][0] == 'build')
+            assert build < calls.index(imports[0]) < len(calls) - 1, calls
         return value['args']
 
     forwarded = ['--marker', '含 空格', '', '*']
@@ -91,6 +105,15 @@ else:
             assert launch(script, forwarded) == plain + forwarded
     watch = launch(root / 'start-admin.sh', ['--watch'])
     assert watch[0] == 'watch' and watch[-1].startswith('--mir2-instance=')
+    command_log.write_text('')
+    pid_file = root / 'data/versions/default/runtime/processes/client.pid'
+    previous_pid = pid_file.read_text()
+    failed = subprocess.run(['/bin/bash', str(root / 'start-client.sh')], cwd='/tmp',
+                            env=environment | {'MIR2_TEST_IMPORT_EXIT': '42'}, text=True, capture_output=True, timeout=10)
+    calls = [json.loads(line) for line in command_log.read_text().splitlines()]
+    assert failed.returncode == 42 and calls[-1]['name'] == 'godot' and '--import' in calls[-1]['args'], calls
+    assert not any(call['name'] == 'ps' for call in calls) and pid_file.read_text() == previous_pid
+    assert not pid_file.with_name('client.starting').exists()
     for role in ('server', 'admin'):
         folder = root / role
         folder.mkdir(exist_ok=True)
@@ -102,4 +125,4 @@ else:
         assert launch(folder / 'start.sh') == []
         assert launch(folder / 'start.sh', ['--data-version', '复古'], '复古') == []
         assert launch(folder / 'start.sh', forwarded) == forwarded
-print('PASS 系统Bash无参数默认default、三端/管理watch/发布参数转发、选版及缺失/路径保护。')
+print('PASS 系统Bash默认版本/参数转发、客户端先编译再导入再运行、导入失败保留旧PID及选版/路径保护。')

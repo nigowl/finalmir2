@@ -29,6 +29,11 @@ internal static class GuildChecks
             check(!guild.ChangeRankOption(leader, 2, -1, "true") && lower.Options == 0, "Negative permission bit was accepted");
             guild.ChangeRankOption(leader, 2, 1, "true"); guild.ChangeRankOption(leader, 2, 1, "false"); guild.ChangeRankOption(leader, 2, 1, "false");
             check(lower.Options == 0, "Repeated permission removal enabled the permission again");
+            check(!guild.ChangeRankOption(officer, 2, 4, "true") && lower.Options == 0, "部分管理员向下级授予了自己没有的取出权限");
+            check(guild.ChangeRankOption(officer, 2, 6, "true") && lower.Options.HasFlag(GuildRankOptions.CanChangeNotice), "部分管理员不能授予自己已有的公告权限");
+            guild.ChangeRankOption(leader, 2, 4, "true");
+            check(!guild.ChangeRank(officer, member.Name, 2) && lowest.Members.Any(item => item.Id == member.Index), "借调整职位向下级转授未持有权限");
+            guild.ChangeRankOption(leader, 2, 4, "false"); guild.ChangeRankOption(leader, 2, 6, "false");
             check(!guild.ChangeRankOption(officer, 1, 1, "true") && higher.Options == (GuildRankOptions.CanChangeRank | GuildRankOptions.CanChangeNotice), "Officer altered their own permission bits");
             var outsider = new GuildPlayer { Info = new CharacterInfo { Name = "Outsider" } };
             check(!guild.ChangeRankName(outsider, "Forged", 0) && guild.Ranks[0].Name == "会长", "Unlisted actor renamed a guild rank");

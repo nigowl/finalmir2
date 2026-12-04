@@ -19,6 +19,7 @@ public sealed partial class CompanionSession
     private readonly Dictionary<uint,(long Until,uint Gold)> visited=[];
     private readonly HashSet<int> acceptedQuests=[],finishedQuests=[];
     private long npcSent;
+    private string serviceVisitKey = "";
     private async Task Call(uint id,string key)
     {
         heroClasses = null;
@@ -68,8 +69,16 @@ public sealed partial class CompanionSession
                 if(Knowledge?.NoTownTeleport!=false)continue;
                 missing=1-TownScrollCount();
             }
+            else if (Knowledge?.Goal is { NpcItemId: > 0 } companionGoal && companionGoal.NpcId == npcId)
+            {
+                if (item.ItemIndex != companionGoal.NpcItemId || (item.Info.Type == ItemType.Pets ?
+                    user.IntelligentCreatures.Any(pet => PetCompanions.IsPet(pet.PetType)) || user.Inventory.Any(owned => owned?.Info.Type == ItemType.Pets && PetCompanions.IsPet((IntelligentCreatureType)owned.Info.Shape)) :
+                    user.Equipment[(int)EquipmentSlot.Mount] != null || user.Inventory.Any(owned => owned?.Info.Type == ItemType.Mount))) continue;
+                missing = 1;
+            }
             else
             {
+                if (item.Info.Type is ItemType.Pets or ItemType.Mount) continue;
                 // 缺武器的基础恢复不能与缺红药互锁，仍逐项遵守真实价格和人格预算。
                 if(CompanionSupplyRules.NeedsRefill(user.Inventory,Stat.HP,user.Class,Profile.Traits.Frugality,user.Level) &&
                     !(user.Equipment[(int)EquipmentSlot.Weapon]==null && item.Info.Type==ItemType.Weapon))continue;
@@ -124,10 +133,11 @@ public sealed partial class CompanionSession
             if(npcId!=0 && !repairOnly){await Call(npcId,"[@MAIN]");return true;}
         }
         // 筹资后金币已增加，原缺钱访问的冷却不能挡住明确的新补药计划。
-        if(Knowledge?.Goal is {Kind:"service"} serviceGoal && (visited.GetValueOrDefault(serviceGoal.NpcId).Until<now ||
+        if(Knowledge?.Goal is {Kind:"service"} serviceGoal && (serviceGoal.Key != serviceVisitKey && (npcId != serviceGoal.NpcId || page.Count == 0 && goods == null) || visited.GetValueOrDefault(serviceGoal.NpcId).Until<now ||
             serviceGoal.Key.StartsWith("supply/",StringComparison.Ordinal)&&user.Gold>visited.GetValueOrDefault(serviceGoal.NpcId).Gold) &&
             state.Actors.GetValueOrDefault(serviceGoal.NpcId) is {Hidden:false} serviceNpc && Distance(user.Location,serviceNpc.Location)<=4)
         {
+            serviceVisitKey = serviceGoal.Key;
             visited[serviceNpc.Id]=(now+60000,user.Gold);await Status(serviceGoal.Key.StartsWith("quest-flag/",StringComparison.Ordinal)?"交互中":"补给中",serviceGoal.Reason);await Call(serviceNpc.Id,"[@MAIN]");return true;
         }
         foreach(var progress in state.Quests.Values.Where(q=>q.Completed && q.QuestInfo!=null && !finishedQuests.Contains(q.Id)))
@@ -154,7 +164,10 @@ public sealed partial class CompanionSession
             if(npc==null || npc.Hidden || Distance(user.Location,npc.Location)>5)continue;
             if(npcId!=npc.Id){await Call(npc.Id,"[@MAIN]");return true;}
             acceptedQuests.Add(q.Index);
-            await Asset(new C.AcceptQuest{NPCIndex=q.NPCIndex,QuestIndex=q.Index},"quest",(ulong)q.Index);return true;
+            Packet accept = TownBounty.Is(q.Group)
+                ? new C.AcceptBounty { QuestIndex = q.Index, Serial = state.BountyBoard!.Offers.First(offer => offer.QuestIndex == q.Index).Serial }
+                : new C.AcceptQuest { NPCIndex = q.NPCIndex, QuestIndex = q.Index };
+            await Asset(accept,"quest",(ulong)q.Index);return true;
         }
         if(page.Count>0 && npcId!=0)
         {
@@ -166,6 +179,7 @@ public sealed partial class CompanionSession
                 await report(new("goal-blocked",Profile.Id,Reason:"当前NPC没有实际可用的仓库链接",Text:$"warehouse/{npcId}"));
                 CloseStorage();return true;
             }
+            if (await CompanionCareLink(links)) return true;
             // 只识别原引擎内置服务，未知剧情链接保持未执行。
             if (!heroCreationBlocked && !heroCreated && !user.HasHero && !user.Inventory.Any(item => item?.Info.Type == ItemType.SealedHero) &&
                 Knowledge?.Goal is { } heroGoal && heroGoal.NpcId == npcId && heroGoal.Key.StartsWith("hero-create/", StringComparison.Ordinal) &&
@@ -173,7 +187,7 @@ public sealed partial class CompanionSession
             { await Call(npcId, "[@CREATEHERO]"); return true; }
             var service=links.FirstOrDefault(l=>!repairOnly && (l.Equals("SELL",StringComparison.OrdinalIgnoreCase)||l.Equals("BUYSELL",StringComparison.OrdinalIgnoreCase)) && SaleItem(true)!=null) ??
                 links.FirstOrDefault(l=>l.Equals("REPAIR",StringComparison.OrdinalIgnoreCase) && user.Inventory.Concat(user.Equipment).Concat(state.Hero?.Equipment ?? []).Any(RepairHere)) ??
-                links.FirstOrDefault(l=>!repairOnly && (l.Equals("BUY",StringComparison.OrdinalIgnoreCase)||l.Equals("BUYSELL",StringComparison.OrdinalIgnoreCase)) && (Knowledge?.Goal?.Key.StartsWith("develop/",StringComparison.Ordinal)==true||user.Equipment[0]==null||PotionCount(true)<PotionTarget(true)||PotionCount(false)<PotionTarget(false)||TownScrollCount()==0));
+                links.FirstOrDefault(l=>!repairOnly && (l.Equals("BUY",StringComparison.OrdinalIgnoreCase)||l.Equals("BUYSELL",StringComparison.OrdinalIgnoreCase)) && (Knowledge?.Goal?.NpcItemId>0||Knowledge?.Goal?.Key.StartsWith("develop/",StringComparison.Ordinal)==true||user.Equipment[0]==null||PotionCount(true)<PotionTarget(true)||PotionCount(false)<PotionTarget(false)||TownScrollCount()==0));
             if(service!=null){await Call(npcId,"[@"+service+"]");return true;}
         }
         var needsService=user.Gold>0 && (user.Equipment[0]==null||user.Inventory.Concat(user.Equipment).Any(NeedsRepair));

@@ -32,6 +32,7 @@ public sealed partial class GameState
                 if (changed) ClearGuild();
                 Guild = p.GuildName.Length == 0 ? null : p;
                 if (User != null) { User.GuildName = p.GuildName; User.GuildRank = p.GuildRankName; }
+                if (Me != null) Me.GuildName = p.GuildName;
                 AllowGuildInvitations = InGuild && changed ? false : allowInvites;
                 if (InGuild) { GuildInvitation = ""; if (changed) GuildNoticeDirty = GuildMembersDirty = true; }
                 GuildRevision++; break;

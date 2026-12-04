@@ -14,7 +14,7 @@ public static class PublicGuildDirectory
             var recruiter = g.HasRoom() && !g.IsAtWar() ? g.GetOnlinePlayers()
                 .Where(p => p.Node != null && Envir.Main.Players.Contains(p) && !p.Dead && p.MyGuildRank.Options.HasFlag(GuildRankOptions.CanRecruit))
                 .OrderBy(p => p.Info.Index).Select(p => p.Name).FirstOrDefault() ?? "" : "";
-            var capacity = g.Info.Level < Settings.Guild_MembercapList.Count ? Settings.Guild_MembercapList[g.Info.Level] : 0;
+            var capacity = Server.Helpers.GuildLevelRules.Capacity(g.Info.Level);
             return new Mir2.GuildListing(g.Guildindex, g.Name, g.Info.Level, g.Info.Membercount, capacity,
                 g.Ranks.FirstOrDefault(r => r.Index == 0)?.Members.FirstOrDefault()?.Name ?? "", recruiter);
         }).ToArray();

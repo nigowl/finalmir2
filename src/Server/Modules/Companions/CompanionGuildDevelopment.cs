@@ -60,7 +60,9 @@ public static class CompanionGuildDevelopment
                          SelectGuilds(r.Profile, records).FirstOrDefault()) == own).OrderBy(r => r.Profile.Id).FirstOrDefault();
                 if (candidate != null) normal = new("invite", own.Name, candidate.Profile.Name, "招收主动申请的陪玩成员", player.EnableGuildInvite);
             }
-            return siege == null ? [normal] : [siege, normal];
+            var maintenance = CompanionGuildMaintenance.Read(player, record, allowPk);
+            normal = normal with { Maintenance = maintenance };
+            return siege == null ? [normal] : [siege with { Maintenance = maintenance }, normal];
         }
         var guilds = Joining(profile) ? SelectGuilds(profile, records).Take(3).ToArray() : [];
         if (guilds.Length > 0)

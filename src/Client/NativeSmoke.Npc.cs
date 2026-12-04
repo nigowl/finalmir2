@@ -14,20 +14,20 @@ public partial class NativeSmoke
         var rows = (VBoxContainer)Client.FindChild("NpcGoods", true, false);
         var groups = rows.GetChildren().OfType<Button>().ToArray();
         if (groups.Length != goods.List.GroupBy(item => (item.Info.Type, item.Info.FriendlyName)).Count() ||
-            groups.Any(button => button.CustomMinimumSize.Y > 24 || button.GetThemeFontSize("font_size") != ClientUi.Body ||
+            groups.Any(button => button.CustomMinimumSize.Y != 30 || button.GetThemeFontSize("font_size") != ClientUi.Body ||
                 button.GetThemeColor("font_color") != Colors.White || button.GetThemeColor("font_hover_color") != new Color(NpcDialoguePresentation.Accent) ||
                 button.GetThemeColor("font_pressed_color") != new Color(NpcDialoguePresentation.Accent)) ||
             panel.GetChildren().OfType<Button>().Any(button => button.Text is "返回" or "任务") ||
             !panel.ClipContents || scroll.GetRect().End.Y > 190 || scroll.GetRect().End.X > 428)
             throw new Exception("商品分组密度、对白字号、移除底部任务/返回按钮或内容裁剪不正确。");
         var entries = rows.FindChildren("GoodsItem", "Button", true, false).OfType<Button>().ToArray();
-        if (entries.Length == 0 || entries.Any(button => button.CustomMinimumSize.Y > 23 || button.GetThemeFontSize("font_size") != ClientUi.Body) ||
+        if (entries.Length == 0 || entries.Any(button => button.CustomMinimumSize.Y != 30 || button.GetThemeFontSize("font_size") != ClientUi.Body) ||
             rows.GetThemeConstant("separation") != 0)
             throw new Exception("商品行没有采用紧凑高度、统一正文字号和分组间距。");
         groups[0].ButtonPressed = true;
-        var first = rows.FindChildren("GoodsItem", "Button", true, false).OfType<ItemTipButton>().First();
-        await Until(() => first.Icon != null);
-        if (new[] { "normal", "hover", "pressed" }.Any(state => first.GetThemeStylebox(state).ContentMarginLeft != 14) ||
+        var first = rows.FindChildren("GoodsItem", "Button", true, false).OfType<ShopItemButton>().First();
+        await Until(() => first.ItemIcon != null);
+        if (new[] { "normal", "hover", "pressed" }.Any(state => first.GetThemeStylebox(state).ContentMarginLeft != first.TextInset) ||
             first.GetThemeColor("font_color") != Colors.White ||
             first.GetThemeColor("font_hover_color") != new Color(NpcDialoguePresentation.Accent))
             throw new Exception("商品图标内边距或对白统一文字颜色错误。");
@@ -82,9 +82,9 @@ public partial class NativeSmoke
             throw new Exception("NPC 正文的颜色/高亮、任务分组或关闭链接规范错误。");
         await Screenshot("npc-inline-quest");
         var shopLink = content.FindChildren("*", "LinkButton", true, false).OfType<LinkButton>()
-            .FirstOrDefault(button => button.GetMeta("npc_caption", "").AsString() == "查看 商店" || button.Text == "购买") ?? throw new Exception("NPC对白缺少商店入口。");
+            .FirstOrDefault(button => button.GetMeta("npc_caption", "").AsString().StartsWith("买入 ") || button.Text == "购买") ?? throw new Exception("NPC对白缺少商店入口。");
         var detail = shopLink.GetParent().GetNodeOrNull<RichTextLabel>("NpcLinkDetail");
-        if (shopLink.Text == "查看" && (detail?.Text != "商店" || detail.GetThemeColor("default_color") != Colors.White))
+        if (shopLink.Text == "买入" && (string.IsNullOrWhiteSpace(detail?.Text) || detail.Text == "商店" || detail.GetThemeColor("default_color") != Colors.White))
             throw new Exception("商店说明未分列或非关键信息没有使用正文白字。");
         if (detail != null && (Math.Abs(detail.GetGlobalRect().Position.X - shopLink.GetGlobalRect().End.X - 6) > .5f ||
             shopLink.Size.X > shopLink.GetThemeFont("font").GetStringSize(shopLink.Text, fontSize: ClientUi.Body).X + 1))

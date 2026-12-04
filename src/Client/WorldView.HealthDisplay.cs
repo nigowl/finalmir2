@@ -14,7 +14,7 @@ public partial class WorldView
     internal static string HealthLabel(Actor actor) => actor.CurrentHealth is { } hp && actor.MaximumHealth is > 0 and var maximum ? $"{hp}/{maximum}" : "";
 
     internal Vector2 HeadAnchor(Actor actor, long now) => Screen(Visual(actor, now)) +
-        (NameBody(actor) is { } body ? body.Offset + body.HeadAnchor : new Vector2(24, -64));
+        (NameBody(actor) is { } body ? new Vector2(24, 16) + (body.Offset + body.HeadAnchor - new Vector2(24, 16)) * CompanionPetPresentation.Scale(actor) : new Vector2(24, -64));
 
     internal Vector2 HealthBarAnchor(Actor actor, long now) => (HeadAnchor(actor, now) - new Vector2(0, 9)).Round();
 

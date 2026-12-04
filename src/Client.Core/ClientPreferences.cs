@@ -8,6 +8,8 @@ public sealed class ClientPreferences
     public bool SoundEnabled { get; set; } = true;
     public bool DefaultRun { get; set; }
     public bool ShowHealthBars { get; set; }
+    public bool ShowPlayerNames { get; set; } = true;
+    public int[] InventoryDisplayOrder { get; set; } = [];
     public bool ShowNpcNames { get; set; } = true;
     public bool ShowMonsterNames { get; set; }
     public bool ShowItemNames { get; set; }
@@ -84,6 +86,8 @@ public sealed class ClientPreferences
 
     public void Normalize()
     {
+        InventoryDisplayOrder = (InventoryDisplayOrder ?? []).Where(slot => slot >= 0 && slot < Globals.MaxInventorySize)
+            .Distinct().Take(Globals.MaxInventorySize).ToArray();
         Volume = Math.Clamp(Volume, 0, 100);
         CrtStrength = Math.Clamp(CrtStrength, 1, 5);
         CrtCurvature = Math.Clamp(CrtCurvature, 0, 5);

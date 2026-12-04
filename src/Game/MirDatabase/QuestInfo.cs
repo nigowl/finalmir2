@@ -61,7 +61,9 @@ namespace Server.MirDatabase
 
         public QuestType Type;
         public bool MengchongDaily => ClientQuestInfo.IsMengchongDaily(Type, Group);
-        public uint ActualGoldReward => MengchongDaily ? GoldReward : (uint)(GoldReward * Settings.DropRate);
+        public bool LegacyTownBounty => Index == 142 && FileName?.Replace('\\', '/') == "MongchonProvince/MudWall/Board/1";
+        public bool TownBounty => Type == QuestType.Repeatable && global::TownBounty.Is(Group);
+        public uint ActualGoldReward => MengchongDaily || TownBounty ? GoldReward : (uint)(GoldReward * Settings.DropRate);
         public bool CanReceiveRewards(PlayerObject player, UserItem[] items) => !MengchongDaily ? player.CanGainItems(items) :
             Helpers.InventoryStacks.CanAdd(player.Info.Inventory, items.Where(item => !Helpers.MaterialInventoryRules.Contains(item.Info, Envir))) &&
             Helpers.InventoryStacks.CanAdd(player.Info.QuestInventory, items.Where(item => Helpers.MaterialInventoryRules.Contains(item.Info, Envir)));
@@ -353,6 +355,9 @@ namespace Server.MirDatabase
         {
             if (RequiredMinLevel > player.Level || RequiredMaxLevel < player.Level)
                 return false;
+
+            if (LegacyTownBounty && Envir.Bounties?.Enabled == true) return false;
+            if (TownBounty && Envir.Bounties?.CanAccept(player, this) != true) return false;
 
             // 跨档升级不重开同种日常；原每日重置清理实际交付编号。
             if (MengchongDaily && (player.CurrentQuests.Any(q => q.Info.MengchongDaily && q.Info.Group == Group) ||

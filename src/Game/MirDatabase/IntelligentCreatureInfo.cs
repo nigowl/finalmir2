@@ -1,4 +1,4 @@
-﻿using Server.MirEnvir;
+using Server.MirEnvir;
 
 namespace Server.MirDatabase
 {
@@ -27,6 +27,9 @@ namespace Server.MirDatabase
 
         static IntelligentCreatureInfo()
         {
+            for (var family = 0; family < PetCompanions.PetNames.Length; family++)
+            for (var level = 1; level <= PetCompanions.MaxLevel; level++)
+                new IntelligentCreatureInfo { PetType = PetCompanions.Type(family, level), Icon = PetCompanions.PetIcon(family), MinimalFullness = 0, AutoPickupEnabled = true, AutoPickupRange = PetCompanions.PickupRange(PetCompanions.Type(family, level)), SemiAutoPickupEnabled = true, SemiAutoPickupRange = PetCompanions.PickupRange(PetCompanions.Type(family, level)) };
             new IntelligentCreatureInfo { PetType = IntelligentCreatureType.BabyPig, Icon = 500, SemiAutoPickupEnabled = true, SemiAutoPickupRange = 3, MinimalFullness = 4000 };
             new IntelligentCreatureInfo { PetType = IntelligentCreatureType.Chick, Icon = 501, MousePickupEnabled = true, MousePickupRange = 11, AutoPickupEnabled = true, AutoPickupRange = 7, SemiAutoPickupEnabled = true, SemiAutoPickupRange = 7, CanProduceBlackStone = true };
             new IntelligentCreatureInfo { PetType = IntelligentCreatureType.Kitten, Icon = 502, SemiAutoPickupEnabled = true, SemiAutoPickupRange = 3, MinimalFullness = 6000 };

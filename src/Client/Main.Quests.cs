@@ -102,7 +102,14 @@ public partial class Main
     public void AcceptQuest(int id)
     {
         if (State.QuestDefinitions.TryGetValue(id, out var quest) && State.CanAcceptQuest(quest) && NearQuestNpc(quest.NPCIndex))
-            Send(new C.AcceptQuest { NPCIndex = quest.NPCIndex, QuestIndex = id });
+        {
+            if (TownBounty.Is(quest.Group))
+            {
+                if (State.BountyBoard?.Offers.FirstOrDefault(offer => offer.QuestIndex == id) is { Serial: > 0 } offer)
+                    Send(new C.AcceptBounty { Serial = offer.Serial, QuestIndex = id });
+            }
+            else Send(new C.AcceptQuest { NPCIndex = quest.NPCIndex, QuestIndex = id });
+        }
     }
     public void FinishQuest(int id, int selectedItem = -1)
     {
@@ -140,7 +147,7 @@ public partial class Main
         foreach (var quest in quests)
         {
             var progress = State.Quests.GetValueOrDefault(quest.Index);
-            var state = State.CompletedQuests.Contains(quest.Index) ? "已完成" : progress?.Completed == true ? "可交付" : progress != null ? "进行中" : "可接受";
+            var state = State.CompletedQuests.Contains(quest.Index) ? "已完成" : progress?.Completed == true ? "可交付" : progress != null ? "进行中" : TownBounty.Is(quest.Group) && !State.CanAcceptQuest(quest) ? "不可接" : "可接受";
             var row = QuestRow(quest, state);
             row.Pressed += () => { selectedQuest = quest.Index; selectedReward = -1; RenderQuests();
                 if (!State.QuestNavigation.ContainsKey(quest.Index)) RequestQuestNavigation(quest.Index); }; questRows.AddChild(row);
@@ -157,6 +164,7 @@ public partial class Main
         questHeading.Text = questHeading.TooltipText = quest.Name;
         questDescription.Text = QuestLinkedText(selectedQuest, QuestText(completed ? quest.CompletionDescription : progress?.Completed == true ? quest.ReturnDescription : progress != null ? quest.TaskDescription : quest.Description) +
             $"\n\n等级 {quest.MinLevelNeeded}–{quest.MaxLevelNeeded} · {quest.Type.ToLocalizedString()}" +
+            State.BountyText(quest) +
             (progress == null ? "" : "\n\n" + QuestText(progress.TaskList)) +
             (progress?.Completed == true ? "\n\n请返回交付 NPC 领取奖励。" : ""));
         questRewards.AddChild(new Label { Text = $"金币 {quest.RewardGold} · 经验 {quest.RewardExp} · 积分 {quest.RewardCredit}" });

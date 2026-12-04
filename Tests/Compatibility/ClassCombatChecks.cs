@@ -31,6 +31,10 @@ internal static class ClassCombatChecks
         preferences.SmartBattle = false; state.ActiveSkills.Add(Spell.Thrusting); state.User.MP = 0;
         check(ClassSkillRules.Thrusting(state, preferences, target, false, now) && ClassSkillRules.Melee(state, MirDirection.Right, Spell.Thrusting, false) == Spell.Thrusting,
             "手动开启刺杀后仍要求额外智能开关或魔力");
+        state.Me!.RidingMount = true;
+        check(!ClassSkillRules.Thrusting(state, preferences, target, false, now) && ClassSkillRules.Melee(state, MirDirection.Right, Spell.Thrusting, true) == Spell.None,
+            "骑乘仍在两格处空砍刺杀，或预测了原服会取消的近战招式");
+        state.Me.RidingMount = false;
         state.DisabledSkills.Add(Spell.Thrusting);
         check(!ClassSkillRules.Thrusting(state, preferences, target, false, now), "关闭刺杀后仍自动隔位攻击"); state.DisabledSkills.Clear();
         state.User.MP = 100; preferences.SmartBattle = true;

@@ -5,11 +5,9 @@ using S = ServerPackets;
 
 public partial class Main
 {
-    private OptionButton petCombatMode = null!;
-    private Label petCombatLabel = null!;
     private Packet? heroItemPending;
     private long heroItemSent;
-    private bool heroItemTimedOut, renderingCompanions, heroWindow;
+    private bool heroItemTimedOut, heroWindow;
     private Vector2 characterEquipmentPosition;
     private bool HeroInventoryContext => heroWindow && equipment.Visible;
     private S.UserInformation? EquipmentSubject => HeroInventoryContext ? State.Hero : State.User;
@@ -66,37 +64,11 @@ public partial class Main
         Send(request); return true;
     }
 
-    private void BuildCompanionControls()
-    {
-        petCombatLabel = Text(social, "召唤物模式", 12, 223, 88); petCombatLabel.Size = new Vector2(88, 24);
-        petCombatMode = new OptionButton { Name = "PetCombatMode", Position = new Vector2(108, 220), Size = new Vector2(204, 26), FocusMode = FocusModeEnum.None };
-        foreach (var mode in Enum.GetValues<PetMode>()) petCombatMode.AddItem(mode == PetMode.None ? "原地待命" : mode.ToLocalizedString(), (int)mode);
-        petCombatMode.TooltipText = "召唤物和英雄共用移动 / 攻击模式；拾取宠物只跟随，不参与战斗。";
-        social.AddChild(petCombatMode);
-        petCombatMode.ItemSelected += index => { if (!renderingCompanions) ChoosePetMode((PetMode)petCombatMode.GetItemId((int)index)); };
-    }
-
-    private void ChoosePetMode(PetMode mode)
-    {
-        if (State.User != null && Enum.IsDefined(mode) && mode != State.CurrentPetMode) Send(new C.ChangePMode { Mode = mode });
-        petCombatMode.Select(petCombatMode.GetItemIndex((int)State.CurrentPetMode));
-        hudPetMode.Select(hudPetMode.GetItemIndex((int)State.CurrentPetMode));
-    }
-
     private void ChooseHeroBehaviour(HeroBehaviour mode)
     {
         if (State.User is { } user && State.HeroState == HeroSpawnState.Summoned && mode is >= HeroBehaviour.Attack and <= HeroBehaviour.Follow && mode != user.HeroBehaviour)
             Send(new C.SetHeroBehaviour { Behaviour = mode });
         hudHeroMode.Select(hudHeroMode.GetItemIndex((int)(State.User?.HeroBehaviour ?? HeroBehaviour.Attack)));
-    }
-
-    private void RenderCompanionControls()
-    {
-        renderingCompanions = true;
-        petCombatLabel.Visible = petCombatMode.Visible = socialPage == 2;
-        petCombatMode.Select(petCombatMode.GetItemIndex((int)State.CurrentPetMode));
-        if (socialPage == 2) socialDetail.Size = new Vector2(300, 54);
-        renderingCompanions = false;
     }
 
     private void HeroItemPacket(Packet packet)

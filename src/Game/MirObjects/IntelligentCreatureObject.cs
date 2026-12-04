@@ -51,6 +51,8 @@ namespace Server.MirObjects
         public const long TimedSayDelay = 20 * Settings.Second;
 
         private bool shortcheck = true;
+        private readonly Server.Helpers.FollowerPath companionPath = new();
+        private readonly Dictionary<uint, long> unreachablePickups = new();
 
         public override bool Blocking
         {
@@ -70,7 +72,8 @@ namespace Server.MirObjects
 
         public override string Name
         {
-            get { return Master == null ? CustomName : (Dead ? CustomName : GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.CustomNameMastersPet), CustomName, Master.Name)); }
+            get { return Master != null && PetCompanions.IsPet(PetType) ? Master.Name + "的宠物" :
+                Master == null ? CustomName : (Dead ? CustomName : GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.CustomNameMastersPet), CustomName, Master.Name)); }
             set { throw new NotSupportedException(); }
         }
         protected override bool CanAttack
@@ -93,6 +96,20 @@ namespace Server.MirObjects
         {
             ActionTime = Envir.Time + 1000;
             PetType = (IntelligentCreatureType)info.Effect;
+        }
+
+        public override void RefreshAll()
+        {
+            base.RefreshAll();
+            // 原怪物400ms下限会抹平高级宠物成长，装饰宠物使用自己的逐级速度。
+            if (PetCompanions.IsPet(PetType)) MoveSpeed = PetCompanions.MoveMilliseconds(PetType);
+        }
+
+        public override bool Walk(MirDirection direction)
+        {
+            if (!base.Walk(direction)) return false;
+            if (PetCompanions.IsPet(PetType)) ActionTime = Math.Min(ActionTime, Envir.Time + MoveSpeed);
+            return true;
         }
 
         public override void SetOperateTime()
@@ -136,7 +153,7 @@ namespace Server.MirObjects
                 ProcessMaintainFoodBuff();
             }
 
-            if (Fullness == 0)//unable to operate with food level 0
+            if (Fullness == 0 && !PetCompanions.IsPet(PetType))//unable to operate with food level 0
             {
                 CreatureTimedSay(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.IAmStarving));
                 return;
@@ -187,6 +204,7 @@ namespace Server.MirObjects
 
         public void ProcessAnimVariant()
         {
+            if (PetCompanions.IsPet(PetType)) return;
             
             if (Envir.Time > AnimvariantTicker)
             {
@@ -288,12 +306,15 @@ namespace Server.MirObjects
             if (Target != null || Envir.Time < RoamTime) return;
 
             //if (ProcessRoute()) return;
-            RoamTime = Envir.Time + 500;
+            RoamTime = Envir.Time + (PetCompanions.IsPet(PetType) ? MoveSpeed : 500);
 
             if (Master != null)
             {
                 if (!Functions.InRange(CurrentLocation, Master.CurrentLocation, 2))
-                    MoveTo(Functions.PointMove(Master.CurrentLocation,Master.Direction, -2));
+                {
+                    if (PetCompanions.IsPet(PetType)) CheckAndMoveTo(Master.CurrentLocation);
+                    else MoveTo(Functions.PointMove(Master.CurrentLocation,Master.Direction, -2));
+                }
                 else
                     if (Envir.Random.Next(100) >= 60) ProcessAnimVariant();//random anims
             }
@@ -302,6 +323,7 @@ namespace Server.MirObjects
         protected override void ProcessTarget()
         {
             if (Target == null || !CanAttack) return;
+            if (PetCompanions.IsPet(PetType) && !ReachablePickup(Target)) { Target = null; FindTarget(); return; }
 
             if (Target.CurrentLocation == CurrentLocation || (!CheckAndMoveTo(Target.CurrentLocation) && Functions.InRange(CurrentLocation, Target.CurrentLocation, 1)))
             {
@@ -320,10 +342,10 @@ namespace Server.MirObjects
         {
             if (Dead) return;
 
-            if (Fullness < CreatureRules.MinimalFullness) return;
+            if (!PetCompanions.IsPet(PetType) && Fullness < CreatureRules.MinimalFullness) return;
 
             //do automatic pickup/find
-            if (CreatureRules.AutoPickupEnabled && CurrentPickupMode == IntelligentCreaturePickupMode.Automatic)
+            if (PetCompanions.IsPet(PetType) || CreatureRules.AutoPickupEnabled && CurrentPickupMode == IntelligentCreaturePickupMode.Automatic)
             {
                 FindItemTarget();
             }
@@ -333,7 +355,7 @@ namespace Server.MirObjects
         {
             if (Master == null) return;
 
-            int range = shortcheck ? 4 : CreatureRules.AutoPickupRange;
+            int range = PetCompanions.IsPet(PetType) ? PetCompanions.PickupRange(PetType) : shortcheck ? 4 : CreatureRules.AutoPickupRange;
 
             for (int d = 0; d <= range; d++)
             {
@@ -359,6 +381,7 @@ namespace Server.MirObjects
 
                             ItemObject item = (ItemObject)ob;
                             if (item.ManuallyDroppedBy(Master as PlayerObject)) continue;
+                            if (PetCompanions.IsPet(PetType) && (!Functions.InRange(item.CurrentLocation, Master.CurrentLocation, Globals.DataRange) || !ReachablePickup(item))) continue;
                             if (item.Item != null)
                             {
                                 if (!((PlayerObject)Master).CanGainItem(item.Item)) continue;
@@ -376,7 +399,7 @@ namespace Server.MirObjects
                                 if (item.Gold > 0)
                                 {
                                     if (!((PlayerObject)Master).CanGainGold(item.Gold)) continue;
-                                    if (ItemFilter.PetPickupAll || ItemFilter.PetPickupGold)
+                                    if (PetCompanions.IsPet(PetType) || ItemFilter.PetPickupAll || ItemFilter.PetPickupGold)
                                     {
                                         //Master.ReceiveChat("YEAH GOLD I CAN GAIN {" + item.Gold + "}", ChatType.System);
                                         Target = ob;
@@ -436,7 +459,7 @@ namespace Server.MirObjects
                                 if (item.Gold > 0)
                                 {
                                     if (!((PlayerObject)Master).CanGainGold(item.Gold)) continue;
-                                    if (ItemFilter.PetPickupAll || ItemFilter.PetPickupGold)
+                                    if (PetCompanions.IsPet(PetType) || ItemFilter.PetPickupAll || ItemFilter.PetPickupGold)
                                     {
                                         TargetList.Add(ob);
                                         break;
@@ -500,9 +523,24 @@ namespace Server.MirObjects
             }
         }
 
+        private bool ReachablePickup(MapObject item)
+        {
+            if (unreachablePickups.TryGetValue(item.ObjectID, out var retry) && Envir.Time < retry) return false;
+            if (Functions.InRange(CurrentLocation, item.CurrentLocation, 1) || companionPath.NextStep(this, item.CurrentLocation, Envir.Time) != null) return true;
+            // 墙后的掉落短暂跳过，不能让一个不可达目标阻断其余物品。
+            if (unreachablePickups.Count >= 64) unreachablePickups.Remove(unreachablePickups.MinBy(pair => pair.Value).Key);
+            unreachablePickups[item.ObjectID] = Envir.Time + 2000;
+            return false;
+        }
+
         private bool CheckAndMoveTo(Point location)
         {
             if (CurrentLocation == location) return true;
+            if (PetCompanions.IsPet(PetType))
+            {
+                var next = companionPath.NextStep(this, location, Envir.Time);
+                return next != null && Walk(Functions.DirectionFromPoint(CurrentLocation, next.Value));
+            }
 
             bool inRange = Functions.InRange(location, CurrentLocation, 1);
 
@@ -552,12 +590,12 @@ namespace Server.MirObjects
 
             if (Target.CurrentLocation != CurrentLocation)
                 Direction = Functions.DirectionFromPoint(CurrentLocation, Target.CurrentLocation);
-            Broadcast(new S.ObjectAttack { ObjectID = ObjectID, Direction = Direction, Location = CurrentLocation });
+            if (!PetCompanions.IsPet(PetType)) Broadcast(new S.ObjectAttack { ObjectID = ObjectID, Direction = Direction, Location = CurrentLocation });
 
             Target = null;
 
-            ActionTime = Envir.Time + 300;
-            AttackTime = Envir.Time + AttackSpeed;
+            ActionTime = Envir.Time + (PetCompanions.IsPet(PetType) ? PetCompanions.PickupMilliseconds(PetType) : 300);
+            AttackTime = Envir.Time + (PetCompanions.IsPet(PetType) ? PetCompanions.PickupMilliseconds(PetType) : AttackSpeed);
 
             DecreaseFullness(1);//use some food for operation
             IncreasePearlProduction();
@@ -569,10 +607,10 @@ namespace Server.MirObjects
 
             if (Target.CurrentLocation != CurrentLocation)
                 Direction = Functions.DirectionFromPoint(CurrentLocation, Target.CurrentLocation);
-            Broadcast(new S.ObjectAttack { ObjectID = ObjectID, Direction = Direction, Location = CurrentLocation });
+            if (!PetCompanions.IsPet(PetType)) Broadcast(new S.ObjectAttack { ObjectID = ObjectID, Direction = Direction, Location = CurrentLocation });
 
-            ActionTime = Envir.Time + 300;
-            AttackTime = Envir.Time + AttackSpeed;
+            ActionTime = Envir.Time + (PetCompanions.IsPet(PetType) ? PetCompanions.PickupMilliseconds(PetType) : 300);
+            AttackTime = Envir.Time + (PetCompanions.IsPet(PetType) ? PetCompanions.PickupMilliseconds(PetType) : AttackSpeed);
 
             DecreaseFullness(1);//use some food for operation
             IncreasePearlProduction();
@@ -587,7 +625,8 @@ namespace Server.MirObjects
 
         public void PickupAllItems(Point location)
         {
-            if (Dead || Master == null) return;
+            if (Dead || Master is not PlayerObject owner || owner.Dead || owner.CurrentMap != CurrentMap || owner.TradePartner != null || owner.ItemRentalPartner != null) return;
+            if (!Functions.InRange(location, CurrentLocation, 1) || !Functions.InRange(location, owner.CurrentLocation, Globals.DataRange)) return;
 
             if (!CurrentMap.ValidPoint(location)) return;
             Cell cell = CurrentMap.GetCell(location);
@@ -604,7 +643,8 @@ namespace Server.MirObjects
 
         public void PickUpItem(Point location)
         {
-            if (Dead || Master == null) return;
+            if (Dead || Master is not PlayerObject owner || owner.Dead || owner.CurrentMap != CurrentMap || owner.TradePartner != null || owner.ItemRentalPartner != null) return;
+            if (!Functions.InRange(location, CurrentLocation, 1) || !Functions.InRange(location, owner.CurrentLocation, Globals.DataRange)) return;
 
             if (!CurrentMap.ValidPoint(location)) return;
             Cell cell = CurrentMap.GetCell(location);
@@ -653,8 +693,8 @@ namespace Server.MirObjects
         private bool CheckItemAgainstFilter(ItemType iType)
         {
             //dont use this method to check for gold.
-            //instaid just do a simple check like -->>      if (ItemFilter.PetPickupAll || ItemFilter.PetPickupGold)
-            if (ItemFilter.PetPickupAll) return true;
+            //instaid just do a simple check like -->>      if (PetCompanions.IsPet(PetType) || ItemFilter.PetPickupAll || ItemFilter.PetPickupGold)
+            if (PetCompanions.IsPet(PetType) || ItemFilter.PetPickupAll) return true;
 
             switch (iType)
             {
@@ -681,7 +721,7 @@ namespace Server.MirObjects
 
         public void ManualPickup(bool mousemode, Point atLocation)
         {
-            if (Fullness < CreatureRules.MinimalFullness) return;
+            if (!PetCompanions.IsPet(PetType) && Fullness < CreatureRules.MinimalFullness) return;
 
             if (CreatureRules.MousePickupEnabled && mousemode)
             {
@@ -710,7 +750,7 @@ namespace Server.MirObjects
 
         public void DecreaseFullness(int amount)
         {
-            if (Fullness <= 0 || MaintainfoodTime > 0) return;
+            if (PetCompanions.IsPet(PetType) || Fullness <= 0 || MaintainfoodTime > 0) return;
 
             if (Envir.Time > FullnessTicker)
             {
@@ -723,6 +763,7 @@ namespace Server.MirObjects
 
         public void IncreasePearlProduction()
         {
+            if (PetCompanions.IsPet(PetType)) return;
             PearlTicker++;
 
             if (PearlTicker >= PearlProduceCount)

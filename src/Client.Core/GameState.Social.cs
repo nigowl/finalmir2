@@ -70,7 +70,8 @@ public sealed partial class GameState
             case S.HeroHealthChanged p when Hero != null: Hero.HP = p.HP; Hero.MP = p.MP; break;
             case S.TransferHeroItem: case S.TakeBackHeroItem: break;
             case S.EquipItem { Grid: MirGridType.HeroInventory } p:
-                MoveHeroItem(User?.Inventory, Hero?.Equipment, HeroItemSlot(User?.Inventory, p.UniqueID), p.To, p.Success, "英雄穿戴", true); break;
+                if (!p.Success) NotifyMessage(ItemFailure(p.Grid, p.UniqueID, "英雄穿戴未成功，服务端未提供原因。"), ChatType.Hint);
+                else MoveHeroItem(User?.Inventory, Hero?.Equipment, HeroItemSlot(User?.Inventory, p.UniqueID), p.To, true, "英雄穿戴", true); break;
             case S.RemoveItem { Grid: MirGridType.HeroInventory } p:
                 MoveHeroItem(Hero?.Equipment, User?.Inventory, HeroItemSlot(Hero?.Equipment, p.UniqueID), p.To, p.Success, "英雄卸下"); break;
             case S.NewMagic { Hero: true } p when Hero != null:

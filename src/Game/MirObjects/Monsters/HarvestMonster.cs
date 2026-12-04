@@ -18,7 +18,8 @@ namespace Server.MirObjects.Monsters
         }
 
         public static bool GroundSupply(DropInfo drop) => !drop.QuestRequired && drop.GroupedDrop == null &&
-            (drop.Gold > 0 || drop.Item?.Type == ItemType.Potion && drop.Item.Shape is 0 or 1 && (drop.Item.Stats[Stat.HP] > 0 || drop.Item.Stats[Stat.MP] > 0));
+            (drop.Gold > 0 || drop.Item?.Type == ItemType.Potion && drop.Item.Shape is 0 or 1 && (drop.Item.Stats[Stat.HP] > 0 || drop.Item.Stats[Stat.MP] > 0) ||
+             drop.Item?.Type == ItemType.CraftingMaterial && drop.Item.Name is PetCompanions.PetFragment or PetCompanions.MountFragment);
         protected override void Drop() { Drop(Info.Drops.Where(GroundSupply)); }
         public override bool Harvest(PlayerObject player)
         {

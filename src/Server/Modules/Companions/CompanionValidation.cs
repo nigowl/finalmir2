@@ -36,7 +36,7 @@ public static class CompanionValidation
     }
     public static void Guilds(CompanionGuildPreferences? guild)
     {
-        if (guild == null || guild.Mode is not ("off" or "join" or "create" or "auto") || guild.Name == null ||
+        if (guild == null || Mir2.GuildRankTemplates.Find(guild.RankTemplate) == null || guild.Mode is not ("off" or "join" or "create" or "auto") || guild.Name == null ||
             guild.Name.Length > 20 || guild.Name.Length is > 0 and < 3 || guild.Name != guild.Name.Trim() ||
             guild.Name.Any(c => char.IsControl(c) || c == '\\'))
             throw new InvalidDataException("行会策略无效，行会名称须为空或3–20个字符，不能含控制字符或反斜杠。");

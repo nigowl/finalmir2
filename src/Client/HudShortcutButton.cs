@@ -34,6 +34,7 @@ public partial class HudShortcutButton : OriginalButton
 
     private static string Glyph(string name) => name switch
     {
+        "MountShortcut" => "<path d='M2 14V8L5 6L7 2L12 1L14 5L12 7L10 5L8 8L9 14H6L5 10L4 14Z'/><path d='M8 3L7 6M10.5 3.5H11' fill='none' stroke='#233c55' stroke-width='.8'/>",
         "GroupShortcut" => "<circle cx='3.5' cy='5.5' r='1.8'/><circle cx='12.5' cy='5.5' r='1.8'/><path d='M1 9Q3.5 7 6 9V13H1ZM10 9Q12.5 7 15 9V13H10Z'/><circle cx='8' cy='4' r='2.2'/><path d='M4.5 9Q8 6.5 11.5 9L12 14H4Z'/><path d='M6 9L6.5 13M10 9L9.5 13' fill='none' stroke='#f1eddd' stroke-width='.6'/>",
         "GuildShortcut" => "<path d='M2.5 2L8 1L13.5 2V8Q13 12 8 15Q3 12 2.5 8Z' stroke='#c9ba8b'/><path d='M5 5V10H11V5H9V7H7V5ZM7 10V12H9V10Z' fill='#36516e' stroke='#ece8d3' stroke-width='.5'/>",
         "FriendShortcut" => "<circle cx='6' cy='4.5' r='2.4'/><path d='M2 10Q6 7 10 10L10.5 14H1.5Z'/><path d='M12.5 5V11M9.5 8H15.5' fill='none' stroke='#14283b' stroke-width='3'/><path d='M12.5 5V11M9.5 8H15.5' fill='none' stroke='#f3e8bf' stroke-width='1.5'/>",

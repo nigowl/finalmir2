@@ -37,7 +37,7 @@ public static class CompanionSafety
 
     public static bool NeedsTravelShield(GameState state,CompanionKnowledge? knowledge,ClientPreferences preferences,long now)
     {
-        if(state.User is not {Class:MirClass.Wizard} user || state.Me?.Hidden==true || knowledge is not {InSafeZone:false,NoFight:false,Goal:{ } goal} ||
+        if(state.StorageActive || state.Trading || state.User is not {Class:MirClass.Wizard} user || state.Me?.Hidden==true || knowledge is not {InSafeZone:false,NoFight:false,Goal:{ } goal} ||
             !(goal.Kind is "accept" or "turn-in" or "guild-create" || goal.Kind=="service"&&goal.NpcId!=0 || goal.Kind=="hunt"&&goal.MapId!=knowledge.MapId))return false;
         if(knowledge.Enemies?.Any(enemy=>!enemy.Suitable&&state.Actors.GetValueOrDefault(enemy.ObjectId) is
             {Kind:ObjectType.Monster,Dead:false,Hidden:false,MasterObjectId:0} actor&&Functions.MaxDistance(user.Location,actor.Location)<=8)!=true)return false;
@@ -51,10 +51,8 @@ public static class CompanionSafety
         var user=state.User;var me=state.Me;
         if(user==null||me==null||me.Dead||me.Hidden||state.Trading||state.StorageActive||lastMoved<=0||now<lastMoved||now-lastMoved>Math.Max(1000,me.LastMoveDelay+100))return false;
         if((me.Poison&(PoisonType.Slow|PoisonType.Paralysis|PoisonType.LRParalysis|PoisonType.Frozen))!=0)return false;
-        // shortcut: 骑乘/疾风步保守步行，支持三格路线后再启用跑步。
-        if(user.Equipment.ElementAtOrDefault((int)EquipmentSlot.Mount)!=null||state.UserBuffs.ContainsKey(BuffType.SwiftFeet))return false;
         var stats=state.CalculateStats();
-        return stats[Stat.HP]>0&&user.HP*100L>stats[Stat.HP]*65L&&state.InventoryWeight<=stats[Stat.BagWeight];
+        return ClientMovement.CanRun(state,true,lastMoved,now)&&stats[Stat.HP]>0&&user.HP*100L>stats[Stat.HP]*65L&&state.InventoryWeight<=stats[Stat.BagWeight];
     }
 
     public static ClientMagic? SelfHealing(GameState state, long now)

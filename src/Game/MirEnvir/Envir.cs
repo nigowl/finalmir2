@@ -206,6 +206,7 @@ namespace Server.MirEnvir
         public int MonsterCount;
 
         private long warTime, guildTime, conquestTime, rentalItemsTime, auctionTime, spawnTime, robotTime, timerTime;
+        public TownBountyBoard Bounties;
         private const string DailyQuestDayPath = "Server.MengchongDailyDay";
         private DateTime dailyDate = DateTime.UtcNow.Date;
         private bool MagicExists(Spell spell)
@@ -2336,6 +2337,7 @@ namespace Server.MirEnvir
         public void Process()
         {
             for (var count = 0; count < 16 && HostActions.TryDequeue(out var action); count++) action();
+            Bounties?.Process();
             if (Now.Date != dailyDate)
             {
                 dailyDate = Now.Date;
@@ -2606,6 +2608,7 @@ namespace Server.MirEnvir
                     DatabaseStorage.Current.Transaction(() =>
                     {
                         DatabaseStorage.Current.Write(AccountPath, memory.ToArray());
+                        if (Bounties?.Enabled == true) DatabaseStorage.Current.Write(TownBountyBoard.SnapshotPath, Bounties.Save());
                         if (QuestInfoList.Any(quest => quest.MengchongDaily))
                             DatabaseStorage.Current.Write(DailyQuestDayPath, BitConverter.GetBytes(dailyDate.Ticks));
                         SaveGuilds(true);
@@ -3429,6 +3432,7 @@ namespace Server.MirEnvir
             Players.Clear();
             StartPoints.Clear();
             StartItems.Clear();
+            NPCs.Clear();
             MapList.Clear();
             GTMapList.Clear();
             GameshopLog.Clear();
@@ -3533,6 +3537,7 @@ namespace Server.MirEnvir
             Connections.Clear();
 
             LoadAccounts();
+            Bounties = new TownBountyBoard(this); Bounties.Load();
             RestoreMengchongDailyDay();
             LoadGuilds();
 

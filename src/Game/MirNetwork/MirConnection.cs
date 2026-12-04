@@ -339,6 +339,18 @@ namespace Server.MirNetwork
                 case (short)ClientPacketIds.QuestNavigationRequest:
                     if (Stage == GameStage.Game) Player.ReadQuestNavigation((C.QuestNavigationRequest)p);
                     break;
+                case (short)ClientPacketIds.BountyBoardRequest:
+                    if (Stage == GameStage.Game) Player.RequestBountyBoard();
+                    break;
+                case (short)ClientPacketIds.AcceptBounty:
+                    if (Stage == GameStage.Game) Player.AcceptBounty((C.AcceptBounty)p);
+                    break;
+                case (short)ClientPacketIds.GuildRallyRequest:
+                    if (Stage == GameStage.Game) Player.EnableGuildRally();
+                    break;
+                case (short)ClientPacketIds.GuildRallyResponse:
+                    if (Stage == GameStage.Game) Player.RespondGuildRally((C.GuildRallyResponse)p);
+                    break;
                 case (short)ClientPacketIds.QuestTeleportRequest:
                     if (Stage == GameStage.Game) Player.TeleportToQuestTarget((C.QuestTeleportRequest)p);
                     break;
@@ -350,6 +362,9 @@ namespace Server.MirNetwork
                     break;
                 case (short)ClientPacketIds.DeleteHeroRequest:
                     if (Stage == GameStage.Game) Player.DeleteManagedHero((C.DeleteHeroRequest)p);
+                    break;
+                case (short)ClientPacketIds.ItemFailureRequest:
+                    if (Stage == GameStage.Game) Player.ItemFailureReasons = true;
                     break;
                 case (short)ClientPacketIds.HealthDisplayRequest:
                     if (Stage == GameStage.Game) Player.EnableHealthDisplay();
@@ -368,6 +383,9 @@ namespace Server.MirNetwork
                     break;
                 case (short)ClientPacketIds.EquipmentSetsRequest:
                     if (Stage == GameStage.Game) Player.EnableEquipmentSets();
+                    break;
+                case (short)ClientPacketIds.GuildLevelPresentationRequest:
+                    if (Stage == GameStage.Game) Player.EnableGuildLevelPresentation();
                     break;
                 case (short)ClientPacketIds.ClientPresentationRequest:
                     if (Stage == GameStage.Game) Player.EnableClientPresentation();
@@ -2154,11 +2172,14 @@ namespace Server.MirNetwork
             }
             else if (p.SummonMe)
             {
-                Player.SummonIntelligentCreature(petUpdate.PetType);
+                if (PetCompanions.IsPet(petUpdate.PetType)) Player.EquipCompanionPet(petUpdate.PetType);
+                else Player.SummonIntelligentCreature(petUpdate.PetType);
                 return;
             }
             else if (p.UnSummonMe)
             {
+                if (PetCompanions.IsPet(petUpdate.PetType))
+                    foreach (var owned in Player.Info.IntelligentCreatures.Where(owned => owned.PetType == petUpdate.PetType)) owned.petMode = IntelligentCreaturePickupMode.SemiAutomatic;
                 Player.UnSummonIntelligentCreature(petUpdate.PetType);
                 return;
             }
@@ -2177,8 +2198,11 @@ namespace Server.MirNetwork
                         }
 
                         Player.Info.IntelligentCreatures[i].SlotIndex = petUpdate.SlotIndex;
-                        Player.Info.IntelligentCreatures[i].Filter = petUpdate.Filter;
-                        Player.Info.IntelligentCreatures[i].petMode = petUpdate.petMode;
+                        if (!PetCompanions.IsPet(petUpdate.PetType))
+                        {
+                            Player.Info.IntelligentCreatures[i].Filter = petUpdate.Filter;
+                            Player.Info.IntelligentCreatures[i].petMode = petUpdate.petMode;
+                        }
                     }
                     else continue;
                 }

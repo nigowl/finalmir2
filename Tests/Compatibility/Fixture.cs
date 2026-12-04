@@ -44,7 +44,7 @@ internal static class Fixture
             first.SafeZones.Add(new SafeZoneInfo { Info = first, Location = start, Size = 0, StartPoint = true });
             if (guildAccount) first.SafeZones.Add(new SafeZoneInfo { Info = first, Location = new Point(start.X, start.Y - 1), Size = 0 });
             var second = new MapInfo { Index = 2, FileName = "0", Title = "Native Test Return", Light = LightSetting.Day, NoDropPlayer = true };
-            first.Movements.Add(new MovementInfo { MapIndex = 2, Source = new Point(start.X + 4, start.Y), Destination = start });
+            first.Movements.Add(new MovementInfo { MapIndex = 2, Source = new Point(start.X + 4, start.Y), Destination = start, ShowOnBigMap = true });
             second.Movements.Add(new MovementInfo { MapIndex = 1, Source = new Point(start.X + 1, start.Y), Destination = start });
             world.MapInfoList.Clear(); world.MapInfoList.AddRange([first, second]); world.MapIndex = 2;
             foreach (var item in world.ItemInfoList) item.StartItem = false;
@@ -196,7 +196,8 @@ internal static class Fixture
                 var account = new AccountInfo { Index = ++world.NextAccountID, AccountID = "NativeGuild", Password = "Native123", CreationIP = "127.0.0.1", CreationDate = DateTime.UtcNow };
                 var leader = new CharacterInfo { Index = ++world.NextCharacterID, Name = "NativeGuildLead", AccountInfo = account, Class = MirClass.Warrior, Gender = MirGender.Male, CreationIP = "127.0.0.1", CreationDate = DateTime.UtcNow, Heroes = new HeroInfo[1] };
                 account.Characters.Add(leader); world.AccountList.Add(account); world.CharacterList.Add(leader);
-                var guild = new GuildInfo(new Server.MirObjects.PlayerObject { Info = leader }, "NativeGuild") { GuildIndex = ++world.NextGuildID, MemberCap = 20, Notice = new() { "Native guild fixture." } };
+                var guild = new GuildInfo(new Server.MirObjects.PlayerObject { Info = leader }, "NativeGuild") { GuildIndex = ++world.NextGuildID, Level = 3, Notice = new() { "Native guild fixture." } };
+                guild.RefreshProgression();
                 guild.Ranks[0].Members[0].Player = null; guild.Ranks[0].Members[0].Online = false;
                 guild.Ranks.Add(new GuildRank { Index = 1, Name = "Officers", Options = GuildRankOptions.CanChangeNotice });
                 guild.Ranks.Add(new GuildRank { Index = 2, Name = "Members" });

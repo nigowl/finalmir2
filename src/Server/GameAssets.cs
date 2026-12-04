@@ -65,7 +65,7 @@ public sealed class GameAssets(string assetRoot)
         return bytes;
     }
 
-    public object Frames(string library)
+    public (int Count, FrameSet Frames) FrameDefinitions(string library)
     {
         var path = Resolve(Path.Combine(assetRoot, "libraries"), library, ".Lib");
         using var reader = new BinaryReader(File.OpenRead(path));
@@ -83,6 +83,12 @@ public sealed class GameAssets(string assetRoot)
         if (frames.Count == 0)
             frames = library.StartsWith("NPC/") ? FrameSet.DefaultNPC :
                 library.StartsWith("Monster/") ? FrameSet.DefaultMonster : FrameSet.Player;
+        return (count, frames);
+    }
+
+    public object Frames(string library)
+    {
+        var (count, frames) = FrameDefinitions(library);
         return new
         {
             count,

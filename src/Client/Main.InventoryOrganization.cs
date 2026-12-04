@@ -27,6 +27,20 @@ public partial class Main
         if (State.User == null) return;
         ResizeInventoryGrid(State.User.Inventory);
         var order = ClientInventoryOrganizer.DisplayOrder(State.User.Inventory);
+        if (!preferences.InventoryDisplayOrder.SequenceEqual(order))
+        {
+            var previous = preferences.InventoryDisplayOrder;
+            preferences.InventoryDisplayOrder = order;
+            if (!PersistSettings(preferences))
+            { preferences.InventoryDisplayOrder = previous; Log("背包排列保存失败，本次整理无法在重登后恢复。", ChatType.Hint); }
+        }
+        ApplyInventoryDisplayOrder();
+    }
+
+    private void ApplyInventoryDisplayOrder()
+    {
+        if (State.User == null) return;
+        var order = ClientInventoryOrganizer.RestoreDisplayOrder(State.User.Inventory, preferences.InventoryDisplayOrder);
         var positions = new int[State.User.Inventory.Length];
         for (var index = 0; index < order.Length; index++) positions[order[index]] = index;
         foreach (var (button, slot) in inventorySlots)

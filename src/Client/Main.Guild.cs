@@ -6,7 +6,8 @@ using S = ServerPackets;
 public partial class Main
 {
     private Control guild = null!, guildNoticePage = null!, guildMembersPage = null!, guildRanksPage = null!;
-    private Label guildSummary = null!, guildHint = null!;
+    private Label guildSummary = null!, guildHint = null!, guildAccessHint = null!, guildNoticeReadOnly = null!;
+    private HBoxContainer guildRecruitRow = null!;
     private TextEdit guildNotice = null!;
     private LineEdit guildRecruit = null!, guildRankName = null!;
     private VBoxContainer guildMemberRows = null!;
@@ -34,11 +35,16 @@ public partial class Main
         guild.AddChild(new VSeparator { Position = new Vector2(355, 62), Size = new Vector2(1, 336), MouseFilter = MouseFilterEnum.Ignore });
         Text(guild, "行会信息", 370, 64, 202).AddThemeFontSizeOverride("font_size", ClientUi.Title);
         guildSummary = Text(guild, "", 370, 94, 202); guildSummary.Size = new Vector2(202, 175); guildSummary.VerticalAlignment = VerticalAlignment.Top; guildSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        guildRecruit = Edit(guild, 372, 285, 130, "邀请角色名"); guildRecruit.MaxLength = Globals.MaxCharacterNameLength;
+        var recruitRow = guildRecruitRow = new HBoxContainer { Name = "GuildRecruitRow", Position = new Vector2(368, 285), Size = new Vector2(204, 28) };
+        recruitRow.AddThemeConstantOverride("separation", 8); guild.AddChild(recruitRow);
+        guildRecruit = Edit(recruitRow, 0, 0, 134, "邀请角色名"); guildRecruit.CustomMinimumSize = new Vector2(134, 28); guildRecruit.MaxLength = Globals.MaxCharacterNameLength;
         guildRecruit.TextSubmitted += _ => InviteGuildMember(guildRecruit.Text);
-        var invite = ArtButton(guild, "Title", 356, 510, 286, "邀请加入行会", () => InviteGuildMember(guildRecruit.Text), "邀请");
-        invite.Size = new Vector2(60, ClientUi.ButtonHeight);
+        var invite = ArtButton(recruitRow, "Title", 356, 0, 0, "邀请加入行会", () => InviteGuildMember(guildRecruit.Text), "邀请");
+        invite.CustomMinimumSize = invite.Size = new Vector2(62, ClientUi.ButtonHeight); invite.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         guildInviteToggle = Button(guild, "", 368, 321, 204, ToggleGuildInvitations);
+        guildAccessHint = Text(guild, "", 368, 285, 204); guildAccessHint.Size = new Vector2(204, 64);
+        guildAccessHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; guildAccessHint.VerticalAlignment = VerticalAlignment.Top;
+        guildAccessHint.AddThemeFontSizeOverride("font_size", 10);
         Button(guild, "离开行会", 368, 357, 204, () => ConfirmGuild("离开当前行会？原引擎将检查会长和战争规则。", LeaveGuild));
         guildHint = Text(guild, "", 24, 402, 542); guildHint.Size = new Vector2(542, 18); guildHint.ClipText = true; guildHint.AddThemeFontSizeOverride("font_size", 10);
         guildNoticePage = new Control { Position = new Vector2(0, 60), Size = new Vector2(352, 342) }; guild.AddChild(guildNoticePage);
@@ -47,23 +53,14 @@ public partial class Main
         guildNotice.AddThemeColorOverride("font_readonly_color", new Color("eadbb6"));
         guildEditNotice = ArtButton(guildNoticePage, "Prguse", 560, 12, 304, "编辑公告", BeginGuildNoticeEdit, "编辑公告");
         guildSaveNotice = ArtButton(guildNoticePage, "Prguse", 554, 12, 304, "保存公告", SaveGuildNotice, "保存公告");
+        guildNoticeReadOnly = Text(guildNoticePage, "只读公告 · 修改需会长授权。", 13, 306, 322); guildNoticeReadOnly.AddThemeFontSizeOverride("font_size", 10);
         guildEditNotice.Size = guildSaveNotice.Size = new Vector2(76, ClientUi.ButtonHeight);
         guildReloadNotice = Button(guildNoticePage, "放弃编辑 / 读取最新公告", 94, 304, 240, () => GuardGuildDraft(ReloadGuildNotice));
         guildMembersPage = new Control { Position = new Vector2(13, 61), Size = new Vector2(330, 339) }; guild.AddChild(guildMembersPage);
-        var scroll = new ScrollContainer { Size = new Vector2(330, 338) }; guildMembersPage.AddChild(scroll);
-        guildMemberRows = new VBoxContainer { CustomMinimumSize = new Vector2(310, 0) }; scroll.AddChild(guildMemberRows);
+        var scroll = new ScrollContainer { Position = new Vector2(4, 2), Size = new Vector2(322, 334), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; guildMembersPage.AddChild(scroll);
+        guildMemberRows = new VBoxContainer { CustomMinimumSize = new Vector2(306, 0) }; guildMemberRows.AddThemeConstantOverride("separation", 2); scroll.AddChild(guildMemberRows);
         guildRanksPage = new Control { Position = new Vector2(13, 61), Size = new Vector2(330, 339) }; guild.AddChild(guildRanksPage);
-        guildRankSelect = new OptionButton { Size = new Vector2(220, 28) }; guildRanksPage.AddChild(guildRankSelect);
-        guildRankSelect.ItemSelected += i => { guildSelectedRank = guildRankSelect.GetItemId((int)i); RenderGuildRanks(); };
-        Button(guildRanksPage, "新增职位", 230, 0, 96, () => { if (State.HasGuildPermission(GuildRankOptions.CanChangeRank)) Send(new C.EditGuildMember { ChangeType = 4 }); });
-        guildRankName = Edit(guildRanksPage, 0, 37, 220, "职位名称（3–20 字符）"); guildRankName.MaxLength = 20;
-        Button(guildRanksPage, "改名", 230, 37, 96, RenameGuildRank);
-        for (var i = 0; i < 8; i++)
-        {
-            var option = i; var button = new CheckButton { Text = GuildPermissionNames[i], Position = new Vector2(i % 2 * 164, 78 + i / 2 * 48), Size = new Vector2(162, 36) };
-            guildRanksPage.AddChild(button); guildRankOptions.Add(button);
-            button.Toggled += enabled => { if (!renderingGuildRanks) SetGuildRankPermission(guildSelectedRank, option, enabled); };
-        }
+        BuildGuildRankEditor();
         guildInvitation = new ConfirmationDialog { Title = "行会邀请" }; game.AddChild(guildInvitation); guildInvitation.GetOkButton().Text = "确定"; guildInvitation.GetCancelButton().Text = "取消";
         guildInvitation.Confirmed += () => RespondGuildInvitation(true); guildInvitation.Canceled += () => RespondGuildInvitation(false);
         guildConfirm = new ConfirmationDialog { Title = "确认行会操作" }; game.AddChild(guildConfirm); guildConfirm.GetOkButton().Text = "确定"; guildConfirm.GetCancelButton().Text = "取消";
@@ -73,6 +70,7 @@ public partial class Main
         Draggable(guild);
         BuildGuildStorage();
         BuildGuildDirectory();
+        BuildGuildRally();
     }
     public void OpenGuild()
     {
@@ -145,12 +143,13 @@ public partial class Main
     public void SetGuildRankPermission(int rank, int option, bool enabled)
     {
         if (!State.HasGuildPermission(GuildRankOptions.CanChangeRank) || rank <= State.Guild!.MyRankId || rank > 254 || option is < 0 or > 7 || !State.GuildRanks.Any(r => r.Index == rank)) return;
+        if (enabled && State.Guild.MyRankId != 0 && !State.HasGuildPermission((GuildRankOptions)(1 << option))) { Log("只能授予自己已有的权限。"); return; }
         Send(new C.EditGuildMember { ChangeType = 5, RankIndex = (byte)rank, RankName = option.ToString(), Name = enabled ? "true" : "false" });
     }
     private void RenameGuildRank()
     {
         var name = guildRankName.Text.Trim();
-        if (!State.HasGuildPermission(GuildRankOptions.CanChangeRank) || guildSelectedRank < State.Guild!.MyRankId || name.Length is < 3 or > 20 || name.Any(char.IsControl) || name.Contains('\\')) return;
+        if (!State.HasGuildPermission(GuildRankOptions.CanChangeRank) || guildSelectedRank < State.Guild!.MyRankId || name.Length is < 2 or > 20 || name.Any(char.IsControl) || name.Contains('\\')) return;
         Send(new C.EditGuildMember { ChangeType = 3, RankIndex = (byte)guildSelectedRank, RankName = name });
     }
     private void GuildPacket(Packet packet)
@@ -193,14 +192,21 @@ public partial class Main
         }
         guildNoticePage.Visible = State.InGuild && guildPage == 0; guildMembersPage.Visible = State.InGuild && guildPage == 1; guildRanksPage.Visible = State.InGuild && guildPage == 2;
         guildSummary.Text = State.Guild is { } g ? $"{g.GuildName}\n职位：{g.GuildRankName}\n等级：{g.Level}\n成员：{g.MemberCount}/{g.MaxMembers}\n经验：{g.Experience}/{g.MaxExperience}\n资金：{g.Gold:N0}\n\n!~内容 发送行会聊天" : "尚未加入行会。\n允许邀请后，由有招收权限的成员邀请你。\n\n满足原服条件后，可向行会管理员申请建会。";
-        guildRecruit.Editable = State.HasGuildPermission(GuildRankOptions.CanRecruit);
+        guildRecruitRow.Visible = State.HasGuildPermission(GuildRankOptions.CanRecruit);
+        guildRecruit.Editable = guildRecruitRow.Visible;
+        guildInviteToggle.Visible = !State.InGuild;
+        var allowed = GuildPermissionNames.Where((_, index) => State.HasGuildPermission((GuildRankOptions)(1 << index))).ToArray();
+        guildAccessHint.Position = new Vector2(368, guildRecruitRow.Visible ? 321 : 285);
+        guildAccessHint.Size = new Vector2(204, guildRecruitRow.Visible ? 36 : 64);
+        guildAccessHint.Text = State.Guild?.MyRankId == 0 && State.Guild.MyOptions == (GuildRankOptions)255 ? "会长 · 完整行会管理权限" : allowed.Length == 0 ? "当前仅可查看行会信息。\n管理及仓库存取需会长授权。" : "当前可用：" + string.Join("、", allowed);
         guildInviteToggle.Text = State.AllowGuildInvitations ? "拒绝新的行会邀请" : "允许行会邀请";
         if (!editingGuildNotice) guildNotice.Text = string.Join('\n', State.GuildNotice);
         guildNotice.Editable = editingGuildNotice && !savingGuildNotice && State.HasGuildPermission(GuildRankOptions.CanChangeNotice);
         guildEditNotice.Visible = !editingGuildNotice && State.HasGuildPermission(GuildRankOptions.CanChangeNotice);
-        guildSaveNotice.Visible = editingGuildNotice; guildSaveNotice.Disabled = savingGuildNotice || !guildNotice.Editable;
+        guildNoticeReadOnly.Visible = !editingGuildNotice && !State.HasGuildPermission(GuildRankOptions.CanChangeNotice);
+        guildSaveNotice.Visible = editingGuildNotice && State.HasGuildPermission(GuildRankOptions.CanChangeNotice); guildSaveNotice.Disabled = savingGuildNotice || !guildNotice.Editable;
         guildReloadNotice.Visible = editingGuildNotice;
-        guildHint.Text = savingGuildNotice ? "公告正在保存…" : editingGuildNotice && string.Join('\n', State.GuildNotice) != guildNoticeBaseline ? "公告已有新版本；草稿已保留，请放弃后读取最新内容。" : "行会操作由原引擎检查职位、会长与战争规则。";
+        guildHint.Text = editingGuildNotice && !State.HasGuildPermission(GuildRankOptions.CanChangeNotice) ? "公告权限已取消，草稿已保留；可复制后放弃编辑。" : savingGuildNotice ? "公告正在保存…" : editingGuildNotice && string.Join('\n', State.GuildNotice) != guildNoticeBaseline ? "公告已有新版本；草稿已保留，请放弃后读取最新内容。" : "行会操作由原引擎检查职位、会长与战争规则。";
         if (State.GuildInvitation.Length == 0) guildInvitation.Hide();
         else { guildInvitation.DialogText = $"{State.GuildInvitation} 邀请你加入行会，是否接受？"; if (!guildInvitation.Visible) guildInvitation.PopupCentered(); }
         if (guildMembersPage.Visible) RenderGuildMembers();
@@ -213,37 +219,36 @@ public partial class Main
         foreach (var rank in State.GuildRanks.OrderBy(r => r.Index))
         foreach (var member in rank.Members)
         {
-            var row = new HBoxContainer(); guildMemberRows.AddChild(row);
-            var name = new Label { Text = member.Name, CustomMinimumSize = new Vector2(94, 24), TooltipText = member.Online ? "在线" : $"最近在线：{member.LastLogin:g}" }; row.AddChild(name);
-            var select = new OptionButton { CustomMinimumSize = new Vector2(102, 24) }; row.AddChild(select);
-            foreach (var choice in State.GuildRanks.OrderBy(r => r.Index))
+            var row = new HBoxContainer { CustomMinimumSize = new Vector2(306, 26) }; row.AddThemeConstantOverride("separation", 8); guildMemberRows.AddChild(row);
+            var name = new Label { Text = member.Name, CustomMinimumSize = new Vector2(94, 26), VerticalAlignment = VerticalAlignment.Center, ClipText = true,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = member.Name + (member.Online ? " · 在线" : $" · 最近在线：{member.LastLogin:g}") }; row.AddChild(name);
+            if (State.HasGuildPermission(GuildRankOptions.CanChangeRank) && member.Name != State.User!.Name && (State.Guild!.MyRankId == 0 || rank.Index > State.Guild.MyRankId))
             {
-                select.AddItem(choice.Name, choice.Index);
-                var i = select.ItemCount - 1;
-                select.SetItemDisabled(i, State.Guild!.MyRankId != 0 && choice.Index <= State.Guild.MyRankId);
-                if (choice.Index == rank.Index) select.Selected = i;
+                var select = new OptionButton { CustomMinimumSize = new Vector2(102, 26), FitToLongestItem = false, ClipText = true,
+                    TooltipText = rank.Name, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }; row.AddChild(select);
+                foreach (var choice in State.GuildRanks.OrderBy(rank => rank.Index))
+                {
+                    select.AddItem(choice.Name, choice.Index);
+                    var i = select.ItemCount - 1;
+                    select.SetItemDisabled(i, State.Guild!.MyRankId != 0 && (choice.Index <= State.Guild.MyRankId || (choice.Options & ~State.Guild.MyOptions) != 0));
+                    if (choice.Index == rank.Index) select.Selected = i;
+                }
+                select.ItemSelected += i => { var target = select.GetItemId((int)i); ConfirmGuild($"将 {member.Name} 调整为 {State.GuildRanks.Single(rank => rank.Index == target).Name}？", () => ChangeGuildMemberRank(member.Name, target)); };
             }
-            select.Disabled = !State.HasGuildPermission(GuildRankOptions.CanChangeRank) || (State.Guild!.MyRankId != 0 && rank.Index <= State.Guild.MyRankId);
-            select.ItemSelected += i => { var target = select.GetItemId((int)i); ConfirmGuild($"将 {member.Name} 调整为 {State.GuildRanks.Single(r => r.Index == target).Name}？", () => ChangeGuildMemberRank(member.Name, target)); };
-            row.AddChild(new Label { Text = member.Online ? "在线" : "离线", CustomMinimumSize = new Vector2(34, 24) });
+            else row.AddChild(new Label { Text = rank.Name, CustomMinimumSize = new Vector2(102, 26), VerticalAlignment = VerticalAlignment.Center,
+                ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = "职位：" + rank.Name + " · 仅查看" });
+            row.AddChild(new Label { Text = member.Online ? "在线" : "离线", CustomMinimumSize = new Vector2(34, 26), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
             if (member.Name != State.User!.Name && State.HasGuildPermission(GuildRankOptions.CanKick) && (State.Guild!.MyRankId == 0 || rank.Index > State.Guild.MyRankId))
             {
-                var kick = new Button { Text = "移除" }; row.AddChild(kick); kick.Pressed += () => ConfirmGuild($"从行会移除 {member.Name}？", () => KickGuildMember(member.Name));
+                var kick = new Button { Text = "移除", CustomMinimumSize = new Vector2(52, 26), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }; row.AddChild(kick); kick.Pressed += () => ConfirmGuild($"从行会移除 {member.Name}？", () => KickGuildMember(member.Name));
             }
+            else row.AddChild(new Control { CustomMinimumSize = new Vector2(52, 26) });
         }
     }
     private void RenderGuildRanks()
     {
         renderingGuildRanks = true;
-        guildRankSelect.Clear();
-        foreach (var rank in State.GuildRanks.OrderBy(r => r.Index)) guildRankSelect.AddItem(rank.Name, rank.Index);
-        var selected = State.GuildRanks.FirstOrDefault(r => r.Index == guildSelectedRank) ?? State.GuildRanks.FirstOrDefault();
-        if (selected != null)
-        {
-            guildSelectedRank = selected.Index; guildRankSelect.Selected = guildRankSelect.GetItemIndex(selected.Index);
-            if (!guildRankName.HasFocus()) guildRankName.Text = selected.Name;
-            for (var i = 0; i < 8; i++) { guildRankOptions[i].ButtonPressed = selected.Options.HasFlag((GuildRankOptions)(1 << i)); guildRankOptions[i].Disabled = !CanEditGuildRank(); }
-        }
+        RenderGuildPermissionAccess();
         renderingGuildRanks = false;
     }
     private void CloseGuildUi() { CancelGuildDirectoryRequest(); guildDirectory = null; guildBrowser.Hide(); guildCreationGuide.Hide(); guild.Hide(); guildInvitation.Hide(); guildConfirm.Hide(); guildDiscard.Hide(); ResetGuildStorageUi(); editingGuildNotice = savingGuildNotice = false; guildConfirmed = guildAfterDiscard = null; guildRequestTime = 0; }

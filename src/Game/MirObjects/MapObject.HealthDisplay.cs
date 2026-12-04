@@ -7,7 +7,7 @@ public abstract partial class MapObject
     public void SendExactHealth(HumanObject recipient)
     {
         if (recipient is not PlayerObject { HealthDisplayEnabled: true } viewer ||
-            Race is not (ObjectType.Player or ObjectType.Monster) || MaxHealth <= 0 || CurrentMap == null ||
+            Race is not (ObjectType.Player or ObjectType.Hero or ObjectType.Monster) || MaxHealth <= 0 || CurrentMap == null ||
             viewer.CurrentMap != CurrentMap || !Functions.InRange(CurrentLocation, viewer.CurrentLocation, Globals.DataRange) ||
             Hidden && viewer != this) return;
         viewer.Enqueue(new S.ObjectVitals { ObjectID = ObjectID, HP = Math.Clamp(Health, 0, MaxHealth), MaxHP = MaxHealth });

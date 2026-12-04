@@ -43,15 +43,26 @@ public partial class PlayerObject
         }
         void Hunt(int id, string name, Func<MonsterInfo, bool> matches)
         {
-            var candidate = maps.Values.Where(map => routes.ContainsKey(map.Info.Index)).SelectMany(map => map.Respawns
-                .Where(spawn => spawn.Info.Count > 0 && spawn.Monster != null && matches(spawn.Monster)).Select(spawn => (map, spawn)))
-                .OrderBy(pair => routes[pair.map.Info.Index].Hops).ThenBy(pair => Functions.MaxDistance(CurrentLocation, pair.spawn.Info.Location)).FirstOrDefault();
-            if (candidate.map != null) Add(id, name, candidate.map, candidate.spawn.Info.Location);
+            var spawns = maps.Values.Where(map => routes.ContainsKey(map.Info.Index) && !map.Info.NoFight && (id < 101 || !map.Info.NoDropMonster))
+                .SelectMany(map => map.Respawns.Where(spawn => spawn.Info.Count > 0 && spawn.WalkableCells?.Count > 0 && spawn.Monster != null && matches(spawn.Monster))
+                    .Select(spawn => (map, spawn))).ToArray();
+            var live = Envir.Objects.OfType<MonsterObject>().Where(monster => !monster.Dead && !monster.Hidden && monster.Master == null &&
+                monster.Respawn != null && matches(monster.Info)).ToLookup(monster => monster.Respawn);
+            // 优先可供多人完成的稳定刷新区，不把全图随机刷新的中心当成怪物坐标。
+            var candidate = spawns.OrderByDescending(pair => pair.spawn.Info.Count >= 5)
+                .ThenByDescending(pair => live[pair.spawn].Any()).ThenBy(pair => routes[pair.map.Info.Index].Hops)
+                .ThenByDescending(pair => pair.spawn.Info.Count / (double)Math.Max(1, (int)pair.spawn.Info.Delay + pair.spawn.Info.RandomDelay))
+                .ThenBy(pair => pair.map.Info.Index).ThenBy(pair => pair.spawn.Info.RespawnIndex).FirstOrDefault();
+            if (candidate.map == null) return;
+            var monster = live[candidate.spawn].Where(monster => monster.CurrentMap == candidate.map)
+                .OrderBy(monster => Functions.MaxDistance(CurrentLocation, monster.CurrentLocation)).FirstOrDefault();
+            var location = monster?.CurrentLocation ?? candidate.spawn.WalkableCells.OrderBy(point => Functions.MaxDistance(candidate.spawn.Info.Location, point)).First();
+            Add(id, name + (monster == null ? "（等待刷新）" : ""), candidate.map, location);
         }
         if (progress == null)
         {
             var start = Envir.NPCs.FirstOrDefault(npc => npc.ObjectID == available.NpcIndex && npc.Visible && npc.CurrentMap != null &&
-                npc.Quests.Contains(available) && (!npc.VisibleLog.TryGetValue(Info.Index, out var visible) || visible));
+                npc.Quests.Contains(available) && npc.IsVisibleTo(this));
             if (start != null) Add(0, start.Name, start.CurrentMap, start.CurrentLocation, start.ObjectID);
             return result;
         }
@@ -69,7 +80,7 @@ public partial class PlayerObject
             }
         }
         var finish = Envir.NPCs.FirstOrDefault(npc => npc.ObjectID == progress.Info.FinishNpcIndex && npc.Visible && npc.CurrentMap != null &&
-            (!npc.VisibleLog.TryGetValue(Info.Index, out var visible) || visible));
+            npc.IsVisibleTo(this));
         if (finish != null) Add(0, finish.Name, finish.CurrentMap, finish.CurrentLocation, finish.ObjectID);
         return result;
     }

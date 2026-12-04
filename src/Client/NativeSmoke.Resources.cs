@@ -88,10 +88,15 @@ public partial class NativeSmoke
         foreach (var job in Enum.GetValues<MirClass>())
         foreach (var gender in Enum.GetValues<MirGender>())
         {
+            if (Client.HeroArt.Portrait(job, gender) is not { } portrait || portrait.GetWidth() != 512 || portrait.GetHeight() != 512)
+                throw new Exception($"未连接时缺少英雄头像导入纹理：{job}/{gender}");
             var start = OriginalPlayerArt.SelectionStart(job, gender);
             if (Enumerable.Range(start, 16).Any(index => Client.Assets.Sprite("ChrSel", index) == null))
                 throw new Exception($"内置造型帧不全：{job}/{gender}");
         }
+        if (Client.HeroArt.Frame.GetWidth() != 512 || Client.HeroArt.Panel.GetHeight() != 397 ||
+            new[] { "normal", "hover", "pressed", "disabled" }.Any(state => Client.HeroArt.Button(state).GetWidth() != 512))
+            throw new Exception("未连接时缺少英雄边框、面板或按钮导入纹理。");
         for (var connection = 0; connection < 2; connection++)
         {
             if (connection > 0)
@@ -126,7 +131,7 @@ public partial class NativeSmoke
         if (!music.IsCompletedSuccessfully || music.Result == null || music.Result.GetLength() <= 0)
             throw new Exception("SoundList的109.wav缺失时未能加载实际109.mp3。");
         if (Client.Assets.Errors.TryPeek(out var error)) throw new Exception(error);
-        GD.Print($"PASS native resource startup: offline UI and 160 selection frames, all {pictures.Count} UI pictures, three packaged sounds, HUD retained on reconnect, remote 109.mp3 fallback.");
+        GD.Print($"PASS native resource startup: offline UI, ten imported hero portraits/frame/panel/button states and 160 selection frames, all {pictures.Count} UI pictures, three packaged sounds, HUD retained on reconnect, remote 109.mp3 fallback.");
         if (OS.GetCmdlineUserArgs().Contains("--fixture-world")) await VerifyStartupWorld(hud, original!);
         await Client.Quit();
     }

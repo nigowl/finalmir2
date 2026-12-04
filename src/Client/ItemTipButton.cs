@@ -1,4 +1,15 @@
 using Godot;
+using Crystal.Native;
+
+public partial class ItemIconRect : TextureRect
+{
+    public ResourceCache Assets = null!;
+    public ItemInfo Info = null!;
+    public override void _Process(double delta)
+    {
+        if (Texture == null) Texture = Assets.ItemIcon(Info);
+    }
+}
 
 public partial class ItemTipButton : Button
 {

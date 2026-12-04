@@ -29,6 +29,8 @@ public static class CompanionSupplyRules
     {
         if (!(price > 0) || price > gold) return 0;
         if (MagicBloodStone.IsStone(item.Info)) return price <= gold / 2d ? 1 : 0;
+        if (item.Info.Type == ItemType.Pets && PetCompanions.IsPet((IntelligentCreatureType)item.Info.Shape) || PetCompanions.MountLevel(item.Info) > 0)
+            return hpPotions > 0 && price <= gold / 2d ? 1 : 0;
         if (price <= gold / BudgetDivisor(frugality))
             return (int)Math.Min(ushort.MaxValue, Math.Floor(gold / (price * 2)));
         // 无红药时允许先保留一瓶，不能因节俭拿着买药钱继续裸补给猎杀。

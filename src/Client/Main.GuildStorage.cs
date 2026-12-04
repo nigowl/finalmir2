@@ -7,6 +7,7 @@ public partial class Main
     private Control guildStoragePage = null!;
     private readonly List<Button> guildStorageCells = new();
     private Label guildStorageGold = null!, guildStoragePosition = null!;
+    private Label guildStorageAccess = null!;
     private OriginalButton guildDonate = null!, guildWithdraw = null!;
     private AcceptDialog guildGoldAmount = null!;
     private LineEdit guildGoldInput = null!;
@@ -22,6 +23,8 @@ public partial class Main
         guildTabs.Add(ArtButton(guild, "Title", 105, 236, 34, "行会仓库与资金（仅安全区）", () => SelectGuildPage(3), "仓库"));
         foreach (var tab in guildTabs) TabStyle(tab, 68);
         guildStoragePage = new Control { Position = new Vector2(0, 60), Size = new Vector2(352, 342) }; guild.AddChild(guildStoragePage);
+        guildStorageAccess = Text(guildStoragePage, "", 30, 0, 296); guildStorageAccess.Size = new Vector2(296, 18);
+        guildStorageAccess.AddThemeFontSizeOverride("font_size", 9);
         Picture(guildStoragePage, "Prguse", 1851, 30, 19);
         for (var i = 0; i < 64; i++)
         {
@@ -45,7 +48,8 @@ public partial class Main
     public void SetGuildStorageRow(int row) { guildStorageRow = Math.Clamp(row, 0, Math.Max(0, (State.GuildStorage.Length + 7) / 8 - 8)); RenderGuildStorage(); }
     public void StoreGuildItem(int from, int to = -1)
     {
-        if (!CanChangeGuildStorage || !State.HasGuildPermission(GuildRankOptions.CanStoreItem) || State.User == null || (uint)from >= State.User.Inventory.Length || State.User.Inventory[from] == null) return;
+        if (State.InGuild && !State.HasGuildPermission(GuildRankOptions.CanStoreItem)) { Log("当前职位没有存入行会仓库的权限，请联系会长或管理成员。"); return; }
+        if (!CanChangeGuildStorage || State.User == null || (uint)from >= State.User.Inventory.Length || State.User.Inventory[from] == null) return;
         if (inventoryOrganizer.Locked(State.User.Inventory[from].UniqueID)) return;
         if (to < 0) to = Array.IndexOf(State.GuildStorage, null);
         if ((uint)to >= State.GuildStorage.Length || State.GuildStorage[to] != null) { Log("行会仓库没有可用空位。"); return; }
@@ -53,14 +57,16 @@ public partial class Main
     }
     public void RetrieveGuildItem(int from, int to = -1)
     {
-        if (!CanChangeGuildStorage || !State.HasGuildPermission(GuildRankOptions.CanRetrieveItem) || State.User == null || (uint)from >= State.GuildStorage.Length || State.GuildStorage[from] == null) return;
+        if (State.InGuild && !State.HasGuildPermission(GuildRankOptions.CanRetrieveItem)) { Log("当前职位没有取出行会仓库物品的权限，请联系会长或管理成员。"); return; }
+        if (!CanChangeGuildStorage || State.User == null || (uint)from >= State.GuildStorage.Length || State.GuildStorage[from] == null) return;
         if (to < 0) to = Array.IndexOf(State.User.Inventory, null);
         if ((uint)to >= State.User.Inventory.Length || State.User.Inventory[to] != null) { Log("背包没有可用空位。"); return; }
         SendGuildStorage(1, from, to);
     }
     public void MoveGuildItem(int from, int to)
     {
-        if (!CanChangeGuildStorage || !State.HasGuildPermission(GuildRankOptions.CanStoreItem) || (uint)from >= State.GuildStorage.Length || (uint)to >= State.GuildStorage.Length || from == to || State.GuildStorage[from] == null) return;
+        if (State.InGuild && !State.HasGuildPermission(GuildRankOptions.CanStoreItem)) { Log("当前职位没有整理行会仓库的权限。"); return; }
+        if (!CanChangeGuildStorage || (uint)from >= State.GuildStorage.Length || (uint)to >= State.GuildStorage.Length || from == to || State.GuildStorage[from] == null) return;
         SendGuildStorage(2, from, to);
     }
     private void SendGuildStorage(byte type, int from, int to)
@@ -94,6 +100,9 @@ public partial class Main
     }
     private void ProcessGuildStorage()
     {
+        guildStorageAccess.Text = !State.InGuild ? "" : State.HasGuildPermission(GuildRankOptions.CanRetrieveItem) && State.HasGuildPermission(GuildRankOptions.CanStoreItem) ? "当前职位可存取物品；仓库操作仅限安全区。" :
+            State.HasGuildPermission(GuildRankOptions.CanRetrieveItem) ? "当前职位仅可取出；存入请联系管理成员。" :
+            State.HasGuildPermission(GuildRankOptions.CanStoreItem) ? "当前职位仅可存入、整理；取出需授权。" : "当前职位无存取权限，请联系会长。";
         if (GuildStorageOpen && !State.GuildStorageLoaded && !guildStorageRequested)
         {
             guildStorageRequested = true; Send(new C.GuildStorageItemChange { Type = 3 });
@@ -117,9 +126,13 @@ public partial class Main
             button.Icon = null; button.Text = item?.Count > 1 ? item.Count.ToString() : "";
             button.Disabled = !CanChangeGuildStorage;
             button.TooltipText = item == null ? $"行会仓库 {slot + 1}" : ItemText(item) + $"\n行会仓库 {slot + 1} · 存入角色编号 {State.GuildStorage[slot].UserId}";
+            if (!State.HasGuildPermission(GuildRankOptions.CanRetrieveItem)) button.TooltipText += "\n当前职位无取出权限；物品仍可查看。";
             if (item != null) icons.Add((button, item));
         }
-        if (GuildStorageOpen) guildHint.Text = !State.GuildStorageLoaded ? "正在读取行会仓库…" : guildStorageBusy || guildGoldBusy ? "等待服务端回执…" : "仅安全区可存取 · 双击或跨窗口拖动 · 仓库内拖动交换 · 滚轮翻行";
+        if (GuildStorageOpen) guildHint.Text = !State.GuildStorageLoaded ? "正在读取行会仓库…" : guildStorageBusy || guildGoldBusy ? "等待服务端回执…" :
+            !State.HasGuildPermission(GuildRankOptions.CanStoreItem) && !State.HasGuildPermission(GuildRankOptions.CanRetrieveItem) ? "只读仓库 · 可查看物品及捐献金币 · 存取需会长授权" :
+            !State.HasGuildPermission(GuildRankOptions.CanRetrieveItem) ? "可从背包存入、仓库内整理 · 不可取出物品" :
+            !State.HasGuildPermission(GuildRankOptions.CanStoreItem) ? "可双击或拖回背包取出 · 不可存入或整理" : "仅安全区可存取 · 双击或跨窗口拖动 · 仓库内拖动交换 · 滚轮翻行";
     }
     private int GuildCellAtMouse() => !GuildStorageOpen ? -1 : guildStorageCells.FindIndex(cell => cell.GetGlobalRect().HasPoint(GetGlobalMousePosition()));
     private void GuildStorageCellInput(int visibleSlot, InputEvent input)
@@ -129,7 +142,7 @@ public partial class Main
         var slot = guildStorageRow * 8 + visibleSlot;
         if (mouse.Pressed)
         {
-            draggedGuildItem = (uint)slot < State.GuildStorage.Length ? State.GuildStorage[slot]?.Item.UniqueID ?? 0 : 0;
+            draggedGuildItem = CanChangeGuildStorage && (State.HasGuildPermission(GuildRankOptions.CanStoreItem) || State.HasGuildPermission(GuildRankOptions.CanRetrieveItem)) && (uint)slot < State.GuildStorage.Length ? State.GuildStorage[slot]?.Item.UniqueID ?? 0 : 0;
             if (mouse.DoubleClick) { RetrieveGuildItem(slot); draggedGuildItem = 0; }
         }
         else if (draggedGuildItem != 0)

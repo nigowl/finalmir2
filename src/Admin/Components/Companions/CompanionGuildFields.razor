@@ -5,9 +5,12 @@
     <MudSelectItem T="string" Value="@("auto")">自动发展：分阵营建会与入会</MudSelectItem>
 </MudSelect>
 <MudTextField T="string" Margin="Margin.Dense" Variant="Variant.Outlined" Label="目标行会 / 拟建名称（留空自动）" MaxLength="20" Immediate="true" Disabled="@(Preferences.Mode=="off")" @bind-Value="Preferences.Name" />
+<MudSelect T="string" Margin="Margin.Dense" Variant="Variant.Outlined" Label="默认职位模板" Disabled="@(Preferences.Mode=="off")" @bind-Value="Preferences.RankTemplate">
+    @foreach (var template in Mir2.GuildRankTemplates.All) { <MudSelectItem T="string" Value="@template.Key">@template.Name</MudSelectItem> }
+</MudSelect>
 <MudCheckBox T="bool" Label="参与本行会攻城" Disabled="@(Preferences.Mode=="off")" @bind-Value="Preferences.Siege" />
 <MudText Typo="Typo.caption">自动策略按稳定编号分三股发展，保留已有会籍。开启候选决策增强时，模型可选择建会、入会、暂缓发展及已获许可的攻城；费用、PK与参战权限仍由原服校验。</MudText>
-<MudAlert Severity="Severity.Info" Class="my-2">建会先筹资并按原商城购买缺少的材料，再走实际NPC，保留建会后补给资金。入会需邀请确认。开启陪玩PK与本会攻城后，会长可按原NPC资格报名并组织集结，成员响应参战；不自动退会、发起普通行会宣战或操作行会仓库。</MudAlert>
+<MudAlert Severity="Severity.Info" Class="my-2">建会沿原NPC和费用；入会需本人确认。陪玩会长维护默认职位、日常公告及离线满30天的普通成员，保留自定义公告和管理职位。普通成员可存入仓库，授权的高级职位可取出。开启陪玩PK与本会攻城后，沿原NPC资格报名并组织集结。</MudAlert>
 @code {
     [Parameter,EditorRequired] public CompanionGuildPreferences Preferences { get; set; } = null!;
 }

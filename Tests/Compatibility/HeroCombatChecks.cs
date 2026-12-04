@@ -135,17 +135,29 @@ internal static class HeroCombatChecks
         Envir.Main.MonsterInfoList.Add(skeletonInfo);
         try
         {
-            tao.Target = target; tao.ActionTime = tao.AttackTime = tao.SpellTime = 0; tao.MP = 100;
-            Learn(tao, Spell.SummonSkeleton);
+            tao.Target = null; tao.ActionTime = tao.AttackTime = tao.SpellTime = 0; tao.MP = 100;
+            var summon = Learn(tao, Spell.SummonSkeleton);
+            for (var corpse = 0; corpse < 2; corpse++)
+            {
+                var pet = new MonsterObject(skeletonInfo) { Dead = true, Master = tao };
+                Place(pet, new(8, 8 + corpse)); Envir.Main.Objects.AddLast(pet.Node); tao.Pets.Add(pet);
+            }
             var summonAmulet = owner.Info.Inventory[6] = new UserItem(new ItemInfo { Type = ItemType.Amulet, Shape = 0,
                 RequiredClass = (RequiredClass)31, RequiredGender = RequiredGender.Male | RequiredGender.Female }) { UniqueID = 93901, Count = 2 };
-            check(Plan(tao) == Spell.SummonSkeleton, "道士英雄已学召唤骷髅未安排原召唤");
+            owner.PMode = PetMode.None; check(Plan(tao) == Spell.None, "休息模式英雄仍补召"); owner.PMode = PetMode.Both;
+            map.Info.NoPets = true; check(Plan(tao) == Spell.None, "禁宠地图仍补召"); map.Info.NoPets = false;
+            summon.CastTime = Envir.Main.Time; check(Plan(tao) == Spell.None, "英雄补召绕过技能冷却"); summon.CastTime = -100000;
+            tao.MP = 0; check(Plan(tao) == Spell.None, "英雄缺蓝仍补召"); tao.MP = 100;
+            owner.Info.Inventory[6] = null!; check(Plan(tao) == Spell.None, "英雄缺符仍补召"); owner.Info.Inventory[6] = summonAmulet;
+            check(Plan(tao) == Spell.SummonSkeleton, "无敌人且保留两具宠物尸体时，道士英雄未立即安排原补召");
             owner.Packets.Clear(); Act(tao, "ProcessTarget");
             foreach (var action in tao.ActionList.ToArray()) { tao.ActionList.Remove(action); tao.Process(action); }
             foreach (var action in map.ActionList.ToArray()) { map.ActionList.Remove(action); map.Process(action); }
             check(tao.Pets.Any(pet => !pet.Dead && pet.Info == skeletonInfo && pet.Master == tao && pet.CurrentMap == map) &&
                 tao.MP == 95 && summonAmulet.Count == 1 && owner.Packets.OfType<S.DeleteItem>().Any(packet => packet.UniqueID == summonAmulet.UniqueID && packet.Count == 1),
                 "英雄召唤骷髅未实际生成原宠物、扣蓝或精确消耗共用包护符");
+            tao.ActionTime = tao.AttackTime = tao.SpellTime = 0; summon.CastTime = -100000;
+            check(Plan(tao) == Spell.None && tao.Pets.Count(pet => !pet.Dead) == 1, "活宠仍在时英雄重复召唤或尸体被误复活");
             foreach (var pet in tao.Pets) { map.GetCell(pet.CurrentLocation).Remove(pet); Envir.Main.Objects.Remove(pet.Node); pet.Dead = true; }
             tao.Pets.Clear();
         }
@@ -187,6 +199,17 @@ internal static class HeroCombatChecks
         check(Plan(archer) == Spell.DoubleShot, "弓箭英雄没有冥想仍反复尝试聚集元素"); Learn(archer, Spell.Meditation);
         check(Plan(archer) == Spell.ElementalBarrier, "弓箭英雄没有自动维护元素屏障");
         archer.Info.Equipment[0].CurrentDura = 0; check(Plan(archer) == Spell.None, "弓箭英雄损坏武器仍使用弓系技能");
+        var cloneInfo = new MonsterInfo { Index = -911, Name = Server.Settings.CloneName, AI = 0 };
+        Envir.Main.MonsterInfoList.Add(cloneInfo);
+        try
+        {
+            var mirror = Hero(MirClass.Wizard); var magic = Learn(mirror, Spell.Mirroring);
+            check(Plan(mirror) == Spell.Mirroring, "无战斗目标时法师英雄没有补召已学分身");
+            magic.CastTime = Envir.Main.Time; check(Plan(mirror) == Spell.None, "法师补召绕过原技能冷却"); magic.CastTime = -100000;
+            mirror.Pets.Add(new MonsterObject(cloneInfo)); check(Plan(mirror) == Spell.None, "分身仍活着时重复补召");
+            mirror.Pets[0].Dead = true; check(Plan(mirror) == Spell.Mirroring, "分身尸体阻止英雄补召");
+        }
+        finally { Envir.Main.MonsterInfoList.Remove(cloneInfo); }
     }
 
     private static void SharedMaterials(Action<bool, string> check, Taoist hero, Player owner, MonsterObject target)

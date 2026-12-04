@@ -14,14 +14,14 @@ public partial class NativeSmoke
         packets.RemoveAll(packet => packet is S.NPCResponse); Client.SelectTarget(actor.Id); await Packet<S.NPCResponse>();
         LinkButton? link = null;
         await Until(() => (link = Client.FindChild("NpcText", true, false).FindChildren("*", "LinkButton", true, false).OfType<LinkButton>()
-            .FirstOrDefault(button => button.GetMeta("npc_caption", "").AsString() == caption && button.IsVisibleInTree())) != null);
+            .FirstOrDefault(button => button.GetMeta("npc_caption", "").AsString().StartsWith(caption, StringComparison.Ordinal) && button.IsVisibleInTree())) != null);
         await ClickSelectionControl(link!);
     }
 
     private async Task VerifyGameInteractions()
     {
         stage = "combined NPC shop view/sell/repair"; var assets = ServiceAssets();
-        await OpenCombinedShop("查看 商店");
+        await OpenCombinedShop("买入 ");
         await Until(() => packets.OfType<S.NPCGoods>().Any() && packets.OfType<S.NPCSell>().Any());
         if (!WindowField<Control>("npc").Visible || WindowField<Control>("repairPanel").Visible || !Client.FindChildren("GoodsGroup", "Button", true, false).Any())
             throw new Exception("查看商店被原BUYSELL的卖出通知覆盖。");

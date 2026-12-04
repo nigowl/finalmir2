@@ -36,11 +36,18 @@ public partial class Main
             Theme.SetTypeVariation(type, parent);
             foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
             {
-                var skin = (StyleBoxTexture)Theme.GetStylebox(state, parent).Duplicate();
-                skin.ContentMarginTop = skin.ContentMarginBottom = 1; skin.ContentMarginLeft = skin.ContentMarginRight = 4;
-                Theme.SetStylebox(state, type, skin);
+                Theme.SetStylebox(state, type, new StyleBoxTexture { Texture = HeroArt.Button(state),
+                    ContentMarginTop = 1, ContentMarginBottom = 1, ContentMarginLeft = 4, ContentMarginRight = 4 });
             }
         }
+        using (var originalArrow = hudHeroMode.GetThemeIcon("arrow").GetImage())
+        using (var arrow = originalArrow.GetRegion(originalArrow.GetUsedRect()))
+        {
+            arrow.Resize(6, 4, Image.Interpolation.Lanczos);
+            Theme.SetIcon("arrow", "HeroHudMode", ImageTexture.CreateFromImage(arrow));
+        }
+        Theme.SetConstant("arrow_margin", "HeroHudMode", 6);
+        Theme.SetConstant("modulate_arrow", "HeroHudMode", 1);
         Theme.SetTypeVariation("GamePercent", "LineEdit");
         Theme.SetStylebox("normal", "GamePercent", Theme.GetStylebox("normal", "OptionButton"));
         Theme.SetStylebox("focus", "GamePercent", Theme.GetStylebox("hover", "OptionButton"));
@@ -104,8 +111,9 @@ public partial class Main
         Theme.SetFontSize("font_size", "TooltipLabel", ClientUi.Body);
         Theme.SetColor("font_color", "TooltipLabel", new Color("eadbb6"));
         foreach (var panel in skinnedPanels.Where(panel => panel != chatFrame)) panel.AddThemeStyleboxOverride("panel", originalPanelSkin);
-        // 英雄HUD只复用一圈原花边，不带通用对话框烘焙的头部/内容内框。
-        heroHudFrame.AddThemeStyleboxOverride("panel", WindowStyle(OriginalArt.FrameSkin(window), 24));
+        // 高清面板整张缩放到原尺寸，九宫格不能把素材像素当成逻辑边距。
+        heroHudFrame.AddThemeStyleboxOverride("panel", new StyleBoxTexture { Texture = HeroArt.Panel,
+            ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4 });
         var dialog = originalPanelSkin;
         settingsDialog.AddThemeStyleboxOverride("panel", dialog);
         publicShop.AddThemeStyleboxOverride("panel", dialog);

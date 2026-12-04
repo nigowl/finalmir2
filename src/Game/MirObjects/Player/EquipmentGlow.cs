@@ -26,6 +26,7 @@ public partial class HumanObject
 
     public void SendEquipmentGlow(HumanObject recipient)
     {
+        if (this is PlayerObject player) player.SendGuildLevel(recipient);
         if (recipient is not PlayerObject { ClientPresentationEnabled: true } viewer || CurrentMap == null || CurrentMap != viewer.CurrentMap ||
             !Functions.InRange(CurrentLocation, viewer.CurrentLocation, Globals.DataRange) || Hidden && viewer != this) return;
         viewer.Enqueue(new ServerPackets.ObjectEquipmentGlow { ObjectID = ObjectID, Glow = EquipmentAppearance.Glow(Info.Equipment) });

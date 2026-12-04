@@ -16,6 +16,8 @@ public static class CompanionInventoryRules
 
     public static int UpgradeSlot(UserItem item, IReadOnlyList<UserItem?> equipment, MirClass role, bool caster)
     {
+        if (item.Info.Type == ItemType.Mount)
+            return equipment.Count > 13 && equipment[13] == null && item.CurrentDura > 0 ? 13 : -1;
         if (MagicBloodStone.IsStone(item.Info))
             return equipment.Count > 3 && MagicBloodStone.Remaining(equipment[3]) <= 600 &&
                 MagicBloodStone.Remaining(item) > MagicBloodStone.Remaining(equipment[3]) ? 3 : -1;
@@ -131,7 +133,7 @@ public static class CompanionInventoryRules
             .SelectMany(group=>group.OrderByDescending(item=>item.CurrentDura).Skip(group.First().Info.Type is ItemType.Ring or ItemType.Bracelet?2:1));
 
     private static bool PlainItem(UserItem? item, ISet<int> protectedItems, int level) =>
-        item?.Info is { } info && info.RequiredType == RequiredType.Level && info.RequiredAmount <= level &&
+        item?.Info is { } info && info.Name is not (PetCompanions.PetFragment or PetCompanions.MountFragment) && info.RequiredType == RequiredType.Level && info.RequiredAmount <= level &&
         !EquipmentAppraisal.Pending(item) && item.EquipmentQuality <= EquipmentGrade.Normal &&
         info.Grade <= ItemGrade.Common && info.Set == ItemSet.None && info.Unique == SpecialItemMode.None &&
         info.Bind == BindMode.None && !info.CanMine && !info.IsFishingRod && !info.NeedIdentify && info.Slots == 0 &&

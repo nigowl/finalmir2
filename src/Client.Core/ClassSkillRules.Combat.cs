@@ -4,7 +4,7 @@ namespace Crystal.Native;
 
 public static partial class ClassSkillRules
 {
-    public static bool Thrusting(GameState state, ClientPreferences preferences, Actor target, bool battling, long now) => state.User?.Class == MirClass.Warrior &&
+    public static bool Thrusting(GameState state, ClientPreferences preferences, Actor target, bool battling, long now) => state.Me?.RidingMount != true && state.User?.Class == MirClass.Warrior &&
         (preferences.SmartThrusting || state.ActiveSkills.Contains(Spell.Thrusting) || battling && preferences.SmartBattle &&
             !state.User.Magics.Any(magic => magic.Spell is Spell.FlamingSword or Spell.TwinDrakeBlade && (state.ActiveSkills.Contains(magic.Spell) || Ready(state, magic, now)))) &&
         !state.DisabledSkills.Contains(Spell.Thrusting) && state.User.Magics.Any(magic => magic.Spell == Spell.Thrusting) &&
@@ -20,7 +20,7 @@ public static partial class ClassSkillRules
 
     public static Spell Melee(GameState state, MirDirection direction, Spell? requested, bool smartHalfMoon)
     {
-        if (state.User == null) return Spell.None;
+        if (state.User == null || state.Me?.RidingMount == true) return Spell.None;
         var front = Functions.PointMove(state.User.Location, direction, 1);
         if (ClientAutomation.Targets(state).Any(actor => actor.Location == front && ClientAutomation.RequiresPhysicalAttack(actor))) return Spell.None;
         bool Available(Spell spell) => !state.DisabledSkills.Contains(spell) && state.User.Magics.FirstOrDefault(magic => magic.Spell == spell) is { } magic &&

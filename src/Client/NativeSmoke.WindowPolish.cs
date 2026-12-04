@@ -23,15 +23,28 @@ public partial class NativeSmoke
 
     private async Task VerifyWindowPolish()
     {
+        if (OS.GetCmdlineUserArgs().Contains("--verify-approach-only"))
+        { VerifyApproachPaths(); await Client.Quit(); return; }
         if (!(Environment.GetEnvironmentVariable("MIR2_CLIENT_CACHE") ?? "").Contains("mir2-heroes.presentation.", StringComparison.Ordinal) || AssetsPortIsDefault())
             throw new InvalidOperationException("界面及战斗并行检查只能使用隔离版本。");
         await Until(() => Client.HandshakeReady); Client.Login("TradeRight", "Trade123");
         Client.Send(new C.StartGame { CharacterIndex = (await Packet<S.LoginSuccess>()).Characters.Single().Index });
         await Until(() => State.User != null && State.Hero != null && !Client.World.Loading);
-        if (OS.GetCmdlineUserArgs().Contains("--verify-window-cursors-only")) await VerifyGameCursorArt();
+        if (OS.GetCmdlineUserArgs().Contains("--verify-guild-layout-only")) await VerifyGuildLayouts();
+        else if (OS.GetCmdlineUserArgs().Contains("--verify-guild-permissions-only")) await VerifyGuildPermissionViews();
+        else if (OS.GetCmdlineUserArgs().Contains("--verify-guild-features") && !OS.GetCmdlineUserArgs().Contains("--verify-window-polish-saved")) await VerifyGuildFeatures();
+        else if (OS.GetCmdlineUserArgs().Contains("--verify-guild-improvements")) await VerifyGuildImprovements();
+        else if (OS.GetCmdlineUserArgs().Contains("--verify-window-cursors-only")) await VerifyGameCursorArt();
         else if (OS.GetCmdlineUserArgs().Contains("--verify-window-polish-saved"))
         {
             if (WindowAssets() != File.ReadAllText(Argument("--window-record"))) throw new Exception("鉴定及战斗并行后资产未完整重启恢复。");
+            if (OS.GetCmdlineUserArgs().Contains("--verify-guild-features"))
+            {
+                using var saved = JsonDocument.Parse(File.ReadAllText(Argument("--window-record") + ".guild"));
+                await Until(() => State.InGuild && !State.GuildMembersDirty);
+                if (State.Guild!.GuildName != saved.RootElement.GetProperty("Guild").GetString() || State.Guild.GuildRankName != saved.RootElement.GetProperty("Rank").GetString() || State.Me?.GuildName != State.Guild.GuildName)
+                    throw new Exception("完整重启后行会/职位/头顶名称未恢复。");
+            }
             GD.Print("PASS native window restart: exact item identities, quantities, quality, durability and gold restored.");
         }
         else
@@ -111,11 +124,10 @@ public partial class NativeSmoke
         await (Task)WindowCall("RefreshGuildDirectory", 0)!;
         var listing = WindowField<Mir2.GuildDirectory>("guildDirectory").Items.Single(i => i.Name == other.Guild!.GuildName);
         if (listing.Recruiter != other.User!.Name) throw new Exception("行会列表没有采用真实在线招募者。");
-        var contact = browser.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text == "联系招募");
+        var contact = browser.FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text == "申请加入");
         contact.EmitSignal(BaseButton.SignalName.Pressed);
-        if (WindowField<LineEdit>("whisperTarget").Text != listing.Recruiter || !WindowField<LineEdit>("chat").Text.Contains(listing.Name)) throw new Exception("联系招募未正确填入私信目标和申请内容。");
-        WindowField<LineEdit>("chat").Clear(); WindowField<LineEdit>("chat").ReleaseFocus();
-        if (!State.AllowGuildInvitations) Client.ToggleGuildInvitations();
+        await LeadUntil(() => received.OfType<S.Chat>().Any(p => p.Type == ChatType.WhisperIn && p.Message.EndsWith(Mir2.GuildRecruitment.Application(listing.Name), StringComparison.Ordinal)));
+        await Until(() => State.AllowGuildInvitations);
         await ToSignal(GetTree().CreateTimer(.3), SceneTreeTimer.SignalName.Timeout);
         await leader.Send(new C.EditGuildMember { ChangeType = 0, Name = State.User!.Name }); await Until(() => State.GuildInvitation.Length > 0);
         Client.RespondGuildInvitation(true); await Until(() => State.InGuild && member.Visible && !browser.Visible);

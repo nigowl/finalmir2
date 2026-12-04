@@ -53,6 +53,7 @@ public partial class NativeSmoke
         stage = "hover another player/hero name";
         GameArt("关闭背包").GetParent<Control>().Hide(); GameArt("关闭角色").GetParent<Control>().Hide();
         await Until(() => State.Actors.ContainsKey(State.Hero!.ObjectID));
+        var showNames = Client.World.ShowPlayerNames; Client.World.ShowPlayerNames = false;
         var actor = State.Actors[State.Hero!.ObjectID]; Client.World.Selected = 0;
         Client.World.UpdateHover(Vector2.Zero, true);
         if (Client.World.NameVisible(actor)) throw new Exception("其他角色姓名在未悬停/选中时被强制常显。");
@@ -62,6 +63,7 @@ public partial class NativeSmoke
         await Screenshot("hover-other-character-name");
         Client.World.UpdateHover(point, true);
         if (Client.World.NameVisible(actor)) throw new Exception("UI控件上悬停穿透显示角色名字。");
+        Client.World.ShowPlayerNames = showNames;
         GD.Print("PASS native hover name: other Player-kind actor revealed under cursor, original name colour/style, UI blocks hover and leaving hides again.");
     }
 

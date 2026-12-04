@@ -11,8 +11,9 @@ public partial class NativeSmoke
     private Control SettingsPanel()
     {
         var button = Client.FindChildren("*", "Button", true, false).OfType<OriginalButton>().Single(button => button.TooltipText == "游戏设置");
-        button.EmitSignal(BaseButton.SignalName.Pressed);
-        return Client.FindChildren("*", "Label", true, false).Cast<Label>().Single(label => label.Text == "游戏设置").GetParent<Control>();
+        var panel = Client.FindChildren("*", "Label", true, false).Cast<Label>().Single(label => label.Text == "游戏设置").GetParent<Control>();
+        if (!panel.Visible) button.EmitSignal(BaseButton.SignalName.Pressed);
+        return panel;
     }
 
     private static CheckBox Setting(Control panel, string prefix) => panel.FindChildren("*", "CheckBox", true, false).Cast<CheckBox>().Single(button => button.Text.StartsWith(prefix));

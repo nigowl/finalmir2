@@ -11,24 +11,32 @@ public partial class Main
     private Mir2.GuildDirectory? guildDirectory;
     private CancellationTokenSource? guildDirectoryRequest;
     private bool GuildWindowVisible => guild.Visible || guildBrowser.Visible;
+    private long nextGuildApplication;
 
     private void BuildGuildDirectory()
     {
         guildBrowser = Panel(game, 100, 60, 590, 432); guildBrowser.Name = "GuildDirectory"; guildBrowser.Hide();
         WindowTitle(guildBrowser, "行会列表", 520);
         ArtButton(guildBrowser, "Prguse2", 360, 565, 4, "关闭行会列表 H", CloseGuild);
-        Text(guildBrowser, "选择行会，联系在线招募成员；接受邀请后进入本会界面。", 12, 36, 566);
-        var scroll = new ScrollContainer { Position = new Vector2(12, 68), Size = new Vector2(566, 276), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        Text(guildBrowser, "选择行会申请加入，收到邀请后确认入会。", 12, 36, 566);
+        var headings = new HBoxContainer { Position = new Vector2(12, 60), Size = new Vector2(544, 22) };
+        headings.AddThemeConstantOverride("separation", 6); guildBrowser.AddChild(headings);
+        GuildListingLabels(headings, ["行会", "等级", "成员", "会长"]);
+        var scroll = new ScrollContainer { Position = new Vector2(12, 84), Size = new Vector2(566, 260), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         guildBrowser.AddChild(scroll); guildListings = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; scroll.AddChild(guildListings);
-        guildListings.AddThemeConstantOverride("separation", 4);
+        guildListings.AddThemeConstantOverride("separation", 2);
         guildBrowserHint = Text(guildBrowser, "", 12, 350, 566); guildBrowserHint.ClipText = true;
         guildBrowserHint.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        guildPrevious = Button(guildBrowser, "上一页", 12, 390, 60, () => _ = RefreshGuildDirectory((guildDirectory?.Page ?? 0) - 1));
-        guildBrowserPage = Text(guildBrowser, "", 76, 390, 64); guildBrowserPage.HorizontalAlignment = HorizontalAlignment.Center;
-        guildNext = Button(guildBrowser, "下一页", 144, 390, 60, () => _ = RefreshGuildDirectory((guildDirectory?.Page ?? 0) + 1));
-        guildRefresh = Button(guildBrowser, "刷新", 216, 390, 60, () => _ = RefreshGuildDirectory(guildDirectory?.Page ?? 0));
-        guildBrowserInvites = Button(guildBrowser, "", 288, 390, 130, ToggleGuildInvitations);
-        Button(guildBrowser, "创建行会指引", 430, 390, 148, ShowGuildCreationGuide);
+        var footer = new HBoxContainer { Name = "GuildDirectoryFooter", Position = new Vector2(12, 402), Size = new Vector2(566, ClientUi.ButtonHeight) };
+        footer.AddThemeConstantOverride("separation", 8); guildBrowser.AddChild(footer);
+        guildPrevious = Button(footer, "上一页", 0, 0, 64, () => _ = RefreshGuildDirectory((guildDirectory?.Page ?? 0) - 1));
+        guildBrowserPage = Text(footer, "", 0, 0, 48); guildBrowserPage.CustomMinimumSize = new Vector2(48, ClientUi.ButtonHeight); guildBrowserPage.HorizontalAlignment = HorizontalAlignment.Center;
+        guildNext = Button(footer, "下一页", 0, 0, 64, () => _ = RefreshGuildDirectory((guildDirectory?.Page ?? 0) + 1));
+        guildRefresh = Button(footer, "刷新", 0, 0, 64, () => _ = RefreshGuildDirectory(guildDirectory?.Page ?? 0));
+        guildBrowserInvites = Button(footer, "", 0, 0, 136, ToggleGuildInvitations);
+        Button(footer, "创建行会指引", 0, 0, 150, ShowGuildCreationGuide);
+        foreach (var control in footer.GetChildren().OfType<Control>())
+        { control.CustomMinimumSize = new Vector2(control.Size.X, ClientUi.ButtonHeight); control.SizeFlagsVertical = Control.SizeFlags.Fill; }
         guildCreationGuide = new AcceptDialog { Name = "GuildCreationGuide", Title = "创建行会指引", MinSize = new Vector2I(390, 200) };
         game.AddChild(guildCreationGuide); guildCreationGuide.GetOkButton().Text = "知道了";
         Draggable(guildBrowser);
@@ -77,19 +85,36 @@ public partial class Main
         foreach (var entry in directory.Items)
         {
             var row = new HBoxContainer { CustomMinimumSize = new Vector2(544, 30) }; row.AddThemeConstantOverride("separation", 6); guildListings.AddChild(row);
-            var name = new Label { Text = entry.Name, CustomMinimumSize = new Vector2(150, 30), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = entry.Name };
-            row.AddChild(name);
-            row.AddChild(new Label { Text = $"{entry.Level}级", CustomMinimumSize = new Vector2(32, 30) });
-            row.AddChild(new Label { Text = $"{entry.Members}/{(entry.Capacity == 0 ? "不限" : entry.Capacity)}人", CustomMinimumSize = new Vector2(72, 30) });
-            row.AddChild(new Label { Text = entry.Leader, CustomMinimumSize = new Vector2(125, 30), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = "会长：" + entry.Leader });
-            var contact = new Button { Text = entry.Recruiter.Length == 0 ? "暂无招募" : "联系招募", Disabled = entry.Recruiter.Length == 0, CustomMinimumSize = new Vector2(112, ClientUi.ButtonHeight), TooltipText = "通过私信申请加入，仍需有权限的成员邀请并由本人确认。" };
+            GuildListingLabels(row, [entry.Name, $"{entry.Level}级", $"{entry.Members}/{entry.Capacity}人", entry.Leader]);
+            var full = entry.Members >= entry.Capacity;
+            var contact = new Button { Text = full ? "已满员" : entry.Recruiter.Length == 0 ? "暂不可申请" : "申请加入", Disabled = full || entry.Recruiter.Length == 0,
+                CustomMinimumSize = new Vector2(110, ClientUi.ButtonHeight), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                TooltipText = "向在线招募成员发送入会申请；陪玩会按原权限邀请，仍由本人确认加入。" };
             row.AddChild(contact);
-            contact.Pressed += () => { if (!State.InGuild) { OpenWhisper(entry.Recruiter); chat.Text = $"你好，我想加入「{entry.Name}」。"; } };
+            contact.Pressed += () => ApplyToGuild(entry);
         }
-        guildBrowserHint.Text = directory.Total == 0 ? "当前暂无行会，也可以查看创建行会指引。" : "联系招募成员后，请开启行会邀请并等待对方邀请。";
+        guildBrowserHint.Text = directory.Total == 0 ? "当前暂无行会，也可以查看创建行会指引。" : "行会默认开放招募；满员、战争中或无在线招募者时暂不可申请。";
         guildBrowserHint.TooltipText = guildBrowserHint.Text;
         guildBrowserPage.Text = $"{directory.Page + 1}/{Math.Max(1, (directory.Total + directory.PageSize - 1) / directory.PageSize)}";
         UpdateGuildBrowserControls();
+    }
+
+    private static void GuildListingLabels(HBoxContainer row, string[] values)
+    {
+        int[] widths = [170, 36, 90, 114];
+        for (var i = 0; i < values.Length; i++)
+            row.AddChild(new Label { Text = values[i], TooltipText = values[i], CustomMinimumSize = new Vector2(widths[i], 22),
+                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = i is 1 or 2 ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+                ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis });
+    }
+
+    private void ApplyToGuild(Mir2.GuildListing entry)
+    {
+        if (State.User == null || State.InGuild || entry.Recruiter.Length == 0 || entry.Members >= entry.Capacity || Environment.TickCount64 < nextGuildApplication) return;
+        nextGuildApplication = Environment.TickCount64 + 5000;
+        if (!State.AllowGuildInvitations) ToggleGuildInvitations();
+        Send(new ClientPackets.Chat { Message = "/" + entry.Recruiter + " " + Mir2.GuildRecruitment.Application(entry.Name) });
+        guildBrowserHint.Text = "已申请加入「" + entry.Name + "」，请等待邀请并确认。";
     }
 
     private void ShowGuildCreationGuide()

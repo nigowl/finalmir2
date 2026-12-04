@@ -13,11 +13,12 @@ namespace Server.MirObjects
         }
         protected override void ProcessFriend()
         {
-            if (!CanCast || Target == null) return;
+            if (!CanCast) return;
+            if (Owner.PMode != PetMode.None && !CurrentMap.Info.NoPets && Envir.GetMonsterInfo(Server.Settings.CloneName) != null &&
+                !Pets.Any(pet => !pet.Dead && pet.Info.Name == Server.Settings.CloneName) && TryHeroMagic(Spell.Mirroring)) return;
+            if (Target == null) return;
             if (TryHeroBuff(Spell.MagicShield, BuffType.MagicShield)) return;
             if (TryHeroBuff(Spell.MagicBooster, BuffType.MagicBooster)) return;
-            if (!CurrentMap.Info.NoPets && Envir.GetMonsterInfo(Server.Settings.CloneName) != null &&
-                !Pets.Any(pet => !pet.Dead && pet.Info.Name == Server.Settings.CloneName)) TryHeroMagic(Spell.Mirroring);
         }
 
         protected override void ProcessAttack()

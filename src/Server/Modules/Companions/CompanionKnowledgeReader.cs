@@ -13,7 +13,7 @@ public static class CompanionKnowledgeReader
         if(player?.CurrentMap==null)return null;
         var map=player.CurrentMap;
         objectsByMap ??= new(() => world.Objects.ToLookup(entity => entity.CurrentMap));
-        var npcs=map.NPCs.Where(n=>n.Visible).OrderBy(n=>Functions.MaxDistance(n.CurrentLocation,player.CurrentLocation)).Take(100).ToArray();
+        var npcs=map.NPCs.Where(n=>n.IsVisibleTo(player)).OrderBy(n=>Functions.MaxDistance(n.CurrentLocation,player.CurrentLocation)).Take(100).ToArray();
         var quests=player.CurrentQuests.Select(q=>q.Info).Concat(npcs.SelectMany(n=>n.Quests)).DistinctBy(q=>q.Index).Take(100).ToArray();
         var spawns=map.Info.Respawns.OrderBy(s=>Functions.MaxDistance(s.Location,player.CurrentLocation)).Take(100)
             .Select(s=>new{Spawn=s,Monster=world.GetMonsterInfo(s.MonsterIndex)}).Where(x=>x.Monster!=null)
@@ -46,9 +46,9 @@ public static class CompanionKnowledgeReader
         var townOnRoute = goal is { Kind: "accept" or "turn-in" or "service", QuestId: > 0 } &&
             CanUseTownOnRoute(player, goal);
         var revision=AdminChanges.Version(new{map.Info.Index,map.Info.NoFight,map.Info.NoDrug,map.Info.NoEscape,map.Info.NoTownTeleport,npcData,taskData,spawns,exits,goal,enemies,loot,
-            guild,party,map.Info.NoRandom,townOnRoute,map.Info.NoHero,player.InSafeZone,player.CurrentBagWeight,player.Account.Gold,inventory=player.CarriedItems.Select(item=>item==null?"":$"{item.UniqueID}/{item.Count}")});
+            guild,party,map.Info.NoRandom,townOnRoute,map.Info.NoHero,map.Info.NoIntelligentCreatures,canMapRide=player.Mount?.CanMapRide == true,canDungeonRide=player.Mount?.CanDungeonRide == true,player.InSafeZone,player.CurrentBagWeight,player.Account.Gold,inventory=player.CarriedItems.Select(item=>item==null?"":$"{item.UniqueID}/{item.Count}")});
         return new(revision,map.Info.Index,map.Info.NoFight,map.Info.NoDrug,map.Info.NoEscape,npcData,taskData,spawns,exits,InSafeZone:player.InSafeZone,Goal:goal,Enemies:enemies,LootTargets:loot,NoTownTeleport:map.Info.NoTownTeleport,Guild:guild,Party:party,
-            NoRandom:map.Info.NoRandom,TownOnRoute:townOnRoute,NoHero:map.Info.NoHero);
+            NoRandom:map.Info.NoRandom,TownOnRoute:townOnRoute,NoHero:map.Info.NoHero,NoCompanionPets:map.Info.NoIntelligentCreatures,NoMount:player.Mount?.CanMapRide != true || player.Mount?.CanDungeonRide != true);
     }
 
     private static bool CanUseTownOnRoute(PlayerObject player, KnownGoal goal)

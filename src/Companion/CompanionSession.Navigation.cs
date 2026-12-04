@@ -89,7 +89,7 @@ public sealed partial class CompanionSession
                 }
         }
         occupied.UnionWith(CompanionSafety.BlockingExits(Knowledge?.Exits ?? [],destination,near));
-        return navigation.Next(origin, destination, near, Walkable, occupied, goal, run);
+        return navigation.Next(origin, destination, near, Walkable, occupied, goal, run, Crystal.Native.ClientMovement.RunDistance(state));
     }
     private async Task<bool> MoveTo(Point destination, int near = 0, string goal = "", bool run = false, bool avoidThreats = false)
     {
@@ -105,7 +105,7 @@ public sealed partial class CompanionSession
                 var point=Functions.PointMove(state.User.Location,direction,i);var door=map!.MapCells[point.X,point.Y].DoorIndex;
                 if(door!=0)await connection.Send(new C.Opendoor{DoorIndex=door});
             }
-            await connection.Send(distance==2?new C.Run { Direction=direction }:new C.Walk { Direction=direction });
+            await connection.Send(distance>1?new C.Run { Direction=direction }:new C.Walk { Direction=direction });
             moveDestination=step.Value;moving = true; moveSent = now; nextAction = now + state.Me!.MoveDelay; return true;
         }
         unreachable[destination] = now + 15000;

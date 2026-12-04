@@ -272,6 +272,7 @@ namespace Server.MirObjects
 
         public void StopGame(byte reason)
         {
+            ClearGuildRallyJourney();
             if (Node == null) return;
 
             if (CurrentMap != null && CurrentMap.ValidPoint(CurrentLocation))
@@ -499,6 +500,7 @@ namespace Server.MirObjects
             base.Process();
 
             ProcessMagicBloodStone();
+            ProcessCompanionRecovery();
             ProcessAutomaticCombatInformation();
 
             if (Settings.RestedPeriod > 0 && Envir.Time > RestedTime)
@@ -596,6 +598,7 @@ namespace Server.MirObjects
         }
         public override void Die()
         {
+            ClearGuildRallyJourney();
             if (SpecialMode.HasFlag(SpecialItemMode.Revival) && Envir.Time > LastRevivalTime)
             {
                 LastRevivalTime = Envir.Time + 300000;
@@ -1248,6 +1251,7 @@ namespace Server.MirObjects
 
             GetGameShop();
 
+            Envir.Bounties?.Expire(this);
             for (int i = 0; i < CurrentQuests.Count; i++)
             {
                 var quest = CurrentQuests[i];
@@ -1560,6 +1564,7 @@ namespace Server.MirObjects
             }
 
             if (!base.Teleport(temp, location, effects)) return false;
+            ClearGuildRallyJourney();
 
             if (!temp.Info.RequiredGroup)
             {
@@ -3395,6 +3400,14 @@ namespace Server.MirObjects
                         ReceiveChat((GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.PlayerLocationInfo), player.Name, player.CurrentMap.Info.Title, player.CurrentLocation.X, player.CurrentLocation.Y)), ChatType.System);
                         break;
 
+                    case "GUILDAUTOTEMPLATE":
+                    case "GUILDDAILY":
+                    case "GUILDCLEAN":
+                        ReceiveChat(parts.Length == 2 ? Helpers.GuildMaintenanceRules.Maintain(this, Mir2.Commands.GameCommands.Resolve(parts[0]), parts[1]) : "请提供有效的维护参数。", ChatType.System);
+                        break;
+                    case "GUILDTEMPLATE":
+                        ReceiveChat(parts.Length == 2 ? Helpers.GuildRankTemplateRules.Apply(this, parts[1]) : "请选择有效的行会职位模板。", ChatType.System);
+                        break;
                     case "LEAVEGUILD":
                         if (MyGuild == null) return;
                         if (MyGuildRank == null) return;
@@ -4527,13 +4540,13 @@ namespace Server.MirObjects
             QuestAction questAction = (QuestAction)data[1];
             bool ignoreIfComplete = (bool)data[2];
 
-            if (quest == null) return;
+            if (quest == null || !CurrentQuests.Contains(quest)) return;
 
             switch (questAction)
             {
                 case QuestAction.TimeExpired:
                     {
-                        if (ignoreIfComplete && quest.Completed)
+                        if (ignoreIfComplete && quest.Completed && !quest.Info.TownBounty)
                         {
                             return;
                         }
@@ -4701,6 +4714,7 @@ namespace Server.MirObjects
             }
 
             bool mapChanged = temp != CurrentMap;
+            ClearGuildRallyJourney();
 
             CurrentMap.RemoveObject(this);
             Broadcast(new S.ObjectRemove { ObjectID = ObjectID });
@@ -5634,13 +5648,15 @@ namespace Server.MirObjects
         {
             S.EquipItem p = new S.EquipItem { Grid = grid, UniqueID = id, To = to, Success = false };
 
+            string failure = "当前状态无法穿戴此装备。";
+            void Receipt() { if (!p.Success) ExplainItemFailure(grid, id, failure); Enqueue(p); }
             if ((grid == MirGridType.Inventory || grid == MirGridType.Storage) && Fishing)
             {
-                Enqueue(p);
+                failure = "正在钓鱼，请先停止钓鱼再更换装备。"; Receipt();
                 return;
             }
 
-            if (grid == MirGridType.HeroInventory && !CanManageHeroItems) { Enqueue(p); return; }
+            if (grid == MirGridType.HeroInventory && !CanManageHeroItems) { failure = "英雄未出战、已经死亡或当前正在交易，不能管理英雄装备。"; Receipt(); return; }
 
             UserItem[] toArray = null;
             MirGridType toGrid = MirGridType.Equipment;
@@ -5663,7 +5679,7 @@ namespace Server.MirObjects
 
             if (toArray == null || to < 0 || to >= toArray.Length)
             {
-                Enqueue(p);
+                failure = "目标装备格无效，或英雄尚未出战。"; Receipt();
                 return;
             }
 
@@ -5676,7 +5692,7 @@ namespace Server.MirObjects
                 case MirGridType.Storage:
                     if (!CanAccessStorage())
                     {
-                        Enqueue(p);
+                        failure = "无法访问仓库，请解锁仓库并靠近对应仓库NPC。"; Receipt();
                         return;
                     }
                     array = Account.Storage;
@@ -5684,13 +5700,13 @@ namespace Server.MirObjects
                 case MirGridType.HeroInventory:
                     if (!HasHero || !HeroSpawned)
                     {
-                        Enqueue(p);
+                        failure = "请先召唤英雄，再为英雄穿戴装备。"; Receipt();
                         return;
                     }
                     array = Info.Inventory;
                     break;
                 default:
-                    Enqueue(p);
+                    Receipt();
                     return;
             }
 
@@ -5707,13 +5723,13 @@ namespace Server.MirObjects
 
             if (temp == null || index == -1)
             {
-                Enqueue(p);
+                failure = "该装备已不在所选背包或仓库中。"; Receipt();
                 return;
             }
 
             if ((toArray[to] != null) && (toArray[to].Cursed) && (!UnlockCurse))
             {
-                Enqueue(p);
+                failure = "当前装备被诅咒，解除诅咒后才能替换。"; Receipt();
                 return;
             }
 
@@ -5721,35 +5737,35 @@ namespace Server.MirObjects
             {
                 if (!Account.IsValidStorageIndex(index))
                 {
-                    Enqueue(p);
+                    failure = "该仓库格尚未解锁。"; Receipt();
                     return;
                 }
             }
 
             if ((temp.SoulBoundId != -1) && (temp.SoulBoundId != Info.Index))
             {
-                Enqueue(p);
+                failure = "该装备已绑定其他角色，不能穿戴。"; Receipt();
                 return;
             }
 
             if (toArray[to] != null)
                 if (toArray[to].WeddingRing != -1)
                 {
-                    Enqueue(p);
+                    failure = "当前婚戒不能直接替换，请先按婚姻规则解除。"; Receipt();
                     return;
                 }
             if (grid == MirGridType.Storage && toArray[to] != null &&
                 (toArray[to].Info.Bind.HasFlag(BindMode.DontStore) ||
                  (toArray[to].RentalInformation != null && toArray[to].RentalInformation.BindingFlags.HasFlag(BindMode.DontStore))))
             {
-                Enqueue(p);
+                failure = "替换下来的装备禁止存仓，请先卸到背包。"; Receipt();
                 return;
             }
 
             if (grid == MirGridType.HeroInventory && (temp.Info.Bind.HasFlag(BindMode.NoHero) ||
-                temp.RentalInformation != null && temp.RentalInformation.BindingFlags != BindMode.None)) { Enqueue(p); return; }
+                temp.RentalInformation != null && temp.RentalInformation.BindingFlags != BindMode.None)) { failure = "该物品禁止英雄使用，或租赁绑定规则不允许英雄装备。"; Receipt(); return; }
 
-            if (actor.CanEquipItem(temp, to))
+            if (actor.CanEquipItem(temp, to, rejection: reason => failure = (actor == this ? "" : "英雄：") + reason))
             {
                 if (temp.Info.NeedIdentify && !temp.Identified && temp.EquipmentQuality == EquipmentGrade.Legacy)
                 {
@@ -5774,7 +5790,7 @@ namespace Server.MirObjects
                 Report.ItemMoved(temp, grid, toGrid, index, to);
 
                 p.Success = true;
-                Enqueue(p);
+                Receipt();
                 if (toGrid == MirGridType.HeroEquipment)
                 {
                     RefreshBagWeight();
@@ -5786,7 +5802,7 @@ namespace Server.MirObjects
                 //Broadcast(GetUpdateInfo());
                 return;
             }
-            Enqueue(p);
+            Receipt();
         }
         public void TakeBackHeroItem(int from, int to)
         {
@@ -5800,6 +5816,8 @@ namespace Server.MirObjects
         {
             S.UseItem p = new S.UseItem { UniqueID = id, Grid = MirGridType.Inventory, Success = false };
 
+            string failure = "物品已不存在或当前不能直接使用，请刷新背包。";
+            void Receipt() { if (!p.Success) ExplainItemFailure(p.Grid, id, failure); Enqueue(p); }
             var inventory = Info.QuestInventory.Any(item => item?.UniqueID == id) ? Info.QuestInventory : Info.Inventory;
             UserItem item = null;
             int index = -1;
@@ -5812,15 +5830,18 @@ namespace Server.MirObjects
                 break;
             }
 
-            if (item == null || index == -1 || !CanUseItem(item))
+            if (item == null || index == -1 || !CanUseItem(item, reason => failure = reason))
             {
-                Enqueue(p);
+                Receipt();
                 return;
             }
 
+            if (item.SoulBoundId >= 0 && item.SoulBoundId != Info.Index) { failure = "该物品已绑定其他角色，不能使用。"; Receipt(); return; }
+            if (item.ExpireInfo?.ExpiryDate <= Envir.Now) { failure = "该物品已经过期，不能使用。"; Receipt(); return; }
+            if (TradePartner != null || ItemRentalPartner != null) { failure = "正在交易或租赁，请结束会话后再使用物品。"; Receipt(); return; }
             if (Dead && !(item.Info.Type == ItemType.Scroll && item.Info.Shape == 6))
             {
-                Enqueue(p);
+                failure = "角色已死亡，只有复活卷轴可以使用。"; Receipt();
                 return;
             }
 
@@ -5840,8 +5861,7 @@ namespace Server.MirObjects
                         case 2: //MysteryWater
                             if (UnlockCurse)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanAlreadyUnequipCursedItem), ChatType.Hint);
-                                Enqueue(p);
+                                failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanAlreadyUnequipCursedItem); Receipt();
                                 return;
                             }
                             ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CanNowUnequipCursedItem), ChatType.Hint);
@@ -5895,14 +5915,17 @@ namespace Server.MirObjects
                     break;
                 case ItemType.Scroll:
                     if (EquipmentAppraisal.IsScroll(item.Info))
-                    { ReceiveChat("请双击鉴定卷轴后选择待鉴定装备。", ChatType.Hint); Enqueue(p); return; }
+                    { failure = "请双击鉴定卷轴后选择待鉴定装备。"; Receipt(); return; }
                     UserItem temp;
                     switch (item.Info.Shape)
                     {
+                        case GuildRally.Shape:
+                            if (!StartGuildRally(item, reason => failure = reason)) { Receipt(); return; }
+                            break;
                         case 0: //DE
                             if (!TeleportEscape(20))
                             {
-                                Enqueue(p);
+                                failure = "当前没有可用的地牢逃脱落点，请稍后再试。"; Receipt();
                                 return;
                             }
                             foreach (DelayedAction ac in ActionList.Where(u => u.Type == DelayedType.NPC))
@@ -5914,7 +5937,7 @@ namespace Server.MirObjects
                             var town = Envir.GetMap(BindMapIndex);
                             if (town?.GetBindLocation(BindLocation) is not Point townLocation || !Teleport(town, townLocation))
                             {
-                                Enqueue(p);
+                                failure = "回城落点不存在或被阻挡，未消耗卷轴。"; Receipt();
                                 return;
                             }
                             foreach (DelayedAction ac in ActionList.Where(u => u.Type == DelayedType.NPC))
@@ -5925,7 +5948,7 @@ namespace Server.MirObjects
                         case 2: //RT
                             if (!TeleportRandom(200, item.Info.Durability))
                             {
-                                Enqueue(p);
+                                failure = "当前没有可用的随机传送落点，未消耗卷轴。"; Receipt();
                                 return;
                             }
                             foreach (DelayedAction ac in ActionList.Where(u => u.Type == DelayedType.NPC))
@@ -5934,9 +5957,9 @@ namespace Server.MirObjects
                             }
                             break;
                         case 3: //BenedictionOil
-                            if (!TryLuckWeapon())
+                            if (!TryLuckWeapon(reason => failure = reason))
                             {
-                                Enqueue(p);
+                                Receipt();
                                 return;
                             }
                             break;
@@ -5944,12 +5967,12 @@ namespace Server.MirObjects
                             temp = Info.Equipment[(int)EquipmentSlot.Weapon];
                             if (temp == null || temp.MaxDura == temp.CurrentDura)
                             {
-                                Enqueue(p);
+                                failure = temp == null ? "请先装备需要修理的武器。" : "武器耐久已满，无需使用修理油。"; Receipt();
                                 return;
                             }
                             if (temp.Info.Bind.HasFlag(BindMode.DontRepair))
                             {
-                                Enqueue(p);
+                                failure = "该武器的绑定规则禁止此种修理。"; Receipt();
                                 return;
                             }
                             temp.MaxDura = (ushort)Math.Max(0, temp.MaxDura - Math.Min(5000, temp.MaxDura - temp.CurrentDura) / 30);
@@ -5964,12 +5987,12 @@ namespace Server.MirObjects
                             temp = Info.Equipment[(int)EquipmentSlot.Weapon];
                             if (temp == null || temp.MaxDura == temp.CurrentDura)
                             {
-                                Enqueue(p);
+                                failure = temp == null ? "请先装备需要修理的武器。" : "武器耐久已满，无需使用修理油。"; Receipt();
                                 return;
                             }
                             if (temp.Info.Bind.HasFlag(BindMode.DontRepair) || (temp.Info.Bind.HasFlag(BindMode.NoSRepair)))
                             {
-                                Enqueue(p);
+                                failure = "该武器的绑定规则禁止此种修理。"; Receipt();
                                 return;
                             }
                             temp.CurrentDura = temp.MaxDura;
@@ -5981,8 +6004,7 @@ namespace Server.MirObjects
                         case 6: //ResurrectionScroll
                             if (CurrentMap.Info.NoReincarnation)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotUseOnMap), ChatType.System);
-                                Enqueue(p);
+                                failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotUseOnMap); Receipt();
                                 return;
                             }
                             if (Dead)
@@ -6010,9 +6032,11 @@ namespace Server.MirObjects
                             MyGuild.NewBuff(item.Info.Effect, false);
                             break;
                         case 11://HomeTeleport
-                            if (MyGuild != null && MyGuild.Conquest != null && !MyGuild.Conquest.WarIsOn && MyGuild.Conquest.PalaceMap != null && !TeleportRandom(200, 0, MyGuild.Conquest.PalaceMap))
+                            if (MyGuild?.Conquest?.PalaceMap == null) { failure = "本会尚未拥有可返回的城池。"; Receipt(); return; }
+                            if (MyGuild.Conquest.WarIsOn) { failure = "攻城战期间不能使用城堡回城卷轴。"; Receipt(); return; }
+                            if (!TeleportRandom(200, 0, MyGuild.Conquest.PalaceMap))
                             {
-                                Enqueue(p);
+                                failure = "城堡中没有可用传送落点，未消耗卷轴。"; Receipt();
                                 return;
                             }
                             break;
@@ -6055,7 +6079,7 @@ namespace Server.MirObjects
                         case 13://Hero unlock autopot
                             if (!HeroSpawned || Hero.AutoPot)
                             {
-                                Enqueue(p);
+                                failure = "英雄尚未出战或已经开启自动喝药。"; Receipt();
                                 return;
                             }
                             Hero.AutoPot = true;
@@ -6065,23 +6089,21 @@ namespace Server.MirObjects
                         case 14: //Increase maximum hero count
                             if (Info.MaximumHeroCount >= Settings.MaximumHeroCount)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MaximumHeroCountReached), ChatType.Hint);
-                                Enqueue(p);
+                                failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MaximumHeroCountReached); Receipt();
                                 return;
                             }
                             Info.MaximumHeroCount++;
                             Array.Resize(ref Info.Heroes, Info.MaximumHeroCount);
                             break;
                         case 15: //Increase Hero Inventory
-                            ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MustBeUsedOnHero), ChatType.Hint);
-                            Enqueue(p);
+                            failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MustBeUsedOnHero); Receipt();
                             break;
                     }
                     break;
                 case ItemType.Book:
                     if (!LearnSkill((Spell)item.Info.Shape))
                     {
-                        Enqueue(p);
+                        failure = "该技能的定义不存在，请联系管理员，未消耗技能书。"; Receipt();
                         return;
                     }
                     break;
@@ -6092,7 +6114,7 @@ namespace Server.MirObjects
                     temp = Info.Equipment[(int)EquipmentSlot.Mount];
                     if (temp == null || temp.MaxDura == temp.CurrentDura)
                     {
-                        Enqueue(p);
+                        failure = temp == null ? "请先装备坐骑，再使用坐骑食物。" : "坐骑忠诚已满，无需喂食。"; Receipt();
                         return;
                     }
 
@@ -6114,6 +6136,11 @@ namespace Server.MirObjects
                     RefreshStats();
                     break;
                 case ItemType.Pets:
+                    if (PetCompanions.IsPet((IntelligentCreatureType)item.Info.Shape))
+                    {
+                        if (!AdoptCompanionPet(item, reason => failure = reason)) { Receipt(); return; }
+                        break;
+                    }
                     if (item.Info.Shape >= 20)
                     {
                         switch (item.Info.Shape)
@@ -6129,7 +6156,7 @@ namespace Server.MirObjects
                                     else inventory[index] = null;
                                     RefreshBagWeight();
                                     p.Success = true;
-                                    Enqueue(p);
+                                    Receipt();
                                     BlackstoneRewardItem();
                                 }
                                 return;
@@ -6194,7 +6221,7 @@ namespace Server.MirObjects
                                     else inventory[index] = null;
                                     RefreshBagWeight();
                                     p.Success = true;
-                                    Enqueue(p);
+                                    Receipt();
                                     StrongboxRewardItem(boxtype);
                                 }
                                 return;
@@ -6202,8 +6229,7 @@ namespace Server.MirObjects
                                 {
                                     if (HasBuff(BuffType.WonderDrug, out _))
                                     {
-                                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.WonderDrugActive), ChatType.System);
-                                        Enqueue(p);
+                                        failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.WonderDrugActive); Receipt();
                                         return;
                                     }
 
@@ -6235,7 +6261,7 @@ namespace Server.MirObjects
 
                         if (petInfo == null || slotIndex >= 10)
                         {
-                            Enqueue(p);
+                            failure = petInfo == null ? "已经拥有同类宠物，未消耗宠物用品。" : "旧式宠物栏已满（最多10只），未消耗宠物用品。"; Receipt();
                             return;
                         }
 
@@ -6281,8 +6307,7 @@ namespace Server.MirObjects
                     {
                         if (Pets.Count(t => !t.Dead && t.Race != ObjectType.Creature) >= Globals.MaxPets)
                         {
-                            ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MaximumPetsReached), ChatType.Hint);
-                            Enqueue(p);
+                            failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MaximumPetsReached); Receipt();
                             return;
                         }
 
@@ -6298,8 +6323,7 @@ namespace Server.MirObjects
                         var con = CurrentMap.GetConquest(CurrentLocation);
                         if (con == null)
                         {
-                            ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.SpawnOnlyDuringConquest), monsterInfo.GameName), ChatType.Hint);
-                            Enqueue(p);
+                            failure = GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.SpawnOnlyDuringConquest), monsterInfo.GameName); Receipt();
                             return;
                         }
                     }
@@ -6317,12 +6341,12 @@ namespace Server.MirObjects
                     HeroInfo heroInfo = Envir.GetHeroInfo(item.AddedStats[Stat.Hero]);
                     if (heroInfo == null || !AddHero(heroInfo))
                     {
-                        Enqueue(p);
+                        failure = "英雄封印资料不存在，或已达到可拥有英雄数量上限。"; Receipt();
                         return;
                     }
                     break;
                 default:
-                    return;
+                    failure = "此物品不能直接使用，请在对应NPC或装备功能中操作。"; Receipt(); return;
             }
 
             if (item.Count > 1) item.Count--;
@@ -6332,12 +6356,13 @@ namespace Server.MirObjects
             Report.ItemChanged(item, 1, 1);
 
             p.Success = true;
-            Enqueue(p);
+            Receipt();
         }
         public void HeroUseItem(ulong id)
         {
             if (!HasHeroItemSession)
             {
+                ExplainItemFailure(MirGridType.HeroInventory, id, "英雄未出战、已经死亡或当前会话不允许使用英雄物品。");
                 Enqueue(new S.UseItem { Grid = MirGridType.HeroInventory, UniqueID = id, Success = false });
                 return;
             }
@@ -9751,6 +9776,11 @@ namespace Server.MirObjects
             switch (ChangeType)
             {
                 case 0: //add member
+                    if (!MyGuild.HasRoom())
+                    {
+                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.GuildInviteFull, MyGuild.Name), ChatType.System);
+                        return;
+                    }
                     if (!MyGuildRank.Options.HasFlag(GuildRankOptions.CanRecruit))
                     {
                         ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NotAllowedRecruitMembers), ChatType.System);
@@ -9818,12 +9848,12 @@ namespace Server.MirObjects
                         ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.NotAllowedChangeRank), ChatType.System);
                         return;
                     }
-                    if ((RankName == "") || (RankName.Length < 3))
+                    if (string.IsNullOrWhiteSpace(RankName) || RankName.Length < 2)
                     {
-                        ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.RankNameTooShort), ChatType.System);
+                        ReceiveChat("职位名称需要2–20个字符。", ChatType.System);
                         return;
                     }
-                    if (RankName.Contains("\\") || RankName.Length > 20)
+                    if (RankName.Contains("\\") || RankName.Length > 20 || RankName.Any(char.IsControl))
                     {
                         return;
                     }
@@ -11198,7 +11228,7 @@ namespace Server.MirObjects
 
         #region Quests
 
-        public void AcceptQuest(int index)
+        public void AcceptQuest(int index, long bountySerial = 0)
         {
             bool canAccept = true;
 
@@ -11206,6 +11236,7 @@ namespace Server.MirObjects
 
             QuestInfo info = Envir.QuestInfoList.FirstOrDefault(d => d.Index == index);
             if (info == null || Dead) return;
+            if (info.TownBounty && Envir.Bounties?.CheckOffer(this, info, bountySerial) != true) return;
 
             NPCObject npc = null;
 
@@ -11293,14 +11324,17 @@ namespace Server.MirObjects
 
             quest.Init(this);
             RefreshQuestMaterials(quest);
+            if (info.TownBounty) Envir.Bounties.Claim(index, bountySerial);
 
             SendUpdateQuest(quest, QuestState.Add, true);
 
             CallDefaultNPC(DefaultNPCType.OnAcceptQuest, index);
+            if (info.TownBounty) Envir.Bounties.Broadcast();
         }
 
         public void FinishQuest(int questIndex, int selectedItemIndex = -1)
         {
+            Envir.Bounties?.Expire(this);
             QuestProgressInfo quest = CurrentQuests.FirstOrDefault(e => e.Info.Index == questIndex);
 
             if (quest == null) return;
@@ -11323,7 +11357,7 @@ namespace Server.MirObjects
 
             List<UserItem> rewardItems = new List<UserItem>();
             var questGold = quest.Info.ActualGoldReward;
-            if (quest.Info.MengchongDaily && !CanGainGold(questGold))
+            if ((quest.Info.MengchongDaily || quest.Info.TownBounty) && !CanGainGold(questGold))
             {
                 ReceiveChat("金币已接近上限，腾出余额后再领取日常奖励。", ChatType.System);
                 return;
@@ -11415,6 +11449,13 @@ namespace Server.MirObjects
             GainCredit(quest.Info.CreditReward);
 
             CallDefaultNPC(DefaultNPCType.OnFinishQuest, questIndex);
+            if (quest.Info.Group == "成长主线")
+                foreach (var next in Envir.QuestInfoList.Where(next => next.Group == "成长主线" && next.RequiredQuest == questIndex && next.CanAccept(this)))
+                {
+                    var guide = Envir.NPCs.FirstOrDefault(npc => npc.ObjectID == next.NpcIndex);
+                    if (guide != null) ReceiveChat($"成长主线已解锁：{next.Name}，请找{guide.Name}继续。", ChatType.System);
+                }
+            if (quest.Info.TownBounty || quest.Info.LegacyTownBounty) Envir.Bounties?.Send(this);
             if (Account.UnlockQuestStorage())
             {
                 Enqueue(new S.ResizeStorage { Size = Account.Storage.Length, HasExpandedStorage = true, ExpiryTime = Account.ExpandedStorageExpiryDate });
@@ -11430,6 +11471,7 @@ namespace Server.MirObjects
             SendUpdateQuest(quest, QuestState.Remove);
 
             RecalculateQuestBag(quest.Info);
+            if (quest.Info.TownBounty || quest.Info.LegacyTownBounty) Envir.Bounties?.Send(this);
         }
         public void ShareQuest(int questIndex)
         {
@@ -12017,8 +12059,10 @@ namespace Server.MirObjects
                     CanProduceBlackStone = Info.IntelligentCreatures[i].Info.CanProduceBlackStone
                 };
 
-                if (!CurrentMap.ValidPoint(Front)) return;
-                monster.Spawn(CurrentMap, Front);
+                var landing = Front;
+                if (!CurrentMap.ValidPoint(landing)) landing = CurrentLocation;
+                if (!CurrentMap.ValidPoint(landing)) return;
+                monster.Spawn(CurrentMap, landing);
                 Pets.Add(monster);
 
                 CreatureSummoned = true;
@@ -12030,6 +12074,7 @@ namespace Server.MirObjects
 
             //update client
             GetCreaturesInfo();
+            if (PetCompanions.IsPet(pType)) RefreshStats();
         }
 
         public void UnSummonIntelligentCreature(IntelligentCreatureType pType, bool doUpdate = true)
@@ -12053,11 +12098,13 @@ namespace Server.MirObjects
 
             //update client
             if (doUpdate) GetCreaturesInfo();
+            if (PetCompanions.IsPet(pType)) RefreshStats();
         }
 
         public void ReleaseIntelligentCreature(IntelligentCreatureType pType, bool doUpdate = true)
         {
             if (pType == IntelligentCreatureType.None) return;
+            if (PetCompanions.IsPet(pType) && CreatureSummoned && SummonedCreatureType == pType) UnSummonIntelligentCreature(pType, false);
 
             //remove creature
             for (int i = 0; i < Info.IntelligentCreatures.Count; i++)
@@ -12108,6 +12155,7 @@ namespace Server.MirObjects
 
         public void RefreshCreaturesTimeLeft()
         {
+            RestoreCompanionPet();
             if (Info.IntelligentCreatures.Count == 0) return;
 
             if (Envir.Time > CreatureTimeLeftTicker)

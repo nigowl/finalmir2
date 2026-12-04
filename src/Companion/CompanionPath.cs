@@ -11,14 +11,15 @@ public sealed class CompanionPath
 
     public void Clear() { route = []; index = 0; trackedGoal = ""; }
 
-    public Point? Next(Point origin, Point target, int radius, Func<Point, bool> walkable, ISet<Point> occupied, string goal = "", bool run = false)
+    public Point? Next(Point origin, Point target, int radius, Func<Point, bool> walkable, ISet<Point> occupied, string goal = "", bool run = false, int runDistance = 2)
     {
         if (Distance(origin, target) <= radius) return null;
         // 同一猎杀区域的最近怪物会跨墙跳换，先走完已选区域，避免每次刷新都折返。
         if (goal.Length > 0 && goal == trackedGoal && radius == near && route.Length > 0 && Distance(origin, destination) > radius)
             target = destination;
         trackedGoal = goal;
-        if (index + 2 < route.Length && route[index + 2] == origin) index += 2;
+        for (var advanced = Math.Min(3, route.Length - index - 1); advanced > 1; advanced--)
+            if (route[index + advanced] == origin) { index += advanced; break; }
         while (index + 1 < route.Length && route[index + 1] == origin) index++;
         if (destination != target || near != radius || index >= route.Length || route[index] != origin ||
             index + 1 >= route.Length || !walkable(route[index + 1]) || occupied.Contains(route[index + 1]))
@@ -28,12 +29,11 @@ public sealed class CompanionPath
         }
         if (route.Length <= index + 1) return null;
         var first = route[index + 1];
-        if (run && index + 2 < route.Length)
+        if (run)
         {
-            var second = route[index + 2];
-            // 只合并缓存中连续同向的两格，不能跨弯角、交互终点或动态占格。
-            if (second.X - first.X == first.X - origin.X && second.Y - first.Y == first.Y - origin.Y &&
-                walkable(second) && !occupied.Contains(second)) return second;
+            var segment = route.Skip(index).Take(runDistance + 1).ToArray();
+            var step = Crystal.Native.ClientMovement.StepIndex(segment, runDistance);
+            if (step > 1 && segment.Skip(2).All(point => walkable(point) && !occupied.Contains(point))) return segment[step];
         }
         return first;
     }

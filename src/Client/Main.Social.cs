@@ -13,21 +13,21 @@ public partial class Main
     private int socialPage, socialRevision = -1, socialInventoryRevision = -1, selectedFriend = -1;
     private ulong selectedMail;
     private IntelligentCreatureType selectedPet = IntelligentCreatureType.None;
-    private uint selectedSummon;
     private long heroToggleAt;
 
     private void BuildHudShortcuts()
     {
-        void Add(string name, string hint, string library, int image, int x, int y, Action action)
+        HudShortcutButton Add(string name, string hint, string library, int image, int x, int y, Action action)
         {
             var button = new HudShortcutButton { Name = name, Assets = Assets, Library = library, Index = image,
                 Position = new Vector2(x, y), Size = new Vector2(20, 20), TooltipText = hint };
-            game.AddChild(button); button.Pressed += () => { action(); _ = PlaySound(10103); };
+            game.AddChild(button); button.Pressed += () => { action(); _ = PlaySound(10103); }; return button;
         }
         Add("GroupShortcut", "组队 P", "Prguse", 1991, 110, 692, () => MenuAction(4));
         Add("GuildShortcut", "行会 H", "Prguse", 1994, 133, 692, () => MenuAction(6));
         Add("FriendShortcut", "好友", "Prguse", 1982, 156, 692, () => ToggleSocial(0));
         Add("MailShortcut", "消息 / 邮件", "Prguse", 2099, 179, 692, () => ToggleSocial(1));
+        mountShortcut = Add("MountShortcut", "骑乘 / 下马", "Prguse", 1906, 202, 692, ToggleMount); mountShortcut.ToggleMode = true;
         BuildCompanionPortraits();
         mailBadge = Text(game, "", 190, 683, 18);
         mailBadge.Name = "UnreadMailBadge"; mailBadge.Size = new Vector2(18, 14);
@@ -50,8 +50,14 @@ public partial class Main
         socialDetail.AddThemeFontSizeOverride("font_size", ClientUi.Body); social.AddChild(socialDetail);
         friendName = Edit(social, 12, 223, 300, "输入角色名添加好友"); friendName.Name = "FriendName"; friendName.MaxLength = Globals.MaxCharacterNameLength;
         friendName.TextSubmitted += _ => AddSocialFriend();
-        socialActions = Enumerable.Range(0, 4).Select(i => Button(social, "", 12 + 76 * i, 256, 72, () => SocialAction(i))).ToArray();
-        BuildCompanionControls();
+        var footer = new HBoxContainer { Name = "SocialFooter", Position = new Vector2(12, 260), Size = new Vector2(300, ClientUi.ButtonHeight) };
+        footer.AddThemeConstantOverride("separation", 4); social.AddChild(footer);
+        socialActions = Enumerable.Range(0, 4).Select(i =>
+        {
+            var button = Button(footer, "", 0, 0, 72, () => SocialAction(i));
+            button.CustomMinimumSize = new Vector2(72, ClientUi.ButtonHeight); button.SizeFlagsVertical = Control.SizeFlags.Fill;
+            return button;
+        }).ToArray();
         BuildHeroManagement();
         Draggable(social);
     }
@@ -70,7 +76,7 @@ public partial class Main
     private void CloseSocial()
     {
         social.Hide(); friendName.ReleaseFocus(); friendName.Clear();
-        selectedFriend = -1; selectedMail = 0; selectedPet = IntelligentCreatureType.None; selectedSummon = 0;
+        selectedFriend = -1; selectedMail = 0; selectedPet = IntelligentCreatureType.None;
     }
 
     private void ProcessSocial()
@@ -93,9 +99,10 @@ public partial class Main
         var user = State.User!;
         socialTitle.Text = socialPage switch { 0 => "好友", 1 => "消息 · 邮件", 2 => "宠物", _ => "英雄" };
         socialList.Visible = true; friendName.Visible = socialPage == 0;
+        if (socialPage == 2 && !user.IntelligentCreatures.Any(pet => pet.PetType == selectedPet))
+            selectedPet = user.CreatureSummoned ? user.SummonedCreatureType : user.IntelligentCreatures.FirstOrDefault()?.PetType ?? IntelligentCreatureType.None;
         socialList.Clear(); socialDetail.Position = new Vector2(12, socialPage == 3 ? 42 : 162);
         socialDetail.Size = new Vector2(300, socialPage switch { 0 => 54, 3 => 202, _ => 90 });
-        RenderCompanionControls();
         switch (socialPage)
         {
             case 0:
@@ -115,14 +122,8 @@ public partial class Main
             case 2:
                 foreach (var pet in user.IntelligentCreatures)
                 {
-                    var row = socialList.AddItem(pet.CustomName + (user.CreatureSummoned && user.SummonedCreatureType == pet.PetType ? "   ·   已召唤" : ""));
+                    var row = socialList.AddItem(pet.CustomName + (PetCompanions.IsPet(pet.PetType) ? $" · {PetCompanions.Level(pet.PetType)}级" : "") + (user.CreatureSummoned && user.SummonedCreatureType == pet.PetType ? "   ·   已召唤" : ""));
                     socialList.SetItemMetadata(row, (int)pet.PetType); if (pet.PetType == selectedPet) socialList.Select(row);
-                }
-                foreach (var summon in State.Actors.Values.Where(actor => actor.Kind == ObjectType.Monster && !actor.Dead && !actor.Hidden && actor.MasterObjectId == user.ObjectID && actor.Image < 10000).OrderBy(actor => actor.Image).ThenBy(actor => actor.Id))
-                {
-                    var row = socialList.AddItem(summon.Name + "   ·   召唤物");
-                    // 负数区分场景对象编号，避免与拾取宠物类型编号相撞。
-                    socialList.SetItemMetadata(row, -(long)summon.Id - 1); if (summon.Id == selectedSummon) socialList.Select(row);
                 }
                 break;
         }
@@ -139,14 +140,14 @@ public partial class Main
         }
         else if (socialPage == 2)
         {
-            var value = key.AsInt64(); selectedSummon = value < 0 ? (uint)(-value - 1) : 0;
-            selectedPet = value < 0 ? IntelligentCreatureType.None : (IntelligentCreatureType)value;
+            selectedPet = (IntelligentCreatureType)key.AsInt64();
         }
         UpdateSocialDetail();
     }
 
     private void UpdateSocialDetail()
     {
+        socialDetail.AddThemeColorOverride("font_readonly_color", Colors.White);
         foreach (var button in socialActions) button.Hide();
         void ActionButton(int index, string text, bool enabled = true)
         {
@@ -167,14 +168,12 @@ public partial class Main
                 if (mail?.CanReply == true) ActionButton(0, "私信发件人");
                 break;
             case 2:
-                if (selectedSummon != 0 && State.Actors.GetValueOrDefault(selectedSummon) is { Dead: false, Hidden: false } summon)
-                { socialDetail.Text = $"{summon.Name} · 召唤物\n生命 {summon.Health}% · 位置 {summon.Location.X},{summon.Location.Y}"; break; }
                 var pet = user.IntelligentCreatures.FirstOrDefault(pet => pet.PetType == selectedPet);
                 var active = pet != null && user.CreatureSummoned && user.SummonedCreatureType == pet.PetType;
-                var summons = State.Actors.Values.Where(actor => actor.Kind == ObjectType.Monster && !actor.Dead && actor.MasterObjectId == user.ObjectID).Select(actor => actor.Name);
-                socialDetail.Text = pet == null ? $"{(user.IntelligentCreatures.Count == 0 ? "暂无拾取宠物" : "请选择拾取宠物")}。\n在场召唤物：{string.Join("、", summons.DefaultIfEmpty("无"))}" :
-                    $"{pet.CustomName} · {(active ? "已召唤" : "未召唤")}\n{(pet.Expire == DateTime.MinValue ? "永久" : $"到期：{pet.Expire:yyyy-MM-dd HH:mm}")}";
-                if (pet != null) ActionButton(0, active ? "收回" : "召唤", active || !user.CreatureSummoned);
+                socialDetail.Text = pet == null ? "请选择要装备的宠物。可在盟重灵兽商人购买灵契。" :
+                    $"{pet.CustomName} · {(active ? "已装备" : "未装备")}\n{(pet.Expire == DateTime.MinValue ? "永久" : $"到期：{pet.Expire:yyyy-MM-dd HH:mm}")}";
+                if (pet != null && PetCompanions.IsPet(pet.PetType)) socialDetail.Text += "\n" + PetCompanions.Description(pet.PetType);
+                if (pet != null) ActionButton(0, active ? "卸下" : "装备", active || !user.CreatureSummoned || PetCompanions.IsPet(pet.PetType));
                 break;
         }
     }
@@ -201,7 +200,7 @@ public partial class Main
                 CloseSocial(); OpenWhisper(mail.SenderName); break;
             case (2, 0) when user.IntelligentCreatures.FirstOrDefault(pet => pet.PetType == selectedPet) is { } pet:
                 var active = user.CreatureSummoned && user.SummonedCreatureType == pet.PetType;
-                if (active || !user.CreatureSummoned) Send(new C.UpdateIntelligentCreature { Creature = pet, SummonMe = !active, UnSummonMe = active });
+                if (active || !user.CreatureSummoned || PetCompanions.IsPet(pet.PetType)) Send(new C.UpdateIntelligentCreature { Creature = pet, SummonMe = !active, UnSummonMe = active });
                 break;
             case (3, 0) when user.HasHero && heroItemPending == null && Environment.TickCount64 >= heroToggleAt:
                 SetHeroSummoned(State.HeroState != HeroSpawnState.Summoned); break;

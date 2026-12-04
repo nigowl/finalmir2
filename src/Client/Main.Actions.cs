@@ -128,10 +128,10 @@ public partial class Main
                 else Attack(Direction(user.Location, target.Location), autoBattleEnabled ? Spell.None : null);
                 return;
             }
-            destination = target.Location;
-            if (target.Kind != ObjectType.Item)
+            if (target.Kind == ObjectType.Item) destination = target.Location;
+            else
             {
-                destination = World.Approach(target, canRun ? ClientMovement.RunDistance(State) : 1);
+                destination = World.Approach(target, canRun ? ClientMovement.RunDistance(State) : 1, destination);
                 if (destination == null) { WaitForRoute(now, true); return; }
             }
         }

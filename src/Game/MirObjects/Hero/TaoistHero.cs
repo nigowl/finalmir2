@@ -21,10 +21,10 @@ namespace Server.MirObjects
                 if (target.PercentHealth <= 70 && target.HealAmount == 0 && target.PotHealthAmount == 0 && heal != null &&
                     Envir.Time >= heal.CastTime + 5000 && TryHeroMagic(Spell.Healing, target)) return;
             }
-            if (Target == null) return;
-            if (!CurrentMap.Info.NoPets && Pets.Count(pet => !pet.Dead && pet.Race == ObjectType.Monster) < 2)
+            if (Owner.PMode != PetMode.None && !CurrentMap.Info.NoPets && Pets.Count(pet => !pet.Dead && pet.Race == ObjectType.Monster) < 2)
                 foreach (var summon in new[] { (Spell.SummonHolyDeva, Server.Settings.AngelName), (Spell.SummonShinsu, Server.Settings.ShinsuName), (Spell.SummonSkeleton, Server.Settings.SkeletonName) })
                     if (Envir.GetMonsterInfo(summon.Item2) != null && !Pets.Any(pet => !pet.Dead && pet.Info.Name == summon.Item2) && TryHeroMagic(summon.Item1)) return;
+            if (Target == null) return;
             foreach (var target in friends)
             {
                 if (TryHeroBuff(Spell.SoulShield, BuffType.SoulShield, target)) return;

@@ -14,7 +14,7 @@ public partial class NativeSmoke
             foreach (var state in new[] { "hover", "pressed", "hover_pressed" })
             {
                 var selected = (StyleBoxTexture)Client.Theme.GetStylebox(state, type);
-                if (type != "GameChatTab" && selected.Texture != normal.Texture || selected.ModulateColor != normal.ModulateColor || selected.GetMinimumSize() != normal.GetMinimumSize())
+                if (type is not ("GameChatTab" or "HeroHudButton" or "HeroHudMode") && selected.Texture != normal.Texture || selected.ModulateColor != normal.ModulateColor || selected.GetMinimumSize() != normal.GetMinimumSize())
                     throw new Exception($"{type}/{state}选中时仍更换底色或内边距。");
             }
         }

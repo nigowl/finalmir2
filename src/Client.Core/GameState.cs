@@ -16,6 +16,8 @@ public sealed class Actor
     public int LastMoveDelay => (Kind == ObjectType.Player ? PlayerTiming.MoveMilliseconds : MoveDuration) * (movementSlowed ? 2 : 1);
     public uint Id;
     public string Name = "";
+    public string GuildName = "";
+    public byte GuildLevel;
     public string NpcRole = "";
     public ObjectType Kind;
     public uint Gold;
@@ -43,6 +45,7 @@ public sealed class Actor
     private MirDirection motionCornerDirection;
     public bool Dead, Hidden, Harvested, RidingMount;
     public int Image, Armour, Weapon = -1, Hair;
+    public short MountType = -1;
     public EquipmentGlow EquipmentGlow;
     public byte AI;
     public uint MasterObjectId;
@@ -142,6 +145,13 @@ public sealed partial class GameState
     public PlayerActionTiming PlayerTiming { get; set; } = PlayerActionTiming.Default;
     public S.UserInformation? User;
     public S.MapInformation? Map;
+    public readonly Dictionary<int, ClientMapInfo> MapDetails = new();
+    private readonly HashSet<int> requestedMaps = new();
+    public bool RequestMapDetails()
+    {
+        if (User == null || Map == null || MapDetails.ContainsKey(Map.MapIndex) || !requestedMaps.Add(Map.MapIndex)) return false;
+        return true;
+    }
     public readonly Dictionary<uint, Actor> Actors = new();
     public readonly HashSet<uint> ManuallyDropped = new();
     public bool ManualDropHistoryFull { get; private set; }
@@ -181,10 +191,13 @@ public sealed partial class GameState
     public void Reset()
     {
         PlayerTiming = PlayerActionTiming.Default;
+        itemFailures.Clear();
         ClearCharacter(); itemPrices.Clear(); Items.Clear(); MaterialItemNames.Clear(); QuestDefinitions.Clear(); Characters.Clear();
+        MapDetails.Clear(); requestedMaps.Clear();
     }
     private void ClearCharacter()
     {
+        itemFailures.Clear();
         OfflineHostingEnabled = false;
         automaticCombatTargets.Clear(); recentAttackers.Clear(); automaticCombatUpdated = 0;
         ResetItemOwnerNames(); EquipmentSets = new();
@@ -193,7 +206,7 @@ public sealed partial class GameState
         User = null; Map = null; Actors.Clear(); ActiveSkills.Clear(); DisabledSkills.Clear(); UserBuffs.Clear(); BaseStats = null; NpcId = 0;
         ManuallyDropped.Clear(); ManualDropHistoryFull = false;
         Storage = []; StorageActive = StorageUnlocked = false;
-        Quests.Clear(); CompletedQuests.Clear();
+        Quests.Clear(); CompletedQuests.Clear(); BountyBoard = null;
         ClearGroup(); AllowGroup = false; GroupInvitation = ""; Ping = 0;
         CurrentAttackMode = AttackMode.Peace;
         ClearTrade();
@@ -249,14 +262,15 @@ public sealed partial class GameState
                 foreach (var entry in GuildStorage) Bind(entry?.Item);
                 InventoryRevision++; break;
             case S.MapInformation p: Map = p; ResetActors(); break;
+            case S.NewMapInfo p: MapDetails[p.MapIndex] = p.Info; break;
             case S.UserInformation p:
                 ResetItemOwnerNames();
                 ActiveSkills.Clear(); DisabledSkills.Clear();
                 Storage = []; StorageActive = StorageUnlocked = false;
-                Quests.Clear(); CompletedQuests.Clear(); QuestRevision++;
+                Quests.Clear(); CompletedQuests.Clear(); BountyBoard = null; QuestRevision++;
                 User = p; Bind(p.Inventory); Bind(p.Equipment); Bind(p.QuestInventory);
                 foreach (var skill in p.Magics) skill.CastTime += Environment.TickCount64;
-                Actors[p.ObjectID] = new Actor { Id = p.ObjectID, Kind = ObjectType.Player, PlayerTiming = PlayerTiming, Name = p.Name,
+                Actors[p.ObjectID] = new Actor { Id = p.ObjectID, Kind = ObjectType.Player, PlayerTiming = PlayerTiming, Name = p.Name, GuildName = p.GuildName,
                     Location = p.Location, Previous = p.Location, Direction = p.Direction, Gender = p.Gender, Class = p.Class, Hair = p.Hair, Dead = p.HP <= 0, Colour = p.NameColour };
                 RefreshLooks(); InventoryRevision++; break;
             case S.ColourChanged p when User != null:
@@ -268,6 +282,13 @@ public sealed partial class GameState
                 break;
             case S.ObjectName p when p.ObjectID != User?.ObjectID:
                 if (Actors.TryGetValue(p.ObjectID, out var renamed)) renamed.Name = p.Name;
+                break;
+            case S.ObjectGuildLevel p:
+                if (p.Level <= 9 && Actors.TryGetValue(p.ObjectID, out var leveledGuild) && leveledGuild.Kind == ObjectType.Player) leveledGuild.GuildLevel = p.Level;
+                break;
+            case S.ObjectGuildNameChanged p:
+                if (Actors.TryGetValue(p.ObjectID, out var guildActor)) { guildActor.GuildName = p.GuildName; if (p.GuildName.Length == 0) guildActor.GuildLevel = 0; }
+                if (User?.ObjectID == p.ObjectID) User.GuildName = p.GuildName;
                 break;
             case S.UserName p: ItemOwnerNameReceived(p); break;
             case S.ResizeInventory p when User != null && p.Size > User.Inventory.Length && p.Size <= Globals.MaxInventorySize:
@@ -292,14 +313,15 @@ public sealed partial class GameState
                 break;
             case S.ObjectPlayer p:
                 Actors.TryGetValue(p.ObjectID, out var previousPlayer);
-                Actors[p.ObjectID] = new Actor { Id = p.ObjectID, Name = p.Name, Kind = ObjectType.Player, PlayerTiming = PlayerTiming,
+                Actors[p.ObjectID] = new Actor { Id = p.ObjectID, Name = p.Name, GuildName = p.GuildName, Kind = ObjectType.Player, PlayerTiming = PlayerTiming,
                     Location = p.Location, Previous = p.Location, Direction = p.Direction, Gender = p.Gender, Class = p.Class,
-                    Armour = p.Armour, Weapon = p.Weapon, Hair = p.Hair, Dead = p.Dead, Hidden = p.Hidden, Colour = p.NameColour, Poison = p.Poison, RidingMount = p.RidingMount,
+                    Armour = p.Armour, Weapon = p.Weapon, Hair = p.Hair, Dead = p.Dead, Hidden = p.Hidden, Colour = p.NameColour, Poison = p.Poison, RidingMount = p.RidingMount, MountType = p.MountType,
                     CurrentHealth = previousPlayer?.Kind == ObjectType.Player ? previousPlayer.CurrentHealth : null,
+                    GuildLevel = previousPlayer != null && previousPlayer.GuildName == p.GuildName ? previousPlayer.GuildLevel : (byte)0,
                     EquipmentGlow = previousPlayer?.Kind == ObjectType.Player ? previousPlayer.EquipmentGlow : EquipmentGlow.None,
                     MaximumHealth = previousPlayer?.Kind == ObjectType.Player ? previousPlayer.MaximumHealth : null }; break;
             case S.MountUpdate p:
-                if (Actors.TryGetValue(p.ObjectID, out var mounted)) mounted.RidingMount = p.RidingMount;
+                if (Actors.TryGetValue(p.ObjectID, out var mounted)) { mounted.RidingMount = p.RidingMount; mounted.MountType = p.MountType; }
                 break;
             case S.ObjectMonster p:
                 var newMonster = !Actors.TryGetValue(p.ObjectID, out var monster) || monster.Kind != ObjectType.Monster;
@@ -374,9 +396,10 @@ public sealed partial class GameState
                 if (p.Count > 0 && User?.Inventory.Concat(User.QuestInventory).Concat(User.Equipment).Any(item => item?.UniqueID == p.UniqueID) == true)
                     NotifyItemMessage($"扣除物品：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.System2);
                 Remove(p.UniqueID, p.Count); break;
+            case S.ItemActionFailure p: RememberItemFailure(p); break;
             case S.UseItem p:
                 if (p.Success) { NotifyItemMessage($"使用成功：{ItemName(p.UniqueID)}。", ChatType.System2); Remove(p.UniqueID, 1); }
-                else NotifyMessage("使用失败，请检查等级、职业、冷却及物品要求。", ChatType.Hint);
+                else NotifyMessage(ItemFailure(p.Grid, p.UniqueID, "使用未成功，服务端未提供原因，请稍后重试。"), ChatType.Hint);
                 break;
             case S.SellItem p:
                 if (p.Success) { NotifyItemMessage($"出售成功：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.System2); Remove(p.UniqueID, p.Count); }
@@ -394,7 +417,7 @@ public sealed partial class GameState
                         (User.Inventory[from], User.Equipment[p.To]) = (User.Equipment[p.To], User.Inventory[from]);
                     RefreshLooks(); InventoryRevision++; NotifyItemMessage($"穿戴成功：{ItemName(p.UniqueID)}。", ChatType.System2);
                 }
-                else NotifyMessage("装备失败，请检查等级、职业与负重。", ChatType.Hint);
+                else NotifyMessage(ItemFailure(p.Grid, p.UniqueID, "穿戴未成功，服务端未提供原因，请稍后重试。"), ChatType.Hint);
                 break;
             case S.RemoveItem p:
                 if (p.Success && p.Grid == MirGridType.Inventory && User != null)
@@ -494,6 +517,8 @@ public sealed partial class GameState
                 else if (p.Success) Transfer(Storage, User?.Inventory, p.From, p.To);
                 else NotifyMessage("取出失败，请检查仓库解锁、背包空位及负重。", ChatType.Hint);
                 InventoryRevision++; break;
+            case S.BountyBoardState p:
+                BountyBoard = p; QuestRevision++; break;
             case S.NewQuestInfo p:
                 QuestDefinitions[p.Info.Index] = p.Info;
                 if (Quests.TryGetValue(p.Info.Index, out var known)) known.QuestInfo = p.Info;
@@ -609,18 +634,20 @@ public sealed partial class GameState
         return false;
     }
     public bool CanAcceptQuest(ClientQuestInfo quest) => User != null && !Quests.ContainsKey(quest.Index) && !CompletedQuests.Contains(quest.Index) &&
+        (!TownBounty.Is(quest.Group) || BountyBoard is { ActiveQuest: 0 } && BountyBoard.Offers.Any(offer => offer.QuestIndex == quest.Index) && !Quests.Values.Any(q => TownBounty.Is(q.QuestInfo?.Group ?? ""))) &&
         Quests.Count < Globals.MaxConcurrentQuests && User.Level >= quest.MinLevelNeeded && User.Level <= quest.MaxLevelNeeded &&
         (!ClientQuestInfo.IsMengchongDaily(quest.Type, quest.Group) || !QuestDefinitions.Values.Any(q =>
             ClientQuestInfo.IsMengchongDaily(q.Type, q.Group) && q.Group == quest.Group && (Quests.ContainsKey(q.Index) || CompletedQuests.Contains(q.Index)))) &&
         (quest.ClassNeeded & (RequiredClass)(1 << (int)User.Class)) != 0 && (quest.QuestNeeded <= 0 || CompletedQuests.Contains(quest.QuestNeeded));
     public IEnumerable<ClientQuestInfo> QuestsAt(uint npc) => QuestDefinitions.Values.Where(q =>
-        (q.NPCIndex == npc && (CanAcceptQuest(q) || Quests.ContainsKey(q.Index))) || (q.FinishNPCIndex == npc && Quests.ContainsKey(q.Index)))
-        .OrderByDescending(q => Quests.GetValueOrDefault(q.Index)?.Completed == true).ThenBy(q => q.Index);
+        (q.NPCIndex == npc && (CanAcceptQuest(q) || Quests.ContainsKey(q.Index) || TownBounty.Is(q.Group) && BountyBoard?.Offers.Any(offer => offer.QuestIndex == q.Index) == true)) || (q.FinishNPCIndex == npc && Quests.ContainsKey(q.Index)))
+        .OrderByDescending(q => Quests.GetValueOrDefault(q.Index)?.Completed == true).ThenByDescending(q => Quests.ContainsKey(q.Index)).ThenBy(q => q.Index);
     private void RefreshLooks()
     {
         if (Me == null || User == null) return;
         Me.Armour = User.Equipment[(int)EquipmentSlot.Armour]?.Info?.Shape ?? 0;
         Me.Weapon = User.Equipment[(int)EquipmentSlot.Weapon]?.Info?.Shape ?? -1;
+        Me.MountType = User.Equipment.ElementAtOrDefault((int)EquipmentSlot.Mount)?.Info?.Shape ?? -1;
     }
     public Stats CalculateStats()
     {
@@ -629,6 +656,7 @@ public sealed partial class GameState
         if (User == null) return stats;
         foreach (var stat in BaseStats?.Stats ?? []) stats[stat.Type] = stat.Calculate(User.Class, User.Level);
         foreach (var item in User.Equipment.Where(item => item?.Info != null)) { stats.Add(item.Info.Stats); stats.Add(item.AddedStats); }
+        if (User.CreatureSummoned) stats.Add(PetCompanions.Bonus(User.SummonedCreatureType));
         foreach (var set in EquipmentSets.Sets)
         foreach (var bonus in set.Bonuses)
             if (global::EquipmentSets.Active(set, bonus.Pieces, User.Equipment)) stats.Add(bonus.Stats);

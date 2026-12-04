@@ -44,6 +44,7 @@ public partial class Main
 
     private static string SettingDescription(string title, string original) => title switch
     {
+        "显示玩家名称" => "持续显示本人、其他玩家及英雄名称；关闭后仅悬停或选中时显示，不影响血条。",
         "显示 NPC 名称" => "持续显示可见NPC的名称和功能分类；关闭后仍可通过鼠标悬停查看。",
         "显示怪物名称" => "持续显示可见怪物名称；关闭后仅悬停或选中时显示。",
         "显示物品名称" => "持续显示地面物品名称；关闭后鼠标悬停仍可查看，不影响物品页的逐项显示规则。",

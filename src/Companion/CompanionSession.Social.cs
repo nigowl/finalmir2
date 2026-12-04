@@ -40,6 +40,7 @@ public sealed partial class CompanionSession
             sender=whisper.Message[..separator];
             if(sender.Any(c=>char.IsWhiteSpace(c)||char.IsControl(c)||c is '/'or'!'or'@'))return;
             prefix="/"+sender+" ";chat=new(){Text=whisper.Message[(separator+2)..],Type=ChatType.WhisperIn};
+            if (ReceiveGuildApplication(sender, chat.Text)) return;
         }
         if(!Profile.Chat || chat==null || chat.ObjectID==state.User?.ObjectID || chat.Type is not (ChatType.Normal or ChatType.Group or ChatType.WhisperIn))return;
         if(chat.Type==ChatType.Group)prefix="!!";

@@ -7,8 +7,16 @@ public static class OriginalPlayerArt
     public static int SelectionStart(MirClass role, MirGender gender) => role == MirClass.Archer ? (gender == MirGender.Male ? 100 : 160) :
         20 + (int)role * 20 + (gender == MirGender.Female ? 280 : 0);
     public static bool HasBow(MirClass @class, int weapon) => @class == MirClass.Archer && weapon / Globals.ClassWeaponCount == 2;
-    public static MirAction Animation(MirClass @class, int weapon, MirAction action)
+    public static MirAction Animation(MirClass @class, int weapon, MirAction action, bool riding = false)
     {
+        if (riding) return action switch
+        {
+            MirAction.Standing or MirAction.Stance => MirAction.MountStanding,
+            MirAction.Walking or MirAction.Pushed => MirAction.MountWalking, MirAction.Running => MirAction.MountRunning,
+            MirAction.Struck => MirAction.MountStruck,
+            MirAction.Attack1 or MirAction.Attack2 or MirAction.Attack3 or MirAction.Attack4 or MirAction.Attack5 or
+                MirAction.AttackRange1 or MirAction.AttackRange2 or MirAction.AttackRange3 or MirAction.Spell => MirAction.MountAttack, _ => action
+        };
         if (action == MirAction.Pushed) action = MirAction.Walking;
         return HasBow(@class, weapon) ? action switch
         { MirAction.Walking => MirAction.WalkingBow, MirAction.Running => MirAction.RunningBow, _ => action } : action;

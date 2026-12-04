@@ -56,6 +56,7 @@ namespace Server.MirObjects
         }
 
         public long NextExpUpdate = 0;
+        public long NextRallyTime;
         public List<GuildObject> WarringGuilds = new List<GuildObject>();
 
         public ConquestObject Conquest;
@@ -102,6 +103,7 @@ namespace Server.MirObjects
         }
         public GuildObject(GuildInfo info)
         {
+            info.RefreshProgression();
             Info = info;
 
 			if (!Envir.Guilds.Any(x => x.Guildindex == info.GuildIndex))
@@ -193,6 +195,7 @@ namespace Server.MirObjects
 
         public void SendGuildStatus(PlayerObject member)
         {
+            member.RefreshGuildLevelPresentation();
             string gName = Name;
 
             if (Conquest != null)
@@ -235,9 +238,13 @@ namespace Server.MirObjects
             NeedSave = true;
         }
 
+        private bool CanManageRanks(PlayerObject player) => player?.MyGuild == this && player.MyGuildRank != null &&
+            Ranks.Contains(player.MyGuildRank) && player.MyGuildRank.Options.HasFlag(GuildRankOptions.CanChangeRank) &&
+            player.MyGuildRank.Members.Any(member => member.Id == player.Info.Index);
+
         public bool ChangeRank(PlayerObject self, string memberName, byte rankIndex, string rankName = "会员")
         {
-            if ((self.MyGuild != this) || (self.MyGuildRank == null)) return false;
+            if (!CanManageRanks(self)) return false;
             if (rankIndex >= Ranks.Count) return false;
             GuildMember Member = null;
             GuildRank MemberRank = null;
@@ -263,6 +270,8 @@ namespace Server.MirObjects
 
             if (self.MyGuildRank.Index != 0 && (MemberRank.Index <= self.MyGuildRank.Index || rankIndex <= self.MyGuildRank.Index)) return false;
             if (MemberRank.Index == rankIndex) return true;
+            if (self.MyGuildRank.Index != 0 && (Ranks[rankIndex].Options & ~self.MyGuildRank.Options) != 0)
+            { self.ReceiveChat("不能将成员调整到含有自己未获授权权限的职位。", ChatType.System); return false; }
             if (MemberRank.Index == 0)
             {
                 if (MemberRank.Members.Count <= 2)
@@ -335,6 +344,7 @@ namespace Server.MirObjects
 
         public bool NewRank(PlayerObject Self)
         {
+            if (!CanManageRanks(Self)) return false;
             if (Ranks.Count >= byte.MaxValue)
             {
                 Self.ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotHaveMoreRanks), ChatType.System);
@@ -355,6 +365,7 @@ namespace Server.MirObjects
 
         public bool ChangeRankOption(PlayerObject Self, byte RankIndex, int Option, string Enabled)
         {
+            if (!CanManageRanks(Self)) return false;
             if ((RankIndex >= Ranks.Count) || Option < 0 || (Option > 7))
             {
                 Self.ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.RankNotFound), ChatType.System);
@@ -370,6 +381,8 @@ namespace Server.MirObjects
                 return false;
             }
             var option = (GuildRankOptions)(1 << Option);
+            if (Enabled == "true" && Self.MyGuildRank.Index != 0 && !Self.MyGuildRank.Options.HasFlag(option))
+            { Self.ReceiveChat("只能授予自己已有的权限。", ChatType.System); return false; }
             Ranks[RankIndex].Options = Enabled == "true" ? Ranks[RankIndex].Options | option : Ranks[RankIndex].Options & ~option;
 
             List<GuildRank> NewRankList = new List<GuildRank>
@@ -384,6 +397,7 @@ namespace Server.MirObjects
         }
         public bool ChangeRankName(PlayerObject Self, string RankName, byte RankIndex)
         {
+            if (!CanManageRanks(Self)) return false;
             int SelfRankIndex = -1;
             for (int i = 0; i < Ranks.Count; i++)
             {
@@ -639,55 +653,30 @@ namespace Server.MirObjects
 
         public bool HasRoom()
         {
-            if (Info.Level < Settings.Guild_MembercapList.Count)
-            {
-                if ((Settings.Guild_MembercapList[Info.Level] != 0) && (Info.Membercount >= Settings.Guild_MembercapList[Info.Level]))
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return Info.Membercount < Helpers.GuildLevelRules.Capacity(Info.Level);
         }
         public void GainExp(uint amount)
         {
             bool Leveled = false;
             if (Info.MaxExperience <= 0) return;
 
-            uint expAmount = (uint)(amount * Settings.Guild_ExpRate);
+            uint expAmount = (uint)Math.Clamp(amount * (double)Settings.Guild_ExpRate, 0, uint.MaxValue);
             if (expAmount == 0) return;
 
-            Info.Experience += expAmount;
-            
-            var experience = Info.Experience;
+            Info.Experience = Info.Experience > long.MaxValue - expAmount ? long.MaxValue : Info.Experience + expAmount;
+            NeedSave = true;
 
-            while (experience > Info.MaxExperience)
+            while (Info.Level < Helpers.GuildLevelRules.Maximum && Info.MaxExperience > 0 && Info.Experience >= Info.MaxExperience)
             {
                 Leveled = true;
                 Info.Level++;
                 Info.SparePoints = (byte)Math.Min(byte.MaxValue, Info.SparePoints + Settings.Guild_PointPerLevel);
-                experience -= Info.MaxExperience;
-
-                if (Info.Level < Settings.Guild_ExperienceList.Count)
-                {
-                    Info.MaxExperience = Settings.Guild_ExperienceList[Info.Level];
-                }
-                else
-                {
-                    Info.MaxExperience = 0;
-                }
-
-                if (Info.MaxExperience == 0) break;
-                if (Info.Level == byte.MaxValue) break;
+                Info.Experience -= Info.MaxExperience;
+                Info.RefreshProgression();
             }
 
             if (Leveled)
             {
-                if (Info.Level < Settings.Guild_MembercapList.Count)
-                {
-                    Info.MemberCap = Settings.Guild_MembercapList[Info.Level];
-                }
-
                 NextExpUpdate = Envir.Time + 10000;
 
                 for (int i = 0; i < Ranks.Count; i++)

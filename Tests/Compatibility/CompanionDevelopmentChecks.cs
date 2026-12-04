@@ -37,6 +37,12 @@ internal static class CompanionDevelopmentChecks
         var sword=new UserItem(new ItemInfo{Index=353,Type=ItemType.Weapon,Price=100,Durability=1000,Stats=new Stats{[Stat.MaxDC]=20}}){UniqueID=353,CurrentDura=1000};
         check(CompanionInventoryRules.SurplusWeapons([backup,sword],bow,MirClass.Archer,MirGender.Male,18,true,new HashSet<int>()).Select(i=>i.UniqueID).SequenceEqual(new[]{353UL}),
             "弓箭手原射击使用MC，减负却保留DC武器并出售正确备弓");
+        foreach (var name in new[] { PetCompanions.PetFragment, PetCompanions.MountFragment })
+        {
+            var fragment = new UserItem(new ItemInfo { Index = 990, Name = name, Type = ItemType.CraftingMaterial, Weight = 1, Price = 10, StackSize = 999 }) { Count = 80 };
+            check(!CompanionInventoryRules.StorageMaterial(fragment, new HashSet<int>(), 40) &&
+                CompanionInventoryRules.SurplusMaterials([fragment], new HashSet<int>(), 40).Length == 0, "宠骑升级碎片被存仓或回收至5份，永远凑不齐升级材料");
+        }
         Planner(check,book,ring);
     }
 
@@ -101,6 +107,27 @@ internal static class CompanionDevelopmentChecks
             npc.CurrentMap=map;map.Info.Movements.Clear();world.MapInfoList.Remove(remote.Info);world.MapList.Remove(remote);world.QuestInfoList=[];player.Info.CurrentQuests=[];
             player.Info.Inventory[0]=red;
             check(CompanionPlanning.Choose(player,profile,blocked)?.Key==$"develop/{npc.ObjectID}","红药足够后发展仍被阻止");
+            var petNpc = new NPCObject(new NPCInfo { Index = 3, Name = "宠物商人", FileName = PetCompanions.PetScript, Location = new(3, 3) }) { CurrentMap = map };
+            var petScript = NPCScript.Get(petNpc.ScriptID); petScript.NPCPages = [new(NPCScript.BuySellKey)];
+            var contract = new UserItem(new ItemInfo { Index = 991, Type = ItemType.Pets, Shape = (short)PetCompanions.Type(0, 1), Price = 20000 });
+            var mount = new UserItem(new ItemInfo { Index = 992, Name = PetCompanions.MountItemName(1, 0), Type = ItemType.Mount, Durability = 1000, Price = 50000 }) { CurrentDura = 1000 };
+            petScript.Goods = [contract]; script.Goods = [mount]; world.NPCs = [npc, petNpc]; player.Account.Gold = 60000;
+            check(Develop() == null, "普通发展仍选择无法执行的坐骑采购目标");
+            check(CompanionSupplyRules.PurchaseLimit(contract, 20000, 40000, 100, 4) == 1 &&
+                CompanionSupplyRules.PurchaseLimit(contract, 20000, 39999, 0, 4) == 0 &&
+                CompanionSupplyRules.PurchaseLimit(mount, 50000, 100000, 100, 4) == 1 &&
+                CompanionSupplyRules.PurchaseLimit(mount, 50000, 100000, 0, 0) == 0, "宠骑首购未保留半数金币或红药保护");
+            check(CompanionPlanning.Choose(player, profile)?.Key == $"pet-buy/{petNpc.ObjectID}", "宠物首购仍被普通发展抢占");
+            var story = new QuestInfo { Index = 991, Name = "未完成主线", Group = "成长主线", KillTasks = [new QuestKillTask { Monster = new MonsterInfo { Index = 991 }, Count = 5 }] };
+            world.QuestInfoList = [story]; player.Info.CurrentQuests.Add(new(991));
+            check(CompanionPlanning.Choose(player, profile)?.Key == $"pet-buy/{petNpc.ObjectID}", "进行中的主线仍饿死首购宠物计划");
+            player.Info.CurrentQuests.Clear(); world.QuestInfoList = [];
+            check(NpcLabels.DisplayName("灵兽商人", PetCompanions.PetScript) == "林小满" &&
+                NpcLabels.DisplayName("盟重马倌", PetCompanions.MountScript) == "牧长风" &&
+                NpcLabels.Role("灵兽商人", PetCompanions.PetScript) == "宠物买卖·升级", "宠骑商人姓名或功能名不匹配");
+            player.Info.IntelligentCreatures.Add(new(PetCompanions.Type(0, 1), 0));
+            check(CompanionPetDevelopment.Choose(player, profile, [petNpc], routes, null) == null, "已有宠物仍重复采购");
+            player.Info.IntelligentCreatures.Clear(); player.Account.Gold = 10000;
             script.Goods=[];world.NPCs=[];
             var chicken=new MonsterInfo{Index=1,Name="低收益近怪",Level=2,Experience=9,Stats=new Stats{[Stat.HP]=5}};
             var better=new MonsterInfo{Index=2,Name="安全练级目标",Level=20,Experience=50,Stats=new Stats{[Stat.HP]=20}};

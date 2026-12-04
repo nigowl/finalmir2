@@ -92,7 +92,8 @@ internal static class CompanionQuestChecks
             check(Choose()?.QuestId==4&&Choose()?.Kind=="accept","全部标记有公开安全来源时未接取剧情");
             check(CompanionWorldChecks.Read().Quests.Single(quest=>quest.Id==4).Targets.Length==3,"任务巡检没有显示三个真实主对话标记来源");
             markers[2].Visible=false;check(Choose()?.QuestId==1,"缺少可见来源仍接取多标记任务");markers[2].Visible=true;
-            markers[2].VisibleLog[player.Info.Index]=false;check(Choose()?.QuestId==1,"绕过角色独立可见性接取标记任务");markers[2].VisibleLog.Clear();
+            markers[2].Info.FlagNeeded=900;check(Choose()?.QuestId==1,"绕过角色独立旗标资格接取标记任务");markers[2].Info.FlagNeeded=0;
+            markers[2].VisibleLog[player.Info.Index]=false;check(Choose()?.QuestId==4,"离开视野的缓存错误阻断远程标记任务");markers[2].VisibleLog.Clear();
             markers[2].CurrentMap=CreateMap(999);check(Choose()?.QuestId==1,"无公开路线仍接取标记任务");markers[2].CurrentMap=remote;
             var segment=NPCScript.Get(markers[2].ScriptID).NPCPages[0].SegmentList[0];
             foreach(var action in new[]{ActionType.GiveGold,ActionType.TakeItem,ActionType.Move,ActionType.Goto,ActionType.Call})

@@ -10,6 +10,18 @@ internal static class HealthDisplayFixture
         map.Respawns.Clear();
         var role = world.CharacterList.Single(c => c.AccountInfo.AccountID == "NativeSkills");
         role.Magics.Clear();
+        var account = new AccountInfo { Index = ++world.NextAccountID, AccountID = "HealthPeer", Password = "Native123", CreationDate = DateTime.UtcNow, CreationIP = "127.0.0.1" };
+        var peer = new CharacterInfo { Index = ++world.NextCharacterID, Name = "其他血量玩家", AccountInfo = account, Class = MirClass.Warrior,
+            Level = 50, HP = 200, MP = 100, CurrentMapIndex = map.Index, BindMapIndex = map.Index,
+            CurrentLocation = new(start.X + 3, start.Y + 1), BindLocation = start, CreationDate = DateTime.UtcNow, CreationIP = "127.0.0.1" };
+        account.Characters.Add(peer); world.AccountList.Add(account); world.CharacterList.Add(peer);
+        foreach (var (owner, name) in new[] { (role, "我方血量英雄"), (peer, "他人血量英雄") })
+        {
+            var hero = new HeroInfo(new ClientPackets.NewHero { Name = name, Class = MirClass.Warrior })
+                { Index = ++world.NextHeroID, Level = 30, HP = 50, MP = 50, CurrentMapIndex = map.Index, CurrentLocation = owner.CurrentLocation };
+            owner.Heroes = [hero]; owner.CurrentHeroIndex = hero.Index; owner.HeroSpawned = true; owner.PMode = PetMode.MoveOnly;
+            world.HeroList.Add(hero);
+        }
         var stats = role.Equipment[0].Info.Stats;
         stats[Stat.MinDC] = stats[Stat.MaxDC] = 70; stats[Stat.CriticalRate] = 0; stats[Stat.Luck] = 100;
         var target = new MonsterInfo { Index = ++world.MonsterIndex, Name = "普通血量靶", Image = Monster.Hen, AI = 13, Level = 1, ViewRange = 0,

@@ -82,7 +82,7 @@ public partial class Main : Control
         var address = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--server="))?[9..]
             ?? Environment.GetEnvironmentVariable("MIR2_SERVER") ?? "http://127.0.0.1:5080";
         _ = Connect(address);
-        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
+        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-npc-appearances" or "--verify-item-failures" or "--verify-companion-pets" or "--verify-list-polish" or "--verify-map-connections" or "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-connection-busy" or "--verify-client-polish" or "--verify-city-travel" or "--verify-connection-failures" or "--verify-resource-startup" or "--verify-visual-fixes" or "--verify-locomotion" or "--verify-action-items" or "--verify-audio" or "--smoke" or "--verify-save" or "--reference-world" or "--verify-auto-login" or "--verify-ui" or "--verify-quest-ui" or "--verify-quest-teleport" or "--verify-public-services" or "--verify-storage-pages" or "--profile-actors" or "--verify-actors" or "--profile-motion" or "--verify-smooth" or "--verify-movement" or "--verify-automation" or "--verify-accounts" or "--verify-combat" or "--verify-npc-templates" or "--verify-shadows" or "--verify-item-ui" or "--verify-inventory" or "--verify-item-weight" or "--verify-npc-shop" or "--verify-class-selection"))
             AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--spell-effects" or "--class-combos")) AddChild(new NativeSpellSmoke { Client = this });
@@ -144,7 +144,7 @@ public partial class Main : Control
     private static void ItemCellStyle(Button button) => CellStyle(button, ClientUi.SlotInset, ClientUi.SlotInset);
     private static void CellStyle(Button button, float inset = 1, float verticalInset = 1)
     {
-        var normal = new StyleBoxEmpty { ContentMarginLeft = inset, ContentMarginRight = inset, ContentMarginTop = verticalInset, ContentMarginBottom = verticalInset };
+        var normal = new StyleBoxEmpty { ContentMarginLeft = inset, ContentMarginRight = button is ShopItemButton ? 4 : inset, ContentMarginTop = verticalInset, ContentMarginBottom = verticalInset };
         foreach (var state in new[] { "normal", "disabled", "focus" }) button.AddThemeStyleboxOverride(state, normal);
         foreach (var state in new[] { "hover", "pressed", "hover_pressed" }) button.AddThemeStyleboxOverride(state, normal);
     }
@@ -337,15 +337,16 @@ public partial class Main : Control
             if (hudRefresh <= 0) { UpdateHud(); RefreshSkillBar(); RefreshCompanionPortraits(); hudRefresh = .1; }
             if (revision != State.InventoryRevision) { RenderInventory(); RenderStorage(); RenderQuestBag(); RenderTrade(); RenderGuildStorage(); if (settingsDialog.Visible && itemRuleOwnedOnly.ButtonPressed) FillItemRuleRows(); revision = State.InventoryRevision; }
             ProcessAutoEquip(Environment.TickCount64);
-            ProcessPublicShop(); ProcessQuestNavigation(); ProcessStorage(); ProcessQuests(); ProcessGroup(); ProcessTrade(); ProcessGuild(); ProcessSocial(); ProcessAutomation(); ProcessActions(); ProcessFootsteps();
+            ProcessPublicShop(); ProcessQuestNavigation(); ProcessStorage(); ProcessQuests(); ProcessGroup(); ProcessTrade(); ProcessGuild(); ProcessGuildRally(); ProcessSocial(); ProcessAutomation(); ProcessActions(); ProcessFootsteps();
             ProcessNpc(); ProcessAppraisal(); ProcessInventoryOrganization(Environment.TickCount64);
         }
         // 所有库存/人物/仓库刷新完成后在同帧补齐图标，避免回执刷新留下整帧空白。
         foreach (var (button, item) in icons)
             if (IsInstanceValid(button) && item.Info != null)
             {
-                if (button is OriginalItemButton { SlotAssets: not null } slot) slot.SlotIcon ??= Assets.Sprite("Items", item.Info.Image)?.Texture;
-                else if (button.Icon == null) button.Icon = Assets.Sprite("Items", item.Info.Image)?.Texture;
+                if (button is OriginalItemButton { SlotAssets: not null } slot) slot.SlotIcon ??= Assets.ItemIcon(item.Info);
+                else if (button is ShopItemButton shop) shop.ItemIcon ??= Assets.ItemIcon(item.Info);
+                else if (button.Icon == null) button.Icon = Assets.ItemIcon(item.Info);
             }
         ProcessItemDrag();
         UpdateGameCursor();
@@ -379,7 +380,8 @@ public partial class Main : Control
         AutomationPacket(packet);
         AudioPacket(packet);
         TradePacket(packet);
-        GuildPacket(packet);
+        GuildPacket(packet); GuildRallyPacket(packet);
+        if (packet is S.UserInformation and not S.HeroInformation && Assets.SupportsBountyBoard) Send(new C.BountyBoardRequest());
         ItemDropPacket(packet);
         NpcTransactionPacket(packet);
         PublicShopPacket(packet); QuestNavigationPacket(packet);
@@ -531,6 +533,7 @@ public partial class Main : Control
     {
         if (State.User == null) return;
         ResizeInventoryGrid(State.User.Inventory);
+        ApplyInventoryDisplayOrder();
         icons.RemoveAll(pair => !GodotObject.IsInstanceValid(pair.button) || !npcGoods.IsAncestorOf(pair.button) && !publicShopRows.IsAncestorOf(pair.button));
         foreach (var (button, slot) in inventorySlots)
         {
@@ -546,6 +549,7 @@ public partial class Main : Control
             button.Icon = null; ItemTooltip(button, item, ((EquipmentSlot)i).ToLocalizedString());
             if (item != null) icons.Add((button, item));
         }
+        RefreshCompanionPetSlot();
     }
     private void RemoveEquipment(int slot)
     {
@@ -590,6 +594,9 @@ public partial class Main : Control
     }
     private void UseSubjectItem(UserItem item)
     {
+        if (!HeroInventoryContext && item.Info.Type == ItemType.Pets && PetCompanions.IsPet((IntelligentCreatureType)item.Info.Shape) &&
+            State.User?.IntelligentCreatures.FirstOrDefault(pet => PetCompanions.Family(pet.PetType) == PetCompanions.Family((IntelligentCreatureType)item.Info.Shape)) is { } owned)
+        { Send(new C.UpdateIntelligentCreature { Creature = owned, SummonMe = true }); return; }
         if (item.Info.Type == ItemType.Book) { ConfirmSkillLearning(item); return; }
         var previous = lastEquippedSlots.GetValueOrDefault((SubjectGrid, EquipmentSubject?.RealId ?? 0, item.Info.Type), -1);
         var slot = ItemPresentation.EquipSlot(item.Info.Type, SubjectEquipment, previous);
@@ -699,6 +706,7 @@ public partial class Main : Control
         Connection.Dispose();
         StopAudio();
         ReleaseGameCursors();
+        HeroArt?.Dispose();
         Assets.Dispose();
     }
 }

@@ -79,7 +79,7 @@ public sealed partial class CompanionSession
             }
             if ((int)character.Class != Profile.Class || (int)character.Gender != Profile.Gender) throw new InvalidDataException("角色身份与档案不匹配。");
             await connection.Send(new C.StartGame { CharacterIndex = character.Index });
-            await Wait<S.UserInformation>(); await connection.Send(new C.ItemPricesRequest()); await report(new("entered", Profile.Id));
+            await Wait<S.UserInformation>(); await connection.Send(new C.ItemFailureRequest()); await connection.Send(new C.GuildRallyRequest()); await connection.Send(new C.BountyBoardRequest()); await connection.Send(new C.ItemPricesRequest()); await report(new("entered", Profile.Id));
             await connection.Send(new C.SwitchGroup { AllowGroup = Profile.AcceptGroup });
             await Status("运行中", "根据本人状态规划");
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
@@ -180,6 +180,7 @@ public sealed partial class CompanionSession
         if(await RetirementPacket(packet))return;
         StoragePacket(packet);
         GuildPacket(packet);
+        await GuildRallyPacket(packet);
         await HeroPacket(packet);
         if(townResult && packet is S.UseItem town)
             await report(new("escape",Profile.Id,Text:town.Success?"原服确认使用回城卷轴；按新地图重新规划":"原服拒绝回城卷轴，已停止自动保护，不会重发"));

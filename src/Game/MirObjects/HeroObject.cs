@@ -336,12 +336,14 @@ namespace Server.MirObjects
         {
             S.UseItem p = new S.UseItem { UniqueID = id, Grid = MirGridType.HeroInventory, Success = false };
 
+            string failure = "该物品不能由英雄直接使用。";
+            void Receipt() { if (!p.Success) Owner.ExplainItemFailure(p.Grid, id, "英雄：" + failure); Owner.Enqueue(p); }
             var inventory = Owner.Info.QuestInventory.Any(item => item?.UniqueID == id) ? Owner.Info.QuestInventory : Owner.Info.Inventory;
             UserItem item = null;
             int index = -1;
 
             if (Owner.Dead || Owner.TradePartner != null || Owner.ItemRentalPartner != null)
-            { Owner.Enqueue(p); return; }
+            { failure = "主人已死亡或正在交易、租赁。"; Receipt(); return; }
 
             for (int i = 0; i < inventory.Length; i++)
             {
@@ -351,15 +353,18 @@ namespace Server.MirObjects
                 break;
             }
 
-            if (item == null || index == -1 || item.Info.Bind.HasFlag(BindMode.NoHero) || !CanUseItem(item))
+            if (item == null || index == -1 || !CanUseItem(item, reason => failure = reason))
             {
-                Owner.Enqueue(p);
+                Receipt();
                 return;
             }
 
+            if (item.Info.Bind.HasFlag(BindMode.NoHero)) { failure = "此物品禁止英雄使用。"; Receipt(); return; }
+            if (item.SoulBoundId >= 0 && item.SoulBoundId != Owner.Info.Index) { failure = "此物品已绑定其他角色。"; Receipt(); return; }
+            if (item.ExpireInfo?.ExpiryDate <= Envir.Now) { failure = "此物品已经过期。"; Receipt(); return; }
             if (Dead && !(item.Info.Type == ItemType.Scroll && item.Info.Shape == 6))
             {
-                Owner.Enqueue(p);
+                failure = "英雄已死亡，只有符合复活条件的卷轴可以使用。"; Receipt();
                 return;
             }
 
@@ -379,8 +384,7 @@ namespace Server.MirObjects
                         case 2: //MysteryWater
                             if (UnlockCurse)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.ReincarnationFailed), ChatType.Hint);
-                                Owner.Enqueue(p);
+                                failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.ReincarnationFailed); Receipt();
                                 return;
                             }
                             ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.YouCanUnequipCursedItem), ChatType.Hint);
@@ -437,9 +441,9 @@ namespace Server.MirObjects
                     switch (item.Info.Shape)
                     {
                         case 3: //BenedictionOil
-                            if (!TryLuckWeapon())
+                            if (!TryLuckWeapon(reason => failure = reason))
                             {
-                                Owner.Enqueue(p);
+                                Receipt();
                                 return;
                             }
                             break;
@@ -447,12 +451,12 @@ namespace Server.MirObjects
                             temp = Info.Equipment[(int)EquipmentSlot.Weapon];
                             if (temp == null || temp.MaxDura == temp.CurrentDura)
                             {
-                                Owner.Enqueue(p);
+                                failure = temp == null ? "尚未装备武器。" : "武器耐久已满，无需修理。"; Receipt();
                                 return;
                             }
                             if (temp.Info.Bind.HasFlag(BindMode.DontRepair))
                             {
-                                Owner.Enqueue(p);
+                                failure = "武器绑定规则禁止此种修理。"; Receipt();
                                 return;
                             }
                             temp.MaxDura = (ushort)Math.Max(0, temp.MaxDura - Math.Min(5000, temp.MaxDura - temp.CurrentDura) / 30);
@@ -467,12 +471,12 @@ namespace Server.MirObjects
                             temp = Info.Equipment[(int)EquipmentSlot.Weapon];
                             if (temp == null || temp.MaxDura == temp.CurrentDura)
                             {
-                                Owner.Enqueue(p);
+                                failure = temp == null ? "尚未装备武器。" : "武器耐久已满，无需修理。"; Receipt();
                                 return;
                             }
                             if (temp.Info.Bind.HasFlag(BindMode.DontRepair) || (temp.Info.Bind.HasFlag(BindMode.NoSRepair)))
                             {
-                                Owner.Enqueue(p);
+                                Receipt();
                                 return;
                             }
                             temp.CurrentDura = temp.MaxDura;
@@ -484,11 +488,10 @@ namespace Server.MirObjects
                         case 6: //ResurrectionScroll
                             if (CurrentMap.Info.NoReincarnation)
                             {
-                                ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotUseOnThisMap), ChatType.System);
-                                Owner.Enqueue(p);
+                                failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.CannotUseOnThisMap); Receipt();
                                 return;
                             }
-                            if (!Dead || !Owner.CanRecoverHero()) { Owner.Enqueue(p); return; }
+                            if (!Dead || !Owner.CanRecoverHero()) { failure = "英雄未死亡，或尚未满足英雄复活冷却与恢复条件。"; Receipt(); return; }
                             if (Dead)
                             {
                                 MP = Stats[Stat.MP];
@@ -496,18 +499,17 @@ namespace Server.MirObjects
                             }
                             break;
                         case 15:
-                            ReceiveChat("英雄使用角色背包，无需扩展英雄背包。", ChatType.Hint);
-                            Owner.Enqueue(p);
+                            failure = "英雄使用角色背包，无需扩展英雄背包。"; Receipt();
                             return;
                         default:
-                            Owner.Enqueue(p);
+                            Receipt();
                             return;
                     }
                     break;
                 case ItemType.Book:
                     if (!LearnSkill((Spell)item.Info.Shape))
                     {
-                        Owner.Enqueue(p);
+                        failure = "该技能的定义不存在，请联系管理员，未消耗技能书。"; Receipt();
                         return;
                     }
                     break;
@@ -515,7 +517,7 @@ namespace Server.MirObjects
                     temp = Info.Equipment[(int)EquipmentSlot.Mount];
                     if (temp == null || temp.MaxDura == temp.CurrentDura)
                     {
-                        Owner.Enqueue(p);
+                        failure = temp == null ? "尚未装备坐骑。" : "坐骑忠诚已满，无需喂食。"; Receipt();
                         return;
                     }
 
@@ -572,8 +574,7 @@ namespace Server.MirObjects
                     {
                         if (Pets.Count(t => !t.Dead && t.Race != ObjectType.Creature) >= Globals.MaxPets)
                         {
-                            ReceiveChat(GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MaximumPetsReached), ChatType.Hint);
-                            Owner.Enqueue(p);
+                            failure = GameLanguage.ServerTextMap.GetLocalization(ServerTextKeys.MaximumPetsReached); Receipt();
                             return;
                         }
 
@@ -589,8 +590,7 @@ namespace Server.MirObjects
                         var con = CurrentMap.GetConquest(CurrentLocation);
                         if (con == null)
                         {
-                            ReceiveChat(GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.MonsterOnlySpawnDuringConquest), monsterInfo.GameName), ChatType.Hint);
-                            Owner.Enqueue(p);
+                            failure = GameLanguage.ServerTextMap.GetLocalization((ServerTextKeys.MonsterOnlySpawnDuringConquest), monsterInfo.GameName); Receipt();
                             return;
                         }
                     }
@@ -603,7 +603,7 @@ namespace Server.MirObjects
                     break;
                 case ItemType.SiegeAmmo:
                 default:
-                    Owner.Enqueue(p);
+                    Receipt();
                     return;
             }
 
@@ -614,7 +614,7 @@ namespace Server.MirObjects
             Report?.ItemChanged(item, 1, 1);
 
             p.Success = true;
-            Owner.Enqueue(p);
+            Receipt();
         }
         public override void Die()
         {
@@ -721,6 +721,7 @@ namespace Server.MirObjects
 
         public override void BroadcastHealthChange()
         {
+            BroadcastExactHealth();
             byte time = Math.Min(byte.MaxValue, (byte)Math.Max(5, (RevTime - Envir.Time) / 1000));
             Packet p = new S.ObjectHealth { ObjectID = ObjectID, Percent = PercentHealth, Expire = time };
 
@@ -842,7 +843,7 @@ namespace Server.MirObjects
             if (potions.Sum(item => (int)item.Count) <= reserve) return false;
             var potion = potions.OrderBy(item => item.Info.Index == itemIndex ? 0 : 1)
                 .ThenByDescending(item => Math.Min(item.Info.Stats[stat], missing)).ThenBy(item => item.Info.Stats[stat])
-                .FirstOrDefault(CanUseItem);
+                .FirstOrDefault(item => CanUseItem(item));
             if (potion == null) return false;
             UseItem(potion.UniqueID);
             return true;
@@ -921,7 +922,8 @@ namespace Server.MirObjects
         protected void FollowOwner()
         {
             if (CanMove && Owner != null && Owner.CurrentMap == CurrentMap &&
-                !Functions.InRange(CurrentLocation, Owner.CurrentLocation, 3)) MoveTo(Owner.CurrentLocation);
+                (!Functions.InRange(CurrentLocation, Owner.CurrentLocation, 3) ||
+                 !Functions.CanFly(CurrentLocation, Owner.CurrentLocation, CurrentMap.ValidPoint))) MoveTo(Owner.CurrentLocation);
         }
         protected virtual void ProcessFriend() { }
         protected virtual void ProcessAttack() { }
@@ -1012,54 +1014,17 @@ namespace Server.MirObjects
             return targets;
         }
 
+        private readonly Helpers.FollowerPath followerPath = new();
+
         protected virtual void MoveTo(Point location)
         {
-            if (CurrentLocation == location) return;
-
-            bool inRange = Functions.InRange(location, CurrentLocation, 1);
-            bool inRunRange = RidingMount ? Functions.InRange(location, CurrentLocation, 2) : inRange;
-
-            if (inRange)
-            {
-                if (!CurrentMap.ValidPoint(location)) return;
-                Cell cell = CurrentMap.GetCell(location);
-                if (cell.Objects != null)
-                    for (int i = 0; i < cell.Objects.Count; i++)
-                    {
-                        MapObject ob = cell.Objects[i];
-                        if (!ob.Blocking) continue;
-                        return;
-                    }
-            }
-
-            MirDirection dir = Functions.DirectionFromPoint(CurrentLocation, location);
-
-            if (!inRunRange && _stepCounter > 0 && Run(dir))
-                return;
-
-            if (Walk(dir)) return;
-
-            switch (Envir.Random.Next(2))
-            {
-                case 0:
-                    for (int i = 0; i < 7; i++)
-                    {
-                        dir = Functions.NextDir(dir);
-
-                        if (Walk(dir))
-                            return;
-                    }
-                    break;
-                default:
-                    for (int i = 0; i < 7; i++)
-                    {
-                        dir = Functions.PreviousDir(dir);
-
-                        if (Walk(dir))
-                            return;
-                    }
-                    break;
-            }
+            if (!CanMove || CurrentLocation == location) return;
+            var stride = CanRun ? RidingMount || ActiveSwiftFeet && !Sneaking ? 3 : 2 : 1;
+            var step = followerPath.NextStep(this, location, Envir.Time, stride);
+            if (step == null) return;
+            var direction = Functions.DirectionFromPoint(CurrentLocation, step.Value);
+            if (Functions.MaxDistance(CurrentLocation, step.Value) > 1 && Run(direction)) return;
+            Walk(direction);
         }
 
         public void OwnerRecall()

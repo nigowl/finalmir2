@@ -37,6 +37,8 @@ public sealed class ChineseWorldText
     {
         var newline = source.Contains("\r\n") ? "\r\n" : "\n";
         var lines = source.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        var implicitNpc = lines.Any(line => line.Trim().Equals("[@MAIN]", StringComparison.OrdinalIgnoreCase));
+        bool IsDialogue(string value) => Dialogue(value) || implicitNpc && value.StartsWith("[@", StringComparison.Ordinal);
         var output = new List<string>();
         var paragraph = new List<string>();
         var mode = "";
@@ -47,7 +49,8 @@ public sealed class ChineseWorldText
             if (Blocks.TryGetValue(key, out var text)) output.AddRange(Wrap(text));
             else
             {
-                if (Regex.IsMatch(key, "[A-Za-z]") && !IsTranslated(key)) Missing.Add(key);
+                // 隐式页可能包含裸命令，只替换已核对的整段译文，保持旧迁移的缺译边界。
+                if (Regex.IsMatch(key, "[A-Za-z]") && !IsTranslated(key) && Dialogue(mode)) Missing.Add(key);
                 output.AddRange(paragraph);
             }
             paragraph.Clear();
@@ -59,10 +62,10 @@ public sealed class ChineseWorldText
             if (text.StartsWith('[') || text.StartsWith('#'))
             {
                 Flush(); mode = text.ToUpperInvariant(); output.Add(line);
-                if (Dialogue(mode)) TranslateSection(lines, ref index, output);
+                if (IsDialogue(mode)) TranslateSection(lines, ref index, output);
                 continue;
             }
-            if (!Dialogue(mode) || text.Length == 0 || text.StartsWith(';') || text.StartsWith("//"))
+            if (!IsDialogue(mode) || text.Length == 0 || text.StartsWith(';') || text.StartsWith("//"))
             {
                 Flush();
                 var replacement = Lines.GetValueOrDefault(text, line);

@@ -1,0 +1,7 @@
+Use case: precise-object-edit
+Asset type: final hero HUD portrait, part of a five-class male/female Mir2 set.
+Input image 1: actual game HUD, STYLE REFERENCE ONLY.
+Input image 2: EDIT TARGET, the current portrait. Keep its square head-and-shoulders composition, head scale, dark umber backdrop, warm upper-left lighting, slightly pre-rendered hand-painted skin and cloth textures, restrained early-2000s Eastern dark fantasy palette. Change ONLY the specified class identity, face and hairstyle so the professions are clearly distinguishable at 60 game pixels. Do not preserve the target facial identity. Avoid copying the same handsome scholar face from other classes.
+Primary request: Change the head into a distinctly different mature Chinese warrior, about 38, broad square jaw, slightly weathered face, thick straight eyebrows, short subtle beard stubble, rugged nose, black hair drawn back in a low practical warrior knot WITHOUT the high jade scholar topknot or ornate hairpin. Strong sturdy neck. Slightly heavier black-iron shoulder armor; muted red collar retained.
+Composition: almost frontal close-up; both eyes fully visible. Face centered around x50%, y46%. Keep the entire head within the central 78% circle; face large enough to read after downsampling. Keep portrait background opaque dark brown.
+Constraints: no text, logo, frame, UI, weapon across face, anime, modern mobile-game gloss, neon effects or exaggerated sexualization. One adult hero only.
