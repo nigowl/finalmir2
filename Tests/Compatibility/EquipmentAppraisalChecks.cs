@@ -36,6 +36,25 @@ internal static class EquipmentAppraisalChecks
         }
         finally { Server.Settings.AutoIdentifyEquipmentDrops = false; }
         var drop = Envir.Main.CreateDropItem(info, appraisable: true);
+        var dropper = new Player { Info = new CharacterInfo { CurrentLocation = new(10, 10) } };
+        foreach (var grade in Enum.GetValues<EquipmentGrade>().Where(grade => grade != EquipmentGrade.Legacy))
+        foreach (var identified in new[] { false, true })
+        {
+            var sample = new UserItem(info) { UniqueID = 1000 + (ulong)grade, EquipmentQuality = grade, Identified = identified };
+            var expected = EquipmentAppraisal.Colour(sample).ToArgb();
+            foreach (var ground in new[] { new ItemObject(dropper, sample), new ItemObject(dropper, sample, new System.Drawing.Point(11, 10)) })
+            {
+                var packet = (S.ObjectItem)ground.GetInfo(); var server = Packet.IsServer;
+                try
+                {
+                    Packet.IsServer = false;
+                    var received = (S.ObjectItem)Packet.ReceivePacket(packet.GetPacketBytes().ToArray(), out var rest); var state = new GameState(); state.Apply(received);
+                    check(rest.Length == 0 && ground.NameColour.ToArgb() == expected && state.Actors[received.ObjectID].Colour.ToArgb() == expected,
+                        "地面装备丢弃/死亡构造、原包往返或客户端归约丢失品质颜色");
+                }
+                finally { Packet.IsServer = server; }
+            }
+        }
         check(drop.EquipmentQuality is >= EquipmentGrade.Normal and <= EquipmentGrade.Supreme && !drop.Identified && drop.AddedStats.Count == 0 && drop.GetTotal(Stat.MaxDC) == 20,
             "怪物新装备在鉴定前已有品质加成或自动鉴定");
         check(Envir.Main.CreateDropItem(info).EquipmentQuality == EquipmentGrade.Legacy && Envir.Main.CreateDropItem(info).Identified, "非怪物及旧掉落入口被改变");

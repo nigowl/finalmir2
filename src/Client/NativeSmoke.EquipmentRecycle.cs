@@ -5,6 +5,43 @@ namespace Crystal.Native;
 
 public partial class NativeSmoke
 {
+    private async Task VerifyGameplayRecycle()
+    {
+        if (!(Environment.GetEnvironmentVariable("MIR2_CLIENT_CACHE") ?? "").StartsWith("/private/tmp/mir2-gameplay-world.", StringComparison.Ordinal) || AssetsPortIsDefault())
+            throw new InvalidOperationException("回收验收只允许隔离版本。");
+        stage = "真实TCP通用武器用途回收";
+        await Until(() => Client.HandshakeReady); Client.Login("RecycleMage", "Native123"); await Packet<ServerPackets.LoginSuccess>();
+        Client.Send(new ClientPackets.StartGame { CharacterIndex = State.Characters.Single().Index });
+        await Until(() => State.User != null && !Client.World.Loading && Client.Assets.SupportsItemRecycling);
+        string Assets() => JsonSerializer.Serialize(new { State.User!.Gold, Bag = State.User.Inventory.Where(item => item != null).Select(item => new { item.UniqueID, item.ItemIndex, item.Count, item.CurrentDura, item.MaxDura, item.Identified, item.EquipmentQuality, Added = item.AddedStats.Values.ToArray() }) });
+        var record = Argument("--smoke-record"); if (record.Length == 0) throw new InvalidOperationException("需要资产记录路径。");
+        if (OS.GetCmdlineUserArgs().Contains("--verify-recycle-saved"))
+        {
+            if (Assets() != File.ReadAllText(record)) throw new Exception("完整重启后金币或保留装备发生改变。");
+            var saved = WindowField<ClientPreferences>("preferences");
+            if (!saved.AutoSell || !saved.RecycleWeakerEquipment || !saved.RecycleOtherClassEquipment) throw new Exception("回收选择未持久保存。");
+        }
+        else
+        {
+            var original = State.User!.Inventory.Where(item => item != null).ToArray();
+            if (original.Length != 8) throw new Exception("回收夹具不完整。");
+            var recycle = original.Take(3).ToArray(); var keep = original.Skip(3).Select(item => item.UniqueID).ToArray(); var gold = State.User.Gold;
+            var panel = SettingsPanel(); WindowField<TabContainer>("settingsTabs").CurrentTab = 5;
+            ((CheckBox)panel.FindChild("RecycleWeakerEquipment", true, false)).ButtonPressed = true;
+            ((CheckBox)panel.FindChild("RecycleOtherClassEquipment", true, false)).ButtonPressed = true;
+            ((CheckBox)panel.FindChild("AutoRecycle", true, false)).ButtonPressed = true;
+            await Until(() => recycle.All(item => State.User.Inventory.All(current => current?.UniqueID != item.UniqueID)));
+            await ToSignal(GetTree().CreateTimer(2), SceneTreeTimer.SignalName.Timeout);
+            var results = packets.OfType<ServerPackets.RecycleItemResult>().ToArray();
+            if (results.Length != 3 || results.Any(result => !result.Success) || !results.Select(result => result.UniqueID).Order().SequenceEqual(recycle.Select(item => item.UniqueID).Order()) ||
+                State.User.Gold != gold + results.Sum(result => (long)result.Gold) || !State.User.Inventory.Where(item => item != null).Select(item => item.UniqueID).Order().SequenceEqual(keep.Order()))
+                throw new Exception("自动回收数量、唯一编号、金币回执或装备保护不符。");
+            await Screenshot("purpose-recycle"); File.WriteAllText(record, Assets());
+            WindowCall("CloseSettings");
+        }
+        GD.Print("PASS native purpose recycling: real TCP recycled 屠龙/炼狱/裁决, exact result IDs/gold; own-class, 三修, hidden, quality and enhanced gear protected; settings/restart checked.");
+        await Client.Quit();
+    }
     private async Task VerifyEquipmentRecycleSettings()
     {
         stage = "equipment recycle settings and persistence";

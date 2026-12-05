@@ -6,11 +6,12 @@ public static class EquipmentSetPresentation
 {
     public static IEnumerable<EquipmentSetLine> Lines(UserItem item, EquipmentSetCatalog catalog, UserItem[] equipment, IReadOnlyDictionary<int, ItemInfo> items)
     {
-        if (item?.Info == null) yield break;
+        if (item?.Info == null || !EquipmentSets.Supports(item.Info)) yield break;
         foreach (var set in catalog.Sets.Where(set => set.Enabled && set.Items.Contains(item.ItemIndex)))
         {
             var maximum = set.Bonuses.Max(bonus => bonus.Pieces);
-            var count = EquipmentSets.Slots.Take(maximum).Count(slot => EquipmentSets.Matches(set, equipment.ElementAtOrDefault((int)slot), slot));
+            var count = EquipmentSets.Slots.Take(maximum).Where(slot => EquipmentSets.Matches(set, equipment.ElementAtOrDefault((int)slot), slot))
+                .Select(slot => equipment[(int)slot].UniqueID).Distinct().Count();
             yield return new($"{set.Name}（{count}/{maximum}）", true);
             foreach (var type in EquipmentSets.Slots.Take(maximum).Select(EquipmentSets.Type).Distinct())
             {
@@ -25,7 +26,7 @@ public static class EquipmentSetPresentation
                 var active = EquipmentSets.Active(set, bonus.Pieces, equipment);
                 yield return new($"{EquipmentSets.TierName(bonus.Pieces)} · {(active ? "已激活" : "未激活")}\n{EquipmentSets.BonusText(bonus)}", active);
             }
-            yield return new("各档奖励累加；损坏装备不计套装。", false);
+            yield return new("各档奖励累加；损坏、过期装备不计套装。", false);
         }
     }
 }

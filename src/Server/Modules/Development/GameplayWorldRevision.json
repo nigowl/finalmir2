@@ -1,0 +1,2152 @@
+{
+  "Maps": [
+    {
+      "Id": 188,
+      "File": "D607",
+      "Before": "62F2D5B659016B033E6CB283BC40DD6A8B272AC4AB62B9FF9173118A710C15ED",
+      "After": "0FE57EC899A07A6DF189C940650C68F5849E347E774A12ACF714E4F4DCCA2E11",
+      "Spawns": [
+        {
+          "Id": 2336,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2337,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2338,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2339,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2340,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2341,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2342,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2343,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2344,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2345,
+          "X": 25,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 206,
+      "File": "D717",
+      "Before": "5D87571D7FA3DDE214DD860F4AFCFEC037628B3E366F3EB24ACB1B6F46EAC23E",
+      "After": "2DFCC7C70E6278274460854EA0DE8D63F043E981811C625020EBDC800C348602",
+      "Spawns": [
+        {
+          "Id": 2794,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2795,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2796,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2797,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2798,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2799,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 2800,
+          "X": 50,
+          "Y": 50,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 254,
+      "File": "D501",
+      "Before": "AECBD8C60140D6E8D0D9D4D8E5CCDEB46672F5D3615EAD5831FA9327975ACADE",
+      "After": "629F12D913A909C637BEF56CBEBA1F911F3CFD9384427BD45119FDC94260C076",
+      "Spawns": [
+        {
+          "Id": 3276,
+          "X": 126,
+          "Y": 254,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 3277,
+          "X": 307,
+          "Y": 72,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 3279,
+          "X": 277,
+          "Y": 273,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 278,
+      "File": "D501A",
+      "Before": "00CE9C494630991801BD098243DF32183CFE73B36999C15EA0717C3951194048",
+      "After": "FF83F7829750E76120C366318A8C43D4102600D667A1BD29F751FFA41282EB9D",
+      "Spawns": [
+        {
+          "Id": 3979,
+          "X": 126,
+          "Y": 254,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 3980,
+          "X": 307,
+          "Y": 72,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 3982,
+          "X": 277,
+          "Y": 273,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 281,
+      "File": "Fox01",
+      "Before": "A252EC59F4E97E80ACDBACD63CC4040F9251CF3DBDEAD361B91345C75985DA1A",
+      "After": "74838928413BEB1DA07A2339B3462C6490C5D09679ED974622BDF15A36336FE9",
+      "Spawns": [
+        {
+          "Id": 4109,
+          "X": 102,
+          "Y": 277,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4116,
+          "X": 102,
+          "Y": 277,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4135,
+          "X": 102,
+          "Y": 277,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4136,
+          "X": 102,
+          "Y": 277,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 308,
+      "File": "D2075",
+      "Before": "4B516273A90961127FA39904FAA11CE450D727E4C47C0A0D3838E88755DCBE60",
+      "After": "FC85860383C82278229E44A86465008EB278B6F8AB5968E8388F0B52B2F8FC75",
+      "Spawns": [
+        {
+          "Id": 4784,
+          "X": 27,
+          "Y": 136,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4785,
+          "X": 27,
+          "Y": 136,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4786,
+          "X": 24,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4787,
+          "X": 24,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4793,
+          "X": 81,
+          "Y": 130,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4794,
+          "X": 81,
+          "Y": 130,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4795,
+          "X": 81,
+          "Y": 130,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4796,
+          "X": 75,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4797,
+          "X": 75,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4798,
+          "X": 123,
+          "Y": 23,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4799,
+          "X": 123,
+          "Y": 23,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4800,
+          "X": 125,
+          "Y": 75,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4801,
+          "X": 125,
+          "Y": 75,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4802,
+          "X": 125,
+          "Y": 75,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4803,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4804,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4805,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4806,
+          "X": 135,
+          "Y": 170,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4807,
+          "X": 135,
+          "Y": 170,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4808,
+          "X": 174,
+          "Y": 24,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4809,
+          "X": 174,
+          "Y": 24,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4810,
+          "X": 179,
+          "Y": 70,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4811,
+          "X": 179,
+          "Y": 70,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4812,
+          "X": 172,
+          "Y": 128,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4813,
+          "X": 172,
+          "Y": 128,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4814,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4815,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4816,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4818,
+          "X": 24,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4820,
+          "X": 81,
+          "Y": 130,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4821,
+          "X": 125,
+          "Y": 75,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4822,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4823,
+          "X": 174,
+          "Y": 24,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4824,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": 38,
+          "Y": 110,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 309,
+      "File": "D2076",
+      "Before": "6D129659C308D79141A19A2825B4DCC1722789E45550E8245D36CF6D6DA5F129",
+      "After": "C2BF8FE0433F54893CED459DE3F3333EB41728E195F49486758D64871825BBBF",
+      "Spawns": [
+        {
+          "Id": 4830,
+          "X": 25,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4831,
+          "X": 25,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4832,
+          "X": 25,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4833,
+          "X": 25,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4839,
+          "X": 74,
+          "Y": 124,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4840,
+          "X": 74,
+          "Y": 124,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4841,
+          "X": 74,
+          "Y": 124,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4842,
+          "X": 75,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4843,
+          "X": 75,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4844,
+          "X": 125,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4845,
+          "X": 125,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4846,
+          "X": 121,
+          "Y": 79,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4847,
+          "X": 121,
+          "Y": 79,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4848,
+          "X": 121,
+          "Y": 79,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4849,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4850,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4851,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4852,
+          "X": 125,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4853,
+          "X": 125,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4854,
+          "X": 175,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4855,
+          "X": 175,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4856,
+          "X": 175,
+          "Y": 75,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4857,
+          "X": 175,
+          "Y": 75,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4858,
+          "X": 175,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4859,
+          "X": 175,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4860,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4861,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4862,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4864,
+          "X": 25,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4866,
+          "X": 74,
+          "Y": 124,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4867,
+          "X": 121,
+          "Y": 79,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4868,
+          "X": 125,
+          "Y": 125,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4869,
+          "X": 175,
+          "Y": 25,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 4870,
+          "X": 175,
+          "Y": 175,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 334,
+      "File": "HELL00",
+      "Before": "0007714461BAC01AF5D280E3E047A61619B76C60D4CE95495326F48BE4A73D98",
+      "After": "FC9BA2FBDE069643E70BC88D088EB600A6A34D18C6D3189F6AF397A89727091E",
+      "Spawns": [
+        {
+          "Id": 5373,
+          "X": 138,
+          "Y": 156,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 5374,
+          "X": 138,
+          "Y": 156,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 5375,
+          "X": 138,
+          "Y": 156,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 343,
+      "File": "HELL206",
+      "Before": "8AF618C8AFCE1B00DEA272573FD2E94902273EE3EB599E135E9DBFD1462E4ACB",
+      "After": "3F480C407E96724804458AD30A69163A5FEB84F48166E719259A496126450216",
+      "Spawns": [
+        {
+          "Id": 241,
+          "X": 78,
+          "Y": 116,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        },
+        {
+          "Id": 258,
+          "X": 180,
+          "Y": 104,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 366,
+      "File": "WhiteVillage",
+      "Before": "A31A47B8DB3231ED290D0C0AC4C074517C8ED7302782450DFE03D791ACAA1352",
+      "After": "B0976703B3D5B39C6ADA990F9F5D9734A415F67162108CEFF934FFD52B42886D",
+      "Spawns": [
+        {
+          "Id": 5899,
+          "X": 247,
+          "Y": 469,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 427,
+      "File": "GA31",
+      "Before": "21EE339534721457C1F0E7148BBB2747108ED4C2AFA8F358C98B00150247F780",
+      "After": "CA3553E80984605B814AC1622B5806FC5A8BAD33E5E444ACFDB14EBD3A865C51",
+      "Spawns": [
+        {
+          "Id": 731,
+          "X": 11,
+          "Y": 32,
+          "Monster": 0,
+          "Count": 0,
+          "Spread": 0,
+          "Delay": 0
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 1,
+      "File": "0",
+      "Before": "30BAE2443E471EA8C1A335236BDE7F535FAE8CE8376E8FAACC15F191DFF41958",
+      "After": "9092DCAFE35D68A7F37E0A95B98AC8104D5EBA97ADBB2CEC9B5EF0BF01110C68",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 27,
+          "X": 400,
+          "Y": 226,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 29,
+          "X": 404,
+          "Y": 222,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 67,
+          "X": null,
+          "Y": null,
+          "ToX": 3,
+          "ToY": 7,
+          "Remove": false
+        },
+        {
+          "Position": 68,
+          "X": null,
+          "Y": null,
+          "ToX": 3,
+          "ToY": 7,
+          "Remove": false
+        },
+        {
+          "Position": 71,
+          "X": null,
+          "Y": null,
+          "ToX": 18,
+          "ToY": 22,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 29,
+      "File": "0132",
+      "Before": "BE0957F6BD220825D26259D1A00018F9AA68E0A4CBD3726A516B0F8C8CA04789",
+      "After": "D5C2432A9C125FFFE81F768E19F4729319FFE05B96B007D84E7C9D541A66DF7C",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": null,
+          "Y": null,
+          "ToX": 283,
+          "ToY": 637,
+          "Remove": false
+        },
+        {
+          "Position": 1,
+          "X": null,
+          "Y": null,
+          "ToX": 283,
+          "ToY": 637,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 34,
+      "File": "D011",
+      "Before": "C3E1F73AD6A0D5037D7F962E1068889CD24FEE1586D534BF0AA10AC37098100F",
+      "After": "D91835888CD2FECC809F612D5F3742C6DD3F2AD32A785AF4FD43B16C1841981A",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 3,
+          "X": 142,
+          "Y": 206,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 47,
+      "File": "D401",
+      "Before": "38F794344A75BC5FCFC37517ABD9ECE0BD8B7BB3820D8B13DCB6FE515EA37625",
+      "After": "15DC5B671D3980F64600CE9E9A34DB718B670408C2B019136F9230D222BCA7CE",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 2,
+          "X": 177,
+          "Y": 108,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 50,
+      "File": "D402",
+      "Before": "B9DBA9276FB8A21F59F823F07B7F1AE835B351DD425A88278187E475881DAA6E",
+      "After": "7B92633FFE6978D2A79CB6922175880AEB5485EC8760146B27618042FFE6CC56",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 2,
+          "X": null,
+          "Y": null,
+          "ToX": 10,
+          "ToY": 10,
+          "Remove": false
+        },
+        {
+          "Position": 3,
+          "X": null,
+          "Y": null,
+          "ToX": 10,
+          "ToY": 10,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 64,
+      "File": "1",
+      "Before": "C27381B8830DF9CE33FF5114336D2C3C6261917B116A16F6F0BF0B275D744E05",
+      "After": "CF16880EB296DBABE187181E2091E2AD22074AA590D7F6416D6648F6DBC46079",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 9,
+          "X": 47,
+          "Y": 170,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 18,
+          "X": 158,
+          "Y": 404,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 77,
+      "File": "4",
+      "Before": "03588A0373FC60F95144E092A13D907B2E2CB745C6BF6D6FF82BBF7306866B66",
+      "After": "2EB1904540CBE24E5E6FF68F8162A95F384F7FA14BCC74ED8DAF766F27493254",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 28,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 29,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        }
+      ]
+    },
+    {
+      "Id": 88,
+      "File": "D2004",
+      "Before": "2EBEA617940BDE4F5A0BA0C2DAECC42D496CE920E132181A8F237E66CA6CED18",
+      "After": "06076FDCD66F48465738F629B678A2DE1740AAAAC5CEDE916BDF824C2D1EBC8B",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 1,
+          "X": null,
+          "Y": null,
+          "ToX": 31,
+          "ToY": 91,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 91,
+      "File": "D2007",
+      "Before": "BA79D375C4C257B3EB5BE18551CFDA7D8DCC37D2775E4C7C1C93E1AC5618A8C7",
+      "After": "3A7AA78AA945691757E0639178E31B6D5E56F0A4BDD831A6D5B0E2B990B4CEA0",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 7,
+          "X": null,
+          "Y": null,
+          "ToX": 31,
+          "ToY": 12,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 103,
+      "File": "UMM",
+      "Before": "C85DBE50E495B2AE513319E3E709484D4BE0441635D8B15A6B72B5374393E62A",
+      "After": "07D0DD7B54FD96BF4427CA43E3FCB6D16DF55C5EA3E17ADCDE9199EB9F94F161",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": null,
+          "Y": null,
+          "ToX": 155,
+          "ToY": 401,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 144,
+      "File": "2",
+      "Before": "B491F80C0C5938EF0270CFD6DDD463B0C4206A2B53B37A7788CACFFD9965B252",
+      "After": "5D498D7BD4495811756A58AFFB23EEDC96EF39D31CD543B4E691D15254067533",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 25,
+          "X": 299,
+          "Y": 59,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 153,
+      "File": "LABY02",
+      "Before": "CB0B27D21D3A4AA2DD8958EA0F12C88704CC1F387A005DB3D8ED6AA92E2EB0BD",
+      "After": "ECED005728B1B5944D58E139F23FE416B98C4F0643896BA92368E915E33299FE",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 5,
+          "X": null,
+          "Y": null,
+          "ToX": 42,
+          "ToY": 142,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 163,
+      "File": "SnakePre2",
+      "Before": "F5703E50B494D53608AAF1E8271C49A3EE6F371271ECA8270DA0284F21D582B1",
+      "After": "8F94B4602F317A0B3F2540D1D1CFEC4603519EAE2FE7ADF0D4636A78941459F2",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 1,
+          "X": 28,
+          "Y": 243,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 164,
+      "File": "SnakePre",
+      "Before": "4E7A7B0E44B599236582E98A53E60E5F02B7413ABF83BD35A5B3DD03ABF19EDC",
+      "After": "AE2B6688F648AD9C4DE02EDD5B99AAAAC1954B32C569DD9E9A15C2D5750275C9",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": 18,
+          "Y": 24,
+          "ToX": 264,
+          "ToY": 183,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 172,
+      "File": "3",
+      "Before": "56D0C5A18667DD78D1CF694293054FA044304173AAE6417460E10F39153F53DA",
+      "After": "4761DF279A2B35D7D0977986E090D3C3DE1DB34075469E771A4351ED71DCD46D",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 25,
+          "X": 542,
+          "Y": 761,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 35,
+          "X": null,
+          "Y": null,
+          "ToX": 8,
+          "ToY": 18,
+          "Remove": false
+        },
+        {
+          "Position": 71,
+          "X": 660,
+          "Y": 764,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 185,
+      "File": "D604",
+      "Before": "B868EF401A098EBDD1838E2B232D423FE4C9249C91C3CA3DE2D975DB4995C54F",
+      "After": "5ADDFE25AA390030697BB23FD7B022AE44681B46264B8C4B93BF1C0663196C67",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 2,
+          "X": 23,
+          "Y": 29,
+          "ToX": 69,
+          "ToY": 75,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 186,
+      "File": "D605",
+      "Before": "E77A0AE69F8C3049BBB24D3A3F10AD441756F3B5AF23112CCBFEDFDF96BF4874",
+      "After": "3D9B79BCD0F2DD1C9931EED271F50F2A4C2CE5DD2AAD198C12EF643A8EA4B3F0",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 3,
+          "X": 69,
+          "Y": 75,
+          "ToX": 23,
+          "ToY": 29,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 196,
+      "File": "D615",
+      "Before": "22BE83A5A6558DE32C92F280C423495A609BB7D9D1D0CD11353906DCB44CAC2D",
+      "After": "75A76554E7C49B53E6C0CD21DEA6405B625ACC73EAD7899B1C6D8A0B058B65AF",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 1,
+          "X": 64,
+          "Y": 82,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 203,
+      "File": "D714",
+      "Before": "6E65864D1A84A27A4525349F92B5D8491FC685E6C0B5D215B36A3DE83605A595",
+      "After": "5F7F34EE33AD44F7438CA64A3D7E3E978CEAFAA5C0993BC563FE36448399BAF2",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": 381,
+          "Y": 180,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 227,
+      "File": "D71621",
+      "Before": "678365F1D979AFB8389AC7A44BDA9362205E1621F660778A2CDB621B74A66E53",
+      "After": "3799FC8FC9EF66B9BA16E8F0D2AC2427FA04DC6BA9D89782A22F25F33DC8A0FE",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 3,
+          "X": null,
+          "Y": null,
+          "ToX": 19,
+          "ToY": 13,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 238,
+      "File": "D711A",
+      "Before": "971CE5E9F2B68F4B34BBA50749F3431E6B2D1F20F9A124B79BBCD21E63A86BFD",
+      "After": "5A965EA03A1136688A10EFEDD0F78B3C313E3F2520FF3C0FBB5D572E9B2910D4",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 1,
+          "X": 360,
+          "Y": 200,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 253,
+      "File": "0157",
+      "Before": "7F7B5A8EE010761B838326EC77364CFD5AC6E9846A55AD56DC32F28E0DC0EAA2",
+      "After": "A334C2311863711CCF72B76CE2BEF6FD1B0F034BB1C5EB6E5F3C7970120DE3B3",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 3,
+          "X": 21,
+          "Y": 9,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 259,
+      "File": "D5061",
+      "Before": "B9C623907D1D4AA2A848997494306F677880E61E3AEE4C67EB0471945113BED3",
+      "After": "F3F90349ED51FC94BAB35744B147AE29F5123445D8EDB6BBCABD39A7DF2A546A",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 33,
+          "X": 14,
+          "Y": 15,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 260,
+      "File": "D5062",
+      "Before": "ED930BFF96A6A35A73AD3E9F374D3568F2998EE3B40F2AFABD6B95FFA3371E1A",
+      "After": "4922572AF0AB90A8B0A0E1998C039D60A003BD3A622619AB139895FDAB62EE4B",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 1,
+          "X": null,
+          "Y": null,
+          "ToX": 33,
+          "ToY": 37,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 263,
+      "File": "D5065",
+      "Before": "2C4C9B3B32FEBCCB00BB30DE5310CE346A3285BE9D182535ECB6B67C3807D288",
+      "After": "923E3AE784332DEDD57B870F3D0386FA32E5917C5A3950C58F2D2D61BD28F608",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": 67,
+          "Y": 12,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 264,
+      "File": "D5066",
+      "Before": "468075461E043CF76EE207D92D497697F26E8BB9AA41FB6F4C2A147FBD4B72FD",
+      "After": "2E74A0AA20841F6FE981D9B7D1E06453018CEBDC3416CE6627B8678075AE7CDB",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 28,
+          "X": 85,
+          "Y": 45,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 266,
+      "File": "D5068",
+      "Before": "5EBD1F06000A8E5F98D56ABC55FD0C319996C0425297E0B43DF4E37747530B49",
+      "After": "3BBC76C8D9DC64E7DAFFDF5C0BCAF659D5B3A0551BB74927DAE18EC2FFA23A9D",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 44,
+          "X": null,
+          "Y": null,
+          "ToX": 41,
+          "ToY": 24,
+          "Remove": false
+        },
+        {
+          "Position": 45,
+          "X": null,
+          "Y": null,
+          "ToX": 34,
+          "ToY": 43,
+          "Remove": false
+        },
+        {
+          "Position": 46,
+          "X": null,
+          "Y": null,
+          "ToX": 8,
+          "ToY": 10,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 289,
+      "File": "5",
+      "Before": "415FF9B1CEA2F5D09D39C442ED6FAFEEF145E3AB70A1DF0FB56556C87C3AE62E",
+      "After": "8AAEFD1459D05DFAE9D487CABB36C1847858A8D28C4250030736468D505919F1",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 7,
+          "X": null,
+          "Y": null,
+          "ToX": 153,
+          "ToY": 182,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 322,
+      "File": "62",
+      "Before": "6E2688324143DEEB8EF0F70EFBFBF42617CFB03373DCA3836D972D3D75602EA7",
+      "After": "341AE681811042DE8E6AB41CFEFF9705A096B18825CF5C44FE5EDAB417733D11",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 7,
+          "X": 350,
+          "Y": 167,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 0,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 1,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 2,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 3,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        }
+      ]
+    },
+    {
+      "Id": 324,
+      "File": "622",
+      "Before": "EC44F253CE1606838898AAEB7B7ABA2D9BA1F0F8249B2EA713EBF419728F9701",
+      "After": "98EFB68EBACAB765C833108F92BE1B22261C70AB488A9D4A2F43B22CD0CC1B48",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 10,
+          "X": 166,
+          "Y": 55,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 11,
+          "X": 164,
+          "Y": 56,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 12,
+          "X": 163,
+          "Y": 58,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        },
+        {
+          "Position": 15,
+          "X": null,
+          "Y": null,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 16,
+          "X": null,
+          "Y": null,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 17,
+          "X": null,
+          "Y": null,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 18,
+          "X": null,
+          "Y": null,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 19,
+          "X": null,
+          "Y": null,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 20,
+          "X": 30,
+          "Y": 268,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 21,
+          "X": null,
+          "Y": null,
+          "ToX": 259,
+          "ToY": 364,
+          "Remove": false
+        },
+        {
+          "Position": 0,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 1,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 2,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 3,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 4,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 5,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 6,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 7,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 8,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        },
+        {
+          "Position": 9,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        }
+      ]
+    },
+    {
+      "Id": 325,
+      "File": "63",
+      "Before": "7DD8D42755569E9C781049E871232C1DE2CA957B7929F96542A121E60EBC9C74",
+      "After": "D8C197361F7478F026734B4A4A7FDF23B969266F3A60A109C438B765FB3FF638",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 16,
+          "X": null,
+          "Y": null,
+          "ToX": 265,
+          "ToY": 36,
+          "Remove": false
+        },
+        {
+          "Position": 17,
+          "X": null,
+          "Y": null,
+          "ToX": 265,
+          "ToY": 36,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 337,
+      "File": "HELL03",
+      "Before": "23EB853A61F7390B99A8E95259023BF9DA323D9677FCD82966F0F24B5DA627E7",
+      "After": "FEB064CC3B274B476338B33FDFEAF4E178DFD4D1873EB0BD567E781982C90AD1",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 2,
+          "X": null,
+          "Y": null,
+          "ToX": 54,
+          "ToY": 33,
+          "Remove": false
+        },
+        {
+          "Position": 3,
+          "X": null,
+          "Y": null,
+          "ToX": 54,
+          "ToY": 33,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 344,
+      "File": "HF1",
+      "Before": "FC60D2BA5797DE691035D98927EA5BB9EF3832F018B1FFA6A864D8E83CA11B4C",
+      "After": "0FFBE7E39F795F3981179520E44923B18CC42B1F034F0F57D176EFA7B02F62B0",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": null,
+          "Y": null,
+          "ToX": 23,
+          "ToY": 38,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 350,
+      "File": "R02",
+      "Before": "2FF0640B2092F886628FA5F31542439844778ACA426FF91DBD8EECB560714925",
+      "After": "355252D829CD5970472C65A0D748140466456909DCCDC787B7048D87413C4061",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 3,
+          "X": null,
+          "Y": null,
+          "ToX": 25,
+          "ToY": 79,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 356,
+      "File": "R08",
+      "Before": "7E551058078FAC135A71A5D253DE84E3189978ADC8E9B309B38D3CBD5D33C406",
+      "After": "00F5F57019DD07058FC43B5E7C50B533220C5F081C4B5FCE09A88D7C512A223C",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": 22,
+          "Y": 87,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 378,
+      "File": "SnowCave_2F",
+      "Before": "1C4C8060B4BA013D1D1DC2DE268BCBC2B098621145997E1B766C76CC78CB555D",
+      "After": "07D14A5CC59A219123CE4C65057C26B839097F6FFF58620A8E1E80B0D059FD9B",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 12,
+          "X": 35,
+          "Y": 266,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 387,
+      "File": "01041",
+      "Before": "0A76A9CB9F5015526A31467D09503872B08D7D0BB4B71BD7370D2F97A2B760FF",
+      "After": "3D12A5979708347706472207867A92C7019E660D9A0F65418E05137D3BE5F5E8",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": 3,
+          "Y": 7,
+          "ToX": null,
+          "ToY": null,
+          "Remove": false
+        }
+      ]
+    },
+    {
+      "Id": 149,
+      "File": "D421",
+      "Before": "1A328D47F2D2C18229D70659D9F6FF13B83DCB28E7576113230D650B82DEDB44",
+      "After": "61B797970B731085682DEAAA8A97D5D34E35570EBD2F3D5F63DB53247CDCDCE0",
+      "Spawns": [
+        {
+          "Id": 5934,
+          "X": 86,
+          "Y": 37,
+          "Monster": 495,
+          "Count": 16,
+          "Spread": 30,
+          "Delay": 3
+        },
+        {
+          "Id": 5935,
+          "X": 161,
+          "Y": 160,
+          "Monster": 496,
+          "Count": 16,
+          "Spread": 30,
+          "Delay": 3
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 151,
+      "File": "D4221",
+      "Before": "B391453B5D57D0615B2B9BE8853CF0E56456F2945DBA57C9D5E3132641932FBF",
+      "After": "16FC7C4AACC6A12B609B9D5DA5E4450CF52211A188AB3D14189593AF0ECA6ED2",
+      "Spawns": [
+        {
+          "Id": 5936,
+          "X": 80,
+          "Y": 80,
+          "Monster": 497,
+          "Count": 6,
+          "Spread": 40,
+          "Delay": 5
+        }
+      ],
+      "Exits": []
+    },
+    {
+      "Id": 166,
+      "File": "E601",
+      "Before": "8B59CC7566C3C93857A207A974D0332A1C70A69A740C7E8B7973A6C7CE3FEA65",
+      "After": "75DC177A04C1CA4D682E9D9FA2E2385607FAD3B50358C4981B2F17599E44DDE3",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 1,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        }
+      ]
+    },
+    {
+      "Id": 199,
+      "File": "D618",
+      "Before": "76FDCFA9966175CEED2D489177503472ED35CA6E64288E7CC32E03FF055CC7D0",
+      "After": "38B7E4EE5B1A70649899B7288B610A0DA167A9FA6EBBEAEFA1799C34E50F4A50",
+      "Spawns": [],
+      "Exits": [
+        {
+          "Position": 0,
+          "X": null,
+          "Y": null,
+          "ToX": null,
+          "ToY": null,
+          "Remove": true
+        }
+      ]
+    },
+    {
+      "Id": 150,
+      "File": "D422",
+      "Before": "93E812A606C2A67315F6F2095FA7F9379C7FA931F8C97B6585D8035177FB80C8",
+      "After": "6A2EE66FB1957AC96F5DC3C3D5454D807655E83042D1DC0ABB77DFD61BF44A01",
+      "Spawns": [
+        {
+          "Id": 5937,
+          "X": 199,
+          "Y": 200,
+          "Monster": 132,
+          "Count": 12,
+          "Spread": 40,
+          "Delay": 5
+        }
+      ],
+      "Exits": []
+    }
+  ],
+  "Quests": [
+    {
+      "Id": 74,
+      "Before": "B6BF7C7F631FF795BAB33EAC6FA373A4CCFA64C8FC8EBDDEFA90D03151D055E5",
+      "After": "B6312FF4C302C112A3AA90158C3F0DF20B71F43CF58C813D393BEDFE8A46175C",
+      "Min": 18,
+      "Max": 255,
+      "Previous": 0,
+      "Class": 31
+    },
+    {
+      "Id": 75,
+      "Before": "2A2D8EEDF59344D56FABE0912E80DE743ABBBEADACCC56F9122EC4B419A54768",
+      "After": "45D78FE2FD7C9D1097FC0F5DB65D9D26498D37E66C5F987AC26A9FE18A4A715E",
+      "Min": 20,
+      "Max": 255,
+      "Previous": 74,
+      "Class": 31
+    }
+  ],
+  "Scripts": [
+    {
+      "File": "Envir/NPCs/WoomyonWoods/TaoistVillage/Apprentice.txt",
+      "Before": "8FEBAFE02FA93458B51B60F8A1B51BC0FBCD708209155574BA404749F2F54305",
+      "After": "6DA2085C2FD28D4777C8879A747C40566606C407D34496F1E2D9F92F0549139C",
+      "Text": "[@main]\n#SAY\n师门的圣剑失落多年，裴老先生一直惦记着。\n若你已有几分修为，不妨向几位师长打听线索，\n再去找裴老先生问个明白。\n<告辞/@exit>\n[Quests]\n95\n143\n"
+    },
+    {
+      "File": "Envir/NPCs/WoomyonWoods/TaoistVillage/Perry.txt",
+      "Before": "538C2987858C91DD8FED56DCF8E441223D82E9571F1DE2408F96F4FD91812925",
+      "After": "FE6D3EE2CFED34F35AAC21E225C6558C9823AEC21CEA7591DA1B8999DBAF22C6",
+      "Text": "[@MAIN]\n#IF\nCHECK [527] 1\n#ACT\nGOTO @CHECK1\n#ELSESAY\n你倒是个爱听旧事的人。\n\n<关闭/@exit>\n[@CHECK1]\n#IF\nCHECK [528] 1\n#ACT\nGOTO @CHECK2\n#ELSEACT\nGOTO @MAIN-2\n\n[@CHECK2]\n#IF\nCHECK [529] 1\n#ACT\nGOTO @MAIN-1\n#ELSEACT\nGOTO @MAIN-3\n\n\n[@MAIN-2]\n#SAY\n既然你对这些旧事感兴趣，想问什么，便问吧。\n<我想听听圣剑的故事/@Quest>\n[@Quest]\n#IF\n#SAY\n圣剑啊……那曾是本派至宝，可惜早已遗失。传说它能辨妖邪、\n镇魔祟。后来被一个恶人盗走，从此再无下落。若它仍在人间，\n我倒想到一个去处……\n<它在哪里？/@quest1>\n[@quest1]\n#IF\n#SAY\n那地方太凶险，我不能说。你若为这一时好奇丢了性命，我心里如何过得去？\n<我能独自应对一切困难/@quest2>\n[@quest2]\n#IF\n#ACT\nSET [528] 1\nCLOSE\nBREAK\n\n\n[@MAIN-3]\n#IF\nCHECK [1144] 1\n#SAY\n幻影蜘蛛已除？好！既然你有这份本事，我便把知道的都告诉你。\n<偷走圣剑的恶人是谁？/@next_quest>\n#ELSESAY\n先去林间小路除掉一只幻影蜘蛛。办到了，我再与你细说。\n\n<关闭/@exit>\n[@next_quest]\n#IF\n#SAY\n那人的身世早已无从查考。只听说前任道长见他因重罪逃亡，心生怜悯，\n收留了他。谁知他竟恩将仇报，盗走本派至宝，就此失踪。\n<能告诉我圣剑是什么吗？/@next_quest1>\n[@next_quest1]\n#IF\n#SAY\n圣剑丢失后，相关典籍也散失了，我知道的并不多。传说它能呼风唤龙，\n可也许是门人痛失至宝，不免言过其实罢了。\n<能告诉我圣剑在哪里吗？/@next_quest2>\n[@next_quest2]\n#IF\n#SAY\n前任道长说，盗剑者穿过林间小路，去了赤月峡谷。后来不少英雄前去追捕，\n却无一归来。我曾占星探查，谷中盘踞着一个极强的恶魔，恐怕与此事脱不了干系。\n<明白了，感谢解答/@next_quest3>\n[@next_quest3]\n#IF\n#SAY\n妖魔未占赤月峡谷时，那里盛产翡翠水晶。玉杖注入异力，便会生出道术结界，\n唯有蕴含特殊道力的翡翠水晶可作钥匙，且须高明的道士亲手炼制。\n昔日前去追捕的人，或许用水晶留下过记号，你要留心。\n<关闭/@exit>\n#ACT\nSET [529] 1\n\n\n[@MAIN-1]\n#SAY\n老夫姓裴，在本派修道多年。见你年少有为，倒叫我想起当年那位名盗燕离。\n他的故事，说来至今还叫人热血翻涌。你若有兴致，老夫便讲与你听。\n<聆听/@hear> 这个故事\n<跳过/@nohear> 这个故事\n[@nohear]\n往事早已如烟，再提又有什么用？请回吧。\n<再问往事/@pre_hear>\n<告辞/@exit>\n[@pre_hear]\n还想听那个故事？罢了，你若执意想听，我便再说一遍。\n<听故事/@next>\n[@hear]\n你这孩子，总对自己出生前的旧事好奇。我就把还记得的事情告诉你。\n<继续/@next>\n[@next]\n大约是九十年前，我还只是二十出头的年轻人。别看年纪轻，我那时的道术已经能排进前十了，\n此话可不假。\n<继续/@next1>\n[@next1]\n当年比奇省盛传，有个名叫燕离的恶人，接连盗走了各大道门的秘籍与珍宝。\n<继续/@next2>\n[@next2]\n失窃的门派越来越多，众英雄便商议设局捉他。可我们都轻敌了，\n谁也没料到，他竟已练成那样高深的武功。\n<继续/@next3>\n[@next3]\n先前那批人没能抓住他，我们又召集了各派高手，终于在沃玛森林找到他的踪迹。\n你且听仔细。\n<继续/@next4>\n[@next4]\n十四位英雄将他团团围住，他却毫无惧色。我们劝他束手就擒，\n他始终不答，一场恶斗就此开始。\n<继续/@next5>\n[@next5]\n他武功高强，我们又各自为战，始终拿不下他。我便决定与他单独一战，\n众人退开，只剩我与他交手。\n<继续/@next6>\n[@next6]\n恶战过后，我身受重伤，却也伤了他的腿。见他连站立都困难，\n我稍一松懈，他竟施展绝技腾空遁去。我们循着血迹追赶，终究没能找到他。\n<继续/@next7>\n[@next7]\n燕离消失，秘籍也随他失踪。有人传言，是某一门派为了独占秘籍将他藏了起来。\n各派因此争斗十年，始终没有找到线索，最后不了了之。\n<继续/@next8>\n[@next8]\n从那以后，再没人见过燕离，本以为会成为永远的谜。可近日有人在林间小路发现了一处大洞穴，\n传说他当年盗走的秘籍就藏在那里。\n<继续/@next9>\n[@next9]\n洞内强敌众多，擅入恐有性命之忧。我虽已年老，终究还是白日门的长者，\n这件事不能坐视不理。\n<继续/@next10>\n[@next10]\n#IF\n#SAY\n故事已讲完，去吧。\n<好的/@exit>\n[Quests]\n-143\n144\n-144\n145\n-145\n146\n"
+    },
+    {
+      "File": "Envir/NPCs/SerpentValley/VulnerableSon.txt",
+      "Before": "443A849F2B52E19F33FF88F7F8FF1C0D36D714C854E15AFEACCAFDA76B6FF262",
+      "After": "1B7EC98CE03076F8B14B56E9A2B930029920DBA33772F7993A3229A3342720E0",
+      "Text": "[@Main]\n#SAY\n求你救救我爹！他进矿洞寻宝，一直没回来……我好害怕。\n<关闭/@exit>\n[Quests]\n74\n-74\n75\n-75\n"
+    },
+    {
+      "File": "Envir/Drops/怪物规则/怪物-128.txt",
+      "Before": "A82443061195C513109271A69A61C20A88B4474FB31182293C14A5593A41A4D3",
+      "After": "F256A423042E43B8E38E8AE8C5646DE4BCBB55D889B2E04E8228D356D68B81CA",
+      "Text": "; MIR2-DROP-COMPOSE 1\n#INSERT [公共/金币/金币500-50.txt]\n#INSERT [公共/补给/(生命)药大与(魔力)药大-50.txt]\n; MIR2-MONSTER-RULES\n1/150 青铜剑\n1/150 短剑\n1/150 青铜斧\n1/350 凌风\n1/250 修罗\n1/350 武神剑\n1/250 三叉戟\n1/350 钩矛\n1/250 半月\n1/350 八荒\n1/150 锋利华剑\n1/250 疾速双刃\n1/350 铁双刃\n1/150 短弓\n1/150 白骨弓\n1/250 复合弓\n1/350 长弓\n1/250 轻战甲（男）\n1/250 轻战甲（女）\n1/400 蓝戒指\n1/500 黑戒指\n1/500 蛇眼戒指\n1/500 珍珠戒指\n1/750 硬手套\n1/500 魔法手镯\n1/500 铂金项链\n1/500 虎项链\n1/500 娜迦项链\n1/500 琥珀项链\n1/500 凤凰珠\n1/500 灯笼项链\n1/150 青铜头盔\n1/175 魔法头盔\n1/100 基本剑术\n1/200 攻杀剑术\n1/500 刺杀剑术\n1/100 火球术\n1/100 抗拒火环\n1/100 诱惑之光\n1/200 大火球\n1/200 地狱火\n1/200 雷电术\n1/200 瞬息移动\n1/250 爆裂火焰\n1/250 火墙\n1/500 疾光电影\n1/100 治愈术\n1/100 精神力战法\n1/100 施毒术\n1/200 灵魂火符\n1/200 召唤骷髅\n1/250 隐身术\n1/250 集体隐身术\n1/250 幽灵盾\n1/500 心灵启示\n1/500 神圣战甲术\n1/100 致命剑术\n1/200 双重斩\n1/250 疾风步\n1/500 闪身\n1/100 专注\n1/200 直射\n1/400 双重射击\n1/200 冥想\n1/1000 元素箭\n1/150 爆炸陷阱\n1/250 召唤吸血蜘蛛\n1/700 后跳\n1/500 延迟爆炸\n1/5 僵尸眼 Q\n1/5 稀有铜矿石 Q\n1/2 比奇传说(1) Q\n1/2 比奇传说(2) Q\n1/2 比奇传说(3) Q\n"
+    },
+    {
+      "File": "Envir/Drops/怪物规则/怪物-134.txt",
+      "Before": "A03245B3464CFBAA05AF28F533A6CD68E8A58D58A3D6B08A3F3AEBBA04E1EE2F",
+      "After": "62EA5F3400369A8EF28421AE7EBDC5BD3961E23BF987D0A6EB8B4272B918B11F",
+      "Text": "; MIR2-DROP-COMPOSE 1\n#INSERT [公共/金币/金币500-50.txt]\n#INSERT [公共/补给/(生命)药大与(魔力)药大-50.txt]\n; MIR2-MONSTER-RULES\n1/2 比奇传说(1) Q\n1/2 比奇传说(2) Q\n1/2 比奇传说(3) Q\n"
+    },
+    {
+      "File": "Envir/Drops/怪物规则/怪物-322.txt",
+      "Before": "C8F9B4A11B6E38CA5509FB331A330F39E1B00F85AA4F15DA5E94E18C50FCEF78",
+      "After": "F998B047085A2746104D5C942938E862E307C5931E578E1EBA81E26C4D0A6D67",
+      "Text": "; MIR2-DROP-COMPOSE 1\n#INSERT [公共/金币/金币5000-50.txt]\n#INSERT [公共/补给/疗伤药-50.txt]\n; MIR2-MONSTER-RULES\n1/20 魔猿油 Q\n1/2 赤月碎片 Q\n"
+    },
+    {
+      "File": "Envir/Quests/HolySword/8.txt",
+      "Before": "5D067189164142EF9460B30CBD61829FC0E5994BA4DD7D792A0CE6AE5A10D444",
+      "After": "321C8D652ED93A83829C6B6595355DF02B362035339EFE2960B2F332B334CDC7",
+      "Text": "[@Description]\n要得到{邪恶心脏/LightSteelBlue}，就得猎杀{灰毛魔猿/Crimson}。先往第五层走，朝着{诸王房间(赤月恶魔)/Yellow}，在坐标182:179处走进角落，便能穿过暗门。\n[@TaskDescription]\n击杀{灰毛魔猿/Crimson}，寻找{邪恶心脏/LightSteelBlue}。\n[@Completion]\n\n[@KillTasks]\n\n[@ItemTasks]\nEvilApeHeart 1\n\n[@FlagTasks]\n\n[@CarryItems]\n\n[@FixedRewards]\n\n[@SelectRewards]\n\n[@ExpReward]\n50000000\n\n[@GoldReward]\n\n// Pickup - BigTaoist D10061 11 16\n// Hand In - BigTaoist D10061 11 16"
+    },
+    {
+      "File": "Envir/Drops/怪物规则/怪物-132.txt",
+      "Before": "A03245B3464CFBAA05AF28F533A6CD68E8A58D58A3D6B08A3F3AEBBA04E1EE2F",
+      "After": "3F4741A4A675EAF8475E973130FCD7ABA74B58EA20410F619DFEB7F24A291D11",
+      "Text": "; MIR2-DROP-COMPOSE 1\n#INSERT [公共/金币/金币500-50.txt]\n#INSERT [公共/补给/(生命)药大与(魔力)药大-50.txt]\n; MIR2-MONSTER-RULES\n1/2 失窃金 Q\n"
+    },
+    {
+      "File": "Envir/Quests/WasteLand/Red Cave/2.txt",
+      "Before": "E948BE82AC4C4117E3CA87297CC7BB33A04E084CF9A452C97A275CAD8AA8D773",
+      "After": "2CE7A8366803C278C1E604406A8DB7380CAF5FB9C197C735E76F340B62E0F532",
+      "Text": "[@Description]\n辛苦你了。不过，{赤红洞穴/Yellow}里还有{食梦妖/Crimson}和{噬魂妖/Crimson}在游荡。它们能困住行人的脚步，害得大家寸步难行。能再帮我们清理一番吗？\n[@TaskDescription]\n前往{赤红洞穴/Yellow}，消灭3只{食梦妖/Crimson}和{噬魂妖/Crimson}。\n[@Completion]\n\n[@KillTasks]\nDreamDevourer 3\nDarkDevourer 3\n\n[@ItemTasks]\n\n[@CarryItems]\n\n[@FixedRewards]\nBoxofHolyWater1\n\n[@SelectRewards]\n\n[@ExpReward]\n105000\n[@GoldReward]\n60000"
+    },
+    {
+      "File": "Envir/Quests/SerpentValley/Village/4.txt",
+      "Before": "811C1FB7AA8F14239D21604FD4A358C62524CE82FD24900541AAB43371B6C26E",
+      "After": "04665D3E8ADC4DB43038B6105A4A153E79A79D164822731F2B5577FAAFA91D9D",
+      "Text": "[@Description]\n我才搬来，没想到这里满地都是蛇！一想到床底下可能盘着一条，\n我就睡不着觉。\n[@TaskDescription]\n消灭10只{红蛇/Crimson}和{虎蛇/Crimson}。\n[@Completion]\n\n[@KillTasks]\nTigerSnake 10\nRedSnake 10\n\n[@ItemTasks]\n\n[@CarryItems]\n\n[@FixedRewards]\n\n[@SelectRewards]\n轻战甲（男）\n轻战甲（女）\n\n[@ExpReward]\n10000\n\n[@GoldReward]\n250\n\n// Pickup - Merchant_Robert 2 505 479\n// Hand In - Merchant_Robert 2 505 479"
+    },
+    {
+      "File": "Envir/Quests/PrajnaIsland/PIVillage/1.txt",
+      "Before": "60D3409B49B830C8AF4F43C3DF342317BD39169A8C520DCA35884E0B56788522",
+      "After": "C3463A6B90DEE13677A624FF84565419EEFBA3293E08CE3E79E9769336B0B0F8",
+      "Text": "[@Description]\n被{红蛇/Crimson}咬伤了？快告诉{任货郎/LimeGreen}，要救人，就得取{红蛇/Crimson}的牙齿配药。事不宜迟，赶紧去猎杀{红蛇/Crimson}吧！\n[@TaskDescription]\n收集{红蛇牙齿/LightSteelBlue}，用来配制解药。\n[@Completion]\n\n[@KillTasks]\n\n[@ItemTasks]\nRedSnakeTeeth 1\n\n[@CarryItems]\n\n[@FixedRewards]\nBoxofHolyWater1 3\n\n[@SelectRewards]\n\n[@ExpReward]\n12000\n\n[@GoldReward]\n300\n\n// Pickup - \n// Hand In - Merchant_Robert 2 505 479"
+    },
+    {
+      "File": "Envir/Quests/WoomyonWoods/TaoistVillage/Tao Village/10.txt",
+      "Before": "9FC3DC3A1F3F6DC532E9B17C7E104FB4523D3DB353AC7B0371649197998FF609",
+      "After": "43968F45D1FDCE3008DCFC8698800AA188365882A690BFFA93F584C5D12F2195",
+      "Text": "[@Description]\n讨伐令已经下来了，这一趟就有劳你了。\n[@TaskDescription]\n消灭4只{钢牙蜘蛛/Crimson}、5只{幻影蜘蛛/Crimson}、5只{花吻蜘蛛/Crimson}和5只{天狼蜘蛛/Crimson}。\n[@Completion]\n\n[@KillTasks]\nGangSpider 4\nRootSpider 5\nLureSpider 5\nGreatSpider 5\n\n[@ItemTasks]\n\n[@CarryItems]\n\n[@FixedRewards]\n\n[@SelectRewards]\n重战甲（男）\n重战甲（女）\n魔法长袍（男）\n魔法长袍（女）\n灵魂战甲（男）\n灵魂战甲（女）\n圣物战甲（男）\n圣物战甲（女）\n轻皮战甲（男）\n轻皮战甲（女）\n\n[@ExpReward]\n71000\n\n[@GoldReward]\n7100"
+    },
+    {
+      "File": "Envir/Quests/WoomyonWoods/TaoistVillage/Tao Village/16.txt",
+      "Before": "C8104AFFFA54D7D4B507AB45195FAD201588632A77041CD0C1C6E7298DDE6D2F",
+      "After": "B117C6ED984FF4A2B7145504B22CD072E89DFD275663725FD2337199D8F34254",
+      "Text": "[@Description]\n书找回来了？太好了！让我瞧瞧……还好，一点也没损坏。\n[@TaskDescription]\n把{般若历史/LightSteelBlue}交还给{安村长/LimeGreen}，他在{般若岛/Yellow}等着呢。\n[@Completion]\n\n[@KillTasks]\n\n[@ItemTasks]\n\n[@CarryItems]\nPrajnaHistory 1\n\n[@FixedRewards]\n\n[@SelectRewards]\n铁战甲（男）\n铁战甲（女）\n法师长袍（男）\n女巫长袍（女）\n珍珠战甲（男）\n珍珠战甲（女）\n远古战甲（男）\n远古战甲（女）\n淬炼战甲（男）\n淬炼战甲（女）\n\n[@ExpReward]\n39120\n\n[@GoldReward]\n1500\n\n// Pickup - LeadTrainer 1002 11 8\n// Hand In - "
+    }
+  ]
+}

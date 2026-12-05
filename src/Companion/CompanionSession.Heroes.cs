@@ -69,8 +69,8 @@ public sealed partial class CompanionSession
         {
             if (!CompanionHeroRules.Usable(item, hero.Class, hero.Gender, hero.Level) ||
                 item.UniqueID==Knowledge.Goal?.AppraisalItemId && EquipmentAppraisal.Pending(item)) continue;
-            var slot = CompanionInventoryRules.UpgradeSlot(item, hero.Equipment, hero.Class, CompanionInventoryRules.Caster(hero.Magics.Select(magic => magic.Spell)));
-            if (slot >= 0 && item.CurrentDura > 0)
+            var slot = CompanionInventoryRules.UpgradeSlot(item, hero.Equipment, hero.Class, CompanionInventoryRules.Caster(hero.Magics.Select(magic => magic.Spell)), state.EquipmentSets);
+            if (slot >= 0 && item.CurrentDura > 0 && (item.Info.Type is ItemType.Torch or ItemType.Amulet || ClientAutoEquip.IsUpgrade(state, item, slot, hero: true)))
             {
                 await Asset(new C.EquipItem { Grid = MirGridType.HeroInventory, UniqueID = item.UniqueID, To = slot }, "hero-equip", item.UniqueID);
                 return true;

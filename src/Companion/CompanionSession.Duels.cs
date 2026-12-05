@@ -18,6 +18,10 @@ public sealed partial class CompanionSession
     private async Task ConsiderDuel(Actor challenger, long now)
     {
         if (!CanDuel(challenger)) return;
+        if (PkInspection(challenger, now) == null)
+        { pendingDuelInspection = challenger.Id; pendingDuelInspectUntil = now + 2500; await InspectPk(challenger, now); return; }
+        if (CompanionPkRules.Assess(state, Profile.Traits, challenger, PkInspection(challenger, now), false, false).Decision != CompanionPkDecision.Fight)
+        { await Say("对方实力或我当前状态不适合切磋，这次先准备装备和补给。"); return; }
         if (duelContext.Length > 0) return;
         if (Profile.LlmMode != 2 || now < nextDuelSuggestion)
         {
@@ -39,10 +43,17 @@ public sealed partial class CompanionSession
     }
     private async Task PendingDuel(long now)
     {
+        if (pendingDuelInspection != 0)
+        {
+            var pending = state.Actors.GetValueOrDefault(pendingDuelInspection);
+            if (pending == null || !CanDuel(pending) || now >= pendingDuelInspectUntil) pendingDuelInspection = 0;
+            else if (PkInspection(pending, now) != null) { pendingDuelInspection = 0; await ConsiderDuel(pending, now); }
+            return;
+        }
         if (duelContext.Length == 0 || !duelAnswered && now < duelDeadline) return;
         var choice = Profile.LlmMode == 2 ? duelChoice : ""; duelContext = "";
         var challenger = state.Actors.GetValueOrDefault(challengerId);
-        if (challenger == null || !CanDuel(challenger))
+        if (challenger == null || !CanDuel(challenger) || CompanionPkRules.Assess(state, Profile.Traits, challenger, PkInspection(challenger, now), false, false).Decision != CompanionPkDecision.Fight)
         { await report(new("llm-outcome", Profile.Id, "未采用", "切磋决策", "切磋对象、生命或权限已改变。")); return; }
         if (choice == "accept-duel" || choice.Length == 0 && Profile.Traits.Aggression >= 60) await AcceptDuel(challenger, now);
         else await Say("这次先不切磋，我先准备装备和补给。");

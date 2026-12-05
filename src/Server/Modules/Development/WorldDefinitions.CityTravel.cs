@@ -100,7 +100,10 @@ public sealed partial class WorldDefinitions
                 AddTravel(script, $"GO{i}", field.MapId, field.Landing, "FIELD", field.Gold);
             }
             var path = ScriptPath(stop.Name);
-            return (Path: path, Before: File.Exists(path) ? File.ReadAllText(path) : null, Content: script.ToString());
+            var content = script.ToString();
+            if (World.EquipmentSets.Sets.Any(set => set.Name == "沃玛战装"))
+                content = ClassicWorldCopy.TravelGuide(ClassicWorldCopy.Rewrite(content, ChineseWorldText.Load()), World.EquipmentSets);
+            return (Path: path, Before: File.Exists(path) ? File.ReadAllText(path) : null, Content: content);
         }).Where(s => s.Before != s.Content).ToArray();
         if (scripts.Length == 0) return (0, new { npcs = 0, scripts = 0 });
         var previous = World.NPCIndex;

@@ -34,9 +34,12 @@ internal static class CompanionDevelopmentChecks
         check(CompanionSafety.LowHealth(50000000,100000000,15),"大生命值撤退计算溢出");
         var bow=new UserItem(new ItemInfo{Index=351,Type=ItemType.Weapon,Price=100,Durability=1000,Stats=new Stats{[Stat.MaxMC]=10}}){UniqueID=351,CurrentDura=1000};
         var backup=new UserItem(new ItemInfo{Index=352,Type=ItemType.Weapon,Price=100,Durability=1000,Stats=new Stats{[Stat.MaxMC]=9}}){UniqueID=352,CurrentDura=1000};
-        var sword=new UserItem(new ItemInfo{Index=353,Type=ItemType.Weapon,Price=100,Durability=1000,Stats=new Stats{[Stat.MaxDC]=20}}){UniqueID=353,CurrentDura=1000};
+        var sword=new UserItem(new ItemInfo{Index=353,Type=ItemType.Weapon,Price=100,Durability=1000,Stats=new Stats{[Stat.MaxDC]=10}}){UniqueID=353,CurrentDura=1000};
         check(CompanionInventoryRules.SurplusWeapons([backup,sword],bow,MirClass.Archer,MirGender.Male,18,true,new HashSet<int>()).Select(i=>i.UniqueID).SequenceEqual(new[]{353UL}),
-            "弓箭手原射击使用MC，减负却保留DC武器并出售正确备弓");
+            "弓手低攻击武器挤掉了更高评分的技能箭备弓");
+        sword.Info.Stats[Stat.MaxDC] = 20;
+        check(CompanionInventoryRules.SurplusWeapons([backup,sword],bow,MirClass.Archer,MirGender.Male,18,true,new HashSet<int>()).Select(i=>i.UniqueID).SequenceEqual(new[]{352UL}),
+            "弓手减负忽略普射DC，没有保留更高综合评分的备装");
         foreach (var name in new[] { PetCompanions.PetFragment, PetCompanions.MountFragment })
         {
             var fragment = new UserItem(new ItemInfo { Index = 990, Name = name, Type = ItemType.CraftingMaterial, Weight = 1, Price = 10, StackSize = 999 }) { Count = 80 };

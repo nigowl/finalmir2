@@ -44,6 +44,12 @@ public static class DevelopmentModule
             if (result.Added + result.Listed > 0) await runtime.Restart(CancellationToken.None);
             return result;
         });
+        group.MapPost("/repair-water/prepare", async (GameRuntime runtime, WorldDefinitions definitions, SqliteDatabaseStorage storage, CancellationToken token) =>
+        {
+            var result = await runtime.Invoke(() => definitions.PrepareRepairWater(storage), token);
+            if (result.Added + result.Listed > 0) await runtime.Restart(CancellationToken.None);
+            return result;
+        });
         group.MapPost("/appraisal-scroll/prepare", async (GameRuntime runtime, WorldDefinitions definitions, SqliteDatabaseStorage storage, CancellationToken token) =>
         {
             var result = await runtime.Invoke(() => definitions.PrepareAppraisalScroll(storage), token);

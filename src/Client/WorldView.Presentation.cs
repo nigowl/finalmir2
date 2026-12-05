@@ -10,6 +10,7 @@ public partial class WorldView
     {
         public readonly Actor Actor = actor;
         public SpriteImage? Body;
+        public float ItemScale = 1;
         public long ItemReadyAt = -1, RemovedAt = -1, DeathAction = -1, DeathStarted = -1, DeathSoundAction = -1, Footstep = -1, FootstepMotion = -1;
         public bool DeathReady, DeathSoundPending;
     }
@@ -119,9 +120,21 @@ public partial class WorldView
     private void DrawGroundItem(Actor actor, Vector2 position, long now)
     {
         var entry = VisualState(actor);
-        if (entry.Body == null && Assets.Sprite("DNItems", actor.Image) is { } image)
-        { entry.Body = image; entry.ItemReadyAt = now; }
+        if (entry.Body == null)
+        {
+            var image = Assets.Sprite("DNItems", actor.Image);
+            // 原灯笼等只有物品图，确认落地帧确实为空后才缩用原图，避免抢先替换仍在下载的正常落地图。
+            if (image == null && Assets.PrepareSprite("DNItems", actor.Image))
+            {
+                image = Assets.Sprite("Items", actor.Image);
+                if (image != null) entry.ItemScale = Mathf.Min(1, 24 / Mathf.Max(image.Size.X, image.Size.Y));
+            }
+            if (image != null) { entry.Body = image; entry.ItemReadyAt = now; }
+        }
         if (entry.Body is { } item)
-            DrawTexture(item.Texture, position + (new Vector2(48, 32) - item.Size) / 2, new Color(1, 1, 1, GroundItemOpacity(actor, now)));
+        {
+            var size = item.Size * entry.ItemScale;
+            DrawTextureRect(item.Texture, new Rect2(position + (new Vector2(48, 32) - size) / 2, size), false, new Color(1, 1, 1, GroundItemOpacity(actor, now)));
+        }
     }
 }

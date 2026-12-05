@@ -28,14 +28,14 @@ internal static class EquipmentSetFixture
                 var model = world.ItemInfoList.First(item => item.Type == type && !item.IsFishingRod);
                 var info = new ItemInfo { Index = ++world.ItemIndex, Name = "套装试炼" + type.ToLocalizedString(), Type = type,
                     Shape = model.Shape, Image = model.Image, Durability = 10000, RequiredClass = RequiredClass.None, RequiredGender = RequiredGender.None, Weight = 0 };
-                world.ItemInfoList.Add(info); items.Add(info.Index);
-                foreach (var slot in EquipmentSets.Slots.Where(slot => EquipmentSets.Type(slot) == type))
+                world.ItemInfoList.Add(info); if (EquipmentSets.Supports(info)) items.Add(info.Index);
+                foreach (var slot in EquipmentSets.Slots.Append(EquipmentSlot.Weapon).Where(slot => EquipmentSets.Type(slot) == type))
                 { role.Equipment[(int)slot] = world.CreateFreshItem(info); hero.Equipment[(int)slot] = world.CreateFreshItem(info); }
             }
             foreach (var map in world.MapInfoList) map.Respawns.Clear();
             world.SaveDB(); world.SaveAccounts();
             File.WriteAllText(Path.Combine(paths.Data, "set-items.json"), System.Text.Json.JsonSerializer.Serialize(items));
-            Console.WriteLine("PASS 隔离套装夹具：普通账户、人物/英雄各7件独立编号、空地图和真实原TCP穿脱。");
+            Console.WriteLine("PASS 隔离套装夹具：普通账户、人物/英雄各6件套及独立武器、空地图和真实原TCP穿脱。");
         }
         finally { DatabaseStorage.Current = null; }
     }

@@ -23,7 +23,7 @@ public partial class Main
     private void UpdateAutomaticCombatSubscription()
     {
         if (!HandshakeReady || State.User == null || !Assets.SupportsAutomaticCombat) return;
-        var enabled = autoBattleEnabled && (preferences.AutoRetaliate || preferences.AttackPlayers || preferences.SkipOwnedMonsters);
+        var enabled = State.CurrentAttackMode != AttackMode.Peace || autoBattleEnabled && (preferences.AutoRetaliate || preferences.AttackPlayers || preferences.SkipOwnedMonsters);
         if (automaticCombatSubscribed == enabled) return;
         Send(new C.AutomaticCombatRequest { Enabled = enabled }); automaticCombatSubscribed = enabled;
     }
@@ -127,7 +127,7 @@ public partial class Main
 
     private void AutomationPacket(Packet packet)
     {
-        if (packet is S.UserInformation and not S.HeroInformation or S.Disconnect or S.LogOutSuccess or S.ReturnToLogin)
+        if (packet is S.UserInformation and not S.HeroInformation or S.ChangeAMode or S.Disconnect or S.LogOutSuccess or S.ReturnToLogin)
         { automaticCombatSubscribed = null; UpdateAutomaticCombatSubscription(); }
         pickup.Apply(packet);
         if (packet is S.UserInformation and not S.HeroInformation or S.MapChanged or S.Death or S.Disconnect or S.LogOutSuccess or S.ReturnToLogin) { autoPickupTarget = 0; pickupNotice = false; }

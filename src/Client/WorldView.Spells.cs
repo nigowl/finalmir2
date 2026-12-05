@@ -55,6 +55,13 @@ public partial class WorldView
             AddEffect(new("Magic2", 160, 15, 1000), target, destination, launch);
     }
 
+    internal void TeleportOut(Packet packet)
+    {
+        if (packet is S.ObjectTeleportOut p && State.Actors.TryGetValue(p.ObjectID, out var actor) && CompanionPetPresentation.IsPet(actor))
+            foreach (var clip in OriginalSpellEffects.Casting(Spell.Teleport, actor.Direction))
+                AddEffect(clip, 0, actor.Location, Environment.TickCount64);
+    }
+
     internal void SpellPacket(Packet packet)
     {
         CombatTextPacket(packet);
@@ -62,6 +69,9 @@ public partial class WorldView
         if (packet is S.ObjectSpell groundSound) RequestSound(OriginalSoundRules.GroundSound(groundSound.Spell, groundSound.Param), groundSound.Location);
         switch (packet)
         {
+            case S.ObjectTeleportIn p when State.Actors.TryGetValue(p.ObjectID, out var pet) && CompanionPetPresentation.IsPet(pet):
+                foreach (var clip in OriginalSpellEffects.Object(SpellEffect.Teleport, pet.Direction, 0)) AddEffect(clip, 0, pet.Location, now);
+                break;
             case S.SetConcentration p when p.Enabled && !p.Interrupted && State.Me is { } me: RequestSound(21290, me.Location); break;
             case S.RangeAttack p when State.User != null: ShowSpell(p.Spell, State.User.ObjectID, p.TargetID, p.Target); break;
             case S.ObjectRangeAttack p when p.ObjectID != State.User?.ObjectID && State.Actors.GetValueOrDefault(p.ObjectID)?.Kind == ObjectType.Player:

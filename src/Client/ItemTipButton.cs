@@ -102,6 +102,17 @@ public partial class ItemTooltip : ScrollContainer
     {
         HorizontalScrollMode = ScrollMode.Disabled;
         MouseFilter = MouseFilterEnum.Stop;
+        var bar = GetVScrollBar();
+        bar.CustomMinimumSize = new Vector2(4, 0);
+        bar.MouseDefaultCursorShape = CursorShape.PointingHand;
+        using var empty = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
+        var noArrow = ImageTexture.CreateFromImage(empty);
+        foreach (var icon in new[] { "increment", "increment_highlight", "increment_pressed", "decrement", "decrement_highlight", "decrement_pressed" })
+            bar.AddThemeIconOverride(icon, noArrow);
+        foreach (var (state, colour) in new[] { ("scroll", "211c14"), ("grabber", "8e7750"), ("grabber_highlight", "bca06c"), ("grabber_pressed", "d5bb83") })
+            bar.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = new Color(colour),
+                ContentMarginLeft = 2, ContentMarginRight = 2, ContentMarginTop = state == "scroll" ? 0 : 9, ContentMarginBottom = state == "scroll" ? 0 : 9,
+                CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 });
         GetChild<Control>(0).MinimumSizeChanged += FitHeight;
         FitHeight();
         if (SourceControl != null) BeginLayout();

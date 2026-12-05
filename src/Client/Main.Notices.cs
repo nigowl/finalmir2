@@ -3,26 +3,28 @@ using Crystal.Native;
 
 public partial class Main
 {
+    private readonly ClientDurability durabilityWarnings = new();
     private VBoxContainer itemNotices = null!;
     private readonly List<(PanelContainer Panel, long Until)> itemNoticeRows = new();
 
     private void BuildItemNotices()
     {
         itemNotices = new VBoxContainer { Name = "ItemNotices", Size = new Vector2(220, 0), MouseFilter = MouseFilterEnum.Ignore };
-        itemNotices.AddThemeConstantOverride("separation", 4); game.AddChild(itemNotices);
+        itemNotices.AddThemeConstantOverride("separation", 1); game.AddChild(itemNotices);
     }
 
-    private void ShowItemNotice(string text, ChatType type)
+    internal void ShowItemNotice(string text, ChatType type)
     {
         if (itemNotices == null) return;
         if (itemNoticeRows.Count == 4)
         { itemNoticeRows[0].Panel.QueueFree(); itemNoticeRows.RemoveAt(0); }
         var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty { ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 4, ContentMarginBottom = 4 });
+        panel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty { ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 0, ContentMarginBottom = 0 });
         itemNotices.AddChild(panel);
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 3,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", ClientUi.Small); label.AddThemeColorOverride("font_color", ChatColour(type));
+        label.AddThemeFontSizeOverride("font_size", ClientUi.Small); label.AddThemeColorOverride("font_color", type switch { ChatType.System2 => ChatColour(type), ChatType.Hint => new Color("ff7070"), _ => Colors.White });
+        label.AddThemeConstantOverride("line_spacing", 0);
         label.AddThemeColorOverride("font_shadow_color", Colors.Black);
         label.AddThemeConstantOverride("shadow_offset_x", 1); label.AddThemeConstantOverride("shadow_offset_y", 1);
         panel.AddChild(label); itemNoticeRows.Add((panel, Environment.TickCount64 + 3000));

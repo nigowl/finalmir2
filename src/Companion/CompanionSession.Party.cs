@@ -11,19 +11,7 @@ public sealed partial class CompanionSession
     private async Task<bool> PartyAndPk(long now)
     {
         var user=state.User!;
-        var pk=Knowledge?.AllowPk==true&&Knowledge.NoFight==false&&!Knowledge.InSafeZone&&Profile.PkMode!="avoid";
-        Actor? opponent=null;var mode=AttackMode.Peace;
-        if(pk&&Profile.PkMode=="duel"&&now<duelUntil){opponent=state.Actors.GetValueOrDefault(duel);mode=AttackMode.Group;}
-        if(pk&&now<aggressorUntil){opponent=state.Actors.GetValueOrDefault(aggressor);mode=AttackMode.RedBrown;}
-        if(opponent!=null&&!opponent.Dead&&!opponent.Hidden&&!state.GroupMembers.Contains(opponent.Name)&&Distance(user.Location,opponent.Location)<=7)
-        {
-            if(attackMode!=mode){await connection.Send(new C.ChangeAMode{Mode=mode});nextAction=now+400;return true;}
-            await Status("对抗中",mode==AttackMode.RedBrown?"短时自卫，使用红褐模式":"已接受附近玩家的限时约战");
-            if(await CastAttack(opponent,now))return true;
-            if(Distance(user.Location,opponent.Location)<=1){await connection.Send(new C.Attack{Direction=Direction(user.Location,opponent.Location),Spell=Spell.None});nextAction=now+1200;return true;}
-            return await MoveTo(opponent.Location,1);
-        }
-        if(attackMode!=AttackMode.Peace){await connection.Send(new C.ChangeAMode{Mode=AttackMode.Peace});nextAction=now+300;return true;}
+        if (await HandlePk(now)) return true;
         if(Profile.AcceptGroup&&state.GroupMembers.Count>1)
         {
             if(await HealParty(now))return true;

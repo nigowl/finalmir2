@@ -82,7 +82,7 @@ public partial class Main : Control
         var address = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--server="))?[9..]
             ?? Environment.GetEnvironmentVariable("MIR2_SERVER") ?? "http://127.0.0.1:5080";
         _ = Connect(address);
-        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-npc-appearances" or "--verify-item-failures" or "--verify-companion-pets" or "--verify-list-polish" or "--verify-map-connections" or "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
+        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-equipment-automation" or "--verify-gameplay-recycle" or "--verify-classic-world" or "--verify-player-pk" or "--profile-client-gpu" or "--verify-client-efficiency" or "--verify-npc-appearances" or "--verify-item-failures" or "--verify-companion-pets" or "--verify-list-polish" or "--verify-map-connections" or "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-connection-busy" or "--verify-client-polish" or "--verify-city-travel" or "--verify-connection-failures" or "--verify-resource-startup" or "--verify-visual-fixes" or "--verify-locomotion" or "--verify-action-items" or "--verify-audio" or "--smoke" or "--verify-save" or "--reference-world" or "--verify-auto-login" or "--verify-ui" or "--verify-quest-ui" or "--verify-quest-teleport" or "--verify-public-services" or "--verify-storage-pages" or "--profile-actors" or "--verify-actors" or "--profile-motion" or "--verify-smooth" or "--verify-movement" or "--verify-automation" or "--verify-accounts" or "--verify-combat" or "--verify-npc-templates" or "--verify-shadows" or "--verify-item-ui" or "--verify-inventory" or "--verify-item-weight" or "--verify-npc-shop" or "--verify-class-selection"))
             AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--spell-effects" or "--class-combos")) AddChild(new NativeSpellSmoke { Client = this });
@@ -167,7 +167,7 @@ public partial class Main : Control
         var loginAction = ArtButton(frame, "Title", 320, 227, 81, "登录", () => Login(account.Text, password.Text), "登录"); loginAction.Size = new Vector2(48, 44);
         var register = ArtButton(frame, "Title", 323, 60, 176, "打开账号注册", OpenRegistration, "注册账号");
         var quit = ArtButton(frame, "Title", 329, 166, 176, "退出游戏", () => _ = Quit(), "退出游戏"); register.Size = quit.Size = new Vector2(100, ClientUi.ButtonHeight);
-        Text(login, "Godot 原生客户端 · 原 TCP 协议 · 原版资源按需缓存", 320, 520, 490);
+        Text(login, "重返玛法，再续传奇", 320, 520, 490);
         status = Text(login, "连接中…", 230, 712, 700);
         BuildAccountDialogs(); BuildConnectionDialog();
     }
@@ -297,7 +297,7 @@ public partial class Main : Control
     private bool ValidateCredentials(string id, string secret, Label? feedback = null)
     {
         feedback ??= status;
-        if (!HandshakeReady || !Connection.Connected) { feedback.Text = "尚未连接，请启动后端后重新连接。"; return false; }
+        if (!HandshakeReady || !Connection.Connected) { feedback.Text = "尚未连接到服务器，请稍后重试。"; return false; }
         if (!Regex.IsMatch(id, "^[A-Za-z0-9]{3,15}$") || !Regex.IsMatch(secret, "^[A-Za-z0-9]{5,15}$"))
         { feedback.Text = "账号须为3–15位，密码5–15位，均限英文字母或数字。"; return false; }
         return true;
@@ -317,7 +317,7 @@ public partial class Main : Control
         UpdateDisplay(delta);
         for (var handled = 0; handled < 1024 && Connection.Received.TryDequeue(out var packet); handled++)
         {
-            AudioItemPacket(packet); State.Apply(packet); Handle(packet); PacketReceived?.Invoke(packet);
+            AudioItemPacket(packet); World.TeleportOut(packet); State.Apply(packet); Handle(packet); PacketReceived?.Invoke(packet);
         }
         while (Connection.Errors.TryDequeue(out var error))
         {
@@ -336,6 +336,7 @@ public partial class Main : Control
             hudRefresh -= delta;
             if (hudRefresh <= 0) { UpdateHud(); RefreshSkillBar(); RefreshCompanionPortraits(); hudRefresh = .1; }
             if (revision != State.InventoryRevision) { RenderInventory(); RenderStorage(); RenderQuestBag(); RenderTrade(); RenderGuildStorage(); if (settingsDialog.Visible && itemRuleOwnedOnly.ButtonPressed) FillItemRuleRows(); revision = State.InventoryRevision; }
+            if (durabilityWarnings.Next(State, Environment.TickCount64) is { } warning) Log(warning, ChatType.Hint);
             ProcessAutoEquip(Environment.TickCount64);
             ProcessPublicShop(); ProcessQuestNavigation(); ProcessStorage(); ProcessQuests(); ProcessGroup(); ProcessTrade(); ProcessGuild(); ProcessGuildRally(); ProcessSocial(); ProcessAutomation(); ProcessActions(); ProcessFootsteps();
             ProcessNpc(); ProcessAppraisal(); ProcessInventoryOrganization(Environment.TickCount64);

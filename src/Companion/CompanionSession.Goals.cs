@@ -52,5 +52,5 @@ public sealed partial class CompanionSession
         await report(new("llm-outcome",Profile.Id,"已采用","目标建议",hint=="explore"?"实际发出沿公开出口探索的移动请求。":"实际发出当前合法目标的战斗/接近请求。"));
     }
     private void InvalidateSuggestions()
-    {goalContext="";goalHint="";llmContext="";llmReply="";duelContext="";}
+    {goalContext="";goalHint="";llmContext="";llmReply="";duelContext="";pendingDuelInspection=0;}
 }

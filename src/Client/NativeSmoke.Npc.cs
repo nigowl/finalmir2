@@ -39,9 +39,9 @@ public partial class NativeSmoke
         var samples = Client.FindChild("NpcText", true, false).FindChildren("NpcDialogueChoice", "HBoxContainer", true, false).OfType<HBoxContainer>().ToArray();
         if (samples.Length != 4 || samples[0].GetNode<RichTextLabel>("NpcLinkDetail").Text != "商店" ||
             samples[1].GetNode<RichTextLabel>("NpcLinkDetail").Text != "物品" ||
-            !samples[2].GetNode<RichTextLabel>("NpcLinkDetail").Text.Contains("[color=#e9c76f]比奇令牌[/color]") ||
+            samples[2].GetNode<RichTextLabel>("NpcLinkDetail").Text != "比奇令牌" ||
             samples[3].GetNode<RichTextLabel>("NpcLinkDetail").Size.Y <= 17 || samples[3].Size.X > 391)
-            throw new Exception("普通说明/关键物品颜色或长说明右侧换行错误。");
+            throw new Exception("非链接说明不是普通白字，或长说明右侧换行错误。");
         foreach (var sample in samples)
             if (Math.Abs(sample.GetNode<RichTextLabel>("NpcLinkDetail").Position.X - sample.GetChild<Control>(0).GetRect().End.X - 6) > .5f)
                 throw new Exception("长短操作与说明之间的间隔不一致。");
@@ -55,8 +55,8 @@ public partial class NativeSmoke
         var fees = flows[1].FindChildren("NpcLinkDetail", "RichTextLabel", true, false).Cast<RichTextLabel>().ToArray();
         if (cities.Length != 12 || cities.Select(button => button.GlobalPosition.Y).Distinct().Count() < 2 ||
             flows.Any(flow => flow.GetGlobalRect().End.X > scroll.GetGlobalRect().End.X) ||
-            fees.Length != 3 || fees.Any(label => !label.Text.StartsWith("[color=#e9c76f]")))
-            throw new Exception("多链接传送菜单未自动换行、越界或费用未单独高亮。");
+            fees.Length != 3 || fees.Any(label => label.Text.Contains("[color=", StringComparison.Ordinal)))
+            throw new Exception("多链接传送菜单未自动换行、越界或费用仍被高亮。");
         await Screenshot("npc-travel-text-layout");
         await ClickSelectionControl((LinkButton)Client.FindChild("NpcQuestLink", true, false));
         var questRows = Client.FindChild("QuestRows", true, false).GetChildren().OfType<Button>().ToArray();
@@ -77,9 +77,8 @@ public partial class NativeSmoke
             questRow.GetNode<RichTextLabel>("NpcLinkDetail").Text != "任务" ||
             !spacer.Visible || spacer.GetIndex() != questRow.GetIndex() - 1 ||
             content.FindChildren("*", "LinkButton", true, false).OfType<LinkButton>().Any(button => button.Text == "关闭") ||
-            npcText.Any(label => label.Text.Contains("/KHAKI}") || label.Text.Contains("-----")) ||
-            !npcText.Any(label => label.Text.Contains("[color=#") && label.Text.Contains("KHAKI") == false))
-            throw new Exception("NPC 正文的颜色/高亮、任务分组或关闭链接规范错误。");
+            npcText.Any(label => label.Text.Contains("/KHAKI}") || label.Text.Contains("-----") || label.Text.Contains("[color=")))
+            throw new Exception("NPC正文仍有高亮，或任务分组/关闭链接规范错误。");
         await Screenshot("npc-inline-quest");
         var shopLink = content.FindChildren("*", "LinkButton", true, false).OfType<LinkButton>()
             .FirstOrDefault(button => button.GetMeta("npc_caption", "").AsString().StartsWith("买入 ") || button.Text == "购买") ?? throw new Exception("NPC对白缺少商店入口。");

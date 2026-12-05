@@ -386,7 +386,7 @@ public sealed partial class GameState
                 if (User != null) { User.Level = p.Level; User.Experience = p.Experience; User.MaxExperience = p.MaxExperience; }
                 NotifyMessage($"等级提升至 {p.Level}", ChatType.LevelUp); break;
             case S.GainedGold p: if (User != null) { User.Gold += p.Gold; NotifyItemMessage($"获得金币 ×{p.Gold:N0}", ChatType.System2); } break;
-            case S.LoseGold p: if (User != null) { User.Gold -= p.Gold; NotifyItemMessage($"消耗金币 ×{p.Gold:N0}", ChatType.System2); } break;
+            case S.LoseGold p: if (User != null) { User.Gold -= p.Gold; NotifyItemMessage($"消耗金币 ×{p.Gold:N0}", ChatType.Hint); } break;
             case S.GainedItem p:
                 Bind(p.Item);
                 var gainedCount = p.Item.Count;
@@ -394,19 +394,19 @@ public sealed partial class GameState
                 NotifyItemMessage($"获得 {p.Item.Info?.FriendlyName ?? "物品"} ×{gainedCount}", ChatType.System2); InventoryRevision++; break;
             case S.DeleteItem p:
                 if (p.Count > 0 && User?.Inventory.Concat(User.QuestInventory).Concat(User.Equipment).Any(item => item?.UniqueID == p.UniqueID) == true)
-                    NotifyItemMessage($"扣除物品：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.System2);
+                    NotifyItemMessage($"扣除物品：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.Hint);
                 Remove(p.UniqueID, p.Count); break;
             case S.ItemActionFailure p: RememberItemFailure(p); break;
             case S.UseItem p:
-                if (p.Success) { NotifyItemMessage($"使用成功：{ItemName(p.UniqueID)}。", ChatType.System2); Remove(p.UniqueID, 1); }
+                if (p.Success) { NotifyItemMessage($"使用成功：{ItemName(p.UniqueID)}。", ChatType.Normal); Remove(p.UniqueID, 1); }
                 else NotifyMessage(ItemFailure(p.Grid, p.UniqueID, "使用未成功，服务端未提供原因，请稍后重试。"), ChatType.Hint);
                 break;
             case S.SellItem p:
-                if (p.Success) { NotifyItemMessage($"出售成功：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.System2); Remove(p.UniqueID, p.Count); }
+                if (p.Success) { NotifyItemMessage($"出售成功：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.Hint); Remove(p.UniqueID, p.Count); }
                 else NotifyMessage("出售失败，请检查物品限制、数量及 NPC 距离。", ChatType.Hint);
                 break;
             case S.DropItem p:
-                if (p.Success) { NotifyItemMessage($"丢弃成功：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.System2); Remove(p.UniqueID, p.Count); }
+                if (p.Success) { NotifyItemMessage($"丢弃成功：{ItemName(p.UniqueID)} ×{p.Count}。", ChatType.Hint); Remove(p.UniqueID, p.Count); }
                 else NotifyMessage("丢弃失败，请检查地图、物品绑定及角色状态。", ChatType.Hint);
                 break;
             case S.EquipItem p:
@@ -415,7 +415,7 @@ public sealed partial class GameState
                     var from = Array.FindIndex(User.Inventory, item => item?.UniqueID == p.UniqueID);
                     if (from >= 0 && p.To >= 0 && p.To < User.Equipment.Length)
                         (User.Inventory[from], User.Equipment[p.To]) = (User.Equipment[p.To], User.Inventory[from]);
-                    RefreshLooks(); InventoryRevision++; NotifyItemMessage($"穿戴成功：{ItemName(p.UniqueID)}。", ChatType.System2);
+                    RefreshLooks(); InventoryRevision++; NotifyItemMessage($"穿戴成功：{ItemName(p.UniqueID)}。", ChatType.Normal);
                 }
                 else NotifyMessage(ItemFailure(p.Grid, p.UniqueID, "穿戴未成功，服务端未提供原因，请稍后重试。"), ChatType.Hint);
                 break;
@@ -425,7 +425,7 @@ public sealed partial class GameState
                     var from = Array.FindIndex(User.Equipment, item => item?.UniqueID == p.UniqueID);
                     if (from >= 0 && p.To >= 0 && p.To < User.Inventory.Length)
                     { User.Inventory[p.To] = User.Equipment[from]; User.Equipment[from] = null; }
-                    RefreshLooks(); InventoryRevision++; NotifyItemMessage($"卸下成功：{ItemName(p.UniqueID)}。", ChatType.System2);
+                    RefreshLooks(); InventoryRevision++; NotifyItemMessage($"卸下成功：{ItemName(p.UniqueID)}。", ChatType.Normal);
                 }
                 else NotifyMessage("卸下失败，请检查背包空位、负重及当前状态。", ChatType.Hint);
                 break;
@@ -460,7 +460,7 @@ public sealed partial class GameState
                 InventoryRevision++; break;
             case S.ItemRepaired p:
                 var repaired = User?.Inventory.Concat(User.QuestInventory).Concat(User.Equipment).Concat(Hero?.Equipment ?? []).FirstOrDefault(i => i?.UniqueID == p.UniqueID);
-                if (repaired != null) { repaired.CurrentDura = p.CurrentDura; repaired.MaxDura = p.MaxDura; NotifyItemMessage($"修理成功：{repaired.Info?.FriendlyName}，耐久 {p.CurrentDura / 1000f:0.###}/{p.MaxDura / 1000f:0.###}。", ChatType.System2); }
+                if (repaired != null) { repaired.CurrentDura = p.CurrentDura; repaired.MaxDura = p.MaxDura; NotifyItemMessage($"修理成功：{repaired.Info?.FriendlyName}，耐久 {p.CurrentDura / 1000f:0.###}/{p.MaxDura / 1000f:0.###}。", ChatType.Normal); }
                 InventoryRevision++; break;
             case S.MoveItem p:
                 var grid = p.Grid == MirGridType.Storage ? Storage : p.Grid == MirGridType.Inventory ? User?.Inventory : null;

@@ -14,21 +14,26 @@ public static class CompanionInventoryRules
         return UpgradeSlot(potential, equipment, role, caster) >= 0;
     }
 
-    public static int UpgradeSlot(UserItem item, IReadOnlyList<UserItem?> equipment, MirClass role, bool caster)
+    public static int UpgradeSlot(UserItem item, IReadOnlyList<UserItem?> equipment, MirClass role, bool caster, EquipmentSetCatalog? sets = null)
     {
+        if (item?.Info == null || item.Count == 0 || item.Info.IsEquipment && item.Count != 1 || item.Info.Durability > 0 && item.CurrentDura == 0 || item.SealedInfo != null ||
+            item.RentalInformation != null || item.ExpireInfo?.ExpiryDate.ToUniversalTime() <= DateTime.UtcNow || !EquipmentScoring.Matches(item.Info, role)) return -1;
         if (item.Info.Type == ItemType.Mount)
             return equipment.Count > 13 && equipment[13] == null && item.CurrentDura > 0 ? 13 : -1;
         if (MagicBloodStone.IsStone(item.Info))
             return equipment.Count > 3 && MagicBloodStone.Remaining(equipment[3]) <= 600 &&
                 MagicBloodStone.Remaining(item) > MagicBloodStone.Remaining(equipment[3]) ? 3 : -1;
+        if (item.Info.Type == ItemType.Amulet) return equipment.Count > 9 && equipment[9] == null ? 9 : -1;
+        if (item.Info.Type == ItemType.Torch && equipment.Count > 3 && equipment[3] == null) return 3;
         int[] slots = item.Info.Type switch
         {
             ItemType.Weapon => [0], ItemType.Armour => [1], ItemType.Helmet => [2], ItemType.Torch => [3],
             ItemType.Necklace => [4], ItemType.Bracelet => [5, 6], ItemType.Ring => [7, 8],
             ItemType.Amulet => [9], ItemType.Belt => [10], ItemType.Boots => [11], ItemType.Stone => [12], _ => []
         };
-        return slots.Where(slot => slot < equipment.Count && (equipment[slot] == null || !MagicBloodStone.IsStone(equipment[slot]!.Info) &&
-                EquipmentValue(item, role, caster) > EquipmentValue(equipment[slot]!, role, caster)))
+        return slots.Where(slot => slot < equipment.Count && (!MagicBloodStone.IsStone(equipment[slot]?.Info) &&
+                (equipment[slot] == null || sets?.Sets.Any(set => set.Enabled && set.Items.Contains(equipment[slot]!.ItemIndex)) != true) &&
+                EquipmentScoring.Better(item, equipment[slot]!, role)))
             .OrderBy(slot => equipment[slot] == null ? int.MinValue : EquipmentValue(equipment[slot]!, role, caster))
             .DefaultIfEmpty(-1).First();
     }
@@ -54,20 +59,16 @@ public static class CompanionInventoryRules
             UpgradeSlot(item, equipment, role, Caster(learned)) >= 0 ? 1 : 0;
     }
 
-    public static int EquipmentValue(UserItem item, MirClass role, bool caster)
-    {
-        if (MagicBloodStone.IsStone(item.Info)) return MagicBloodStone.Remaining(item);
-        var attack = caster && role is MirClass.Wizard or MirClass.Archer ? Stat.MaxMC : caster && role == MirClass.Taoist ? Stat.MaxSC : Stat.MaxDC;
-        return item.Info.Stats[attack] * 5 + item.AddedStats[attack] * 5 + item.Info.Stats[Stat.MaxAC] * 2 + item.Info.Stats[Stat.MaxMAC] * 2 + item.Info.Stats[Stat.HP] / 5;
-    }
+    public static double EquipmentValue(UserItem item, MirClass role, bool caster) =>
+        MagicBloodStone.IsStone(item.Info) ? MagicBloodStone.Remaining(item) : EquipmentScoring.Value(item, role);
 
     public static UserItem[] StorageUnused(UserItem?[] inventory, UserItem?[] equipment, ISet<int> questItems,
         MirClass role, MirGender gender, int level, ISet<Spell> learned, bool caster)
     {
         var all = inventory.Where(item => item?.Info != null && item.Count > 0).Select(item => item!).ToArray();
-        bool Identity(UserItem item) => item.Info.RequiredClass.HasFlag((RequiredClass)(1 << (int)role)) && item.Info.RequiredGender.HasFlag((RequiredGender)(1 << (int)gender));
-        bool Usable(UserItem item) => CompanionSupplyRules.Usable(item.Info, role, gender, level) && item.CurrentDura > 0;
-        int Value(UserItem item) => EquipmentValue(item, role, caster);
+        bool Identity(UserItem item) => EquipmentScoring.Matches(item.Info, role) && item.Info.RequiredGender.HasFlag((RequiredGender)(1 << (int)gender));
+        bool Usable(UserItem item) => EquipmentScoring.Matches(item.Info, role) && CompanionSupplyRules.Usable(item.Info, role, gender, level) && item.CurrentDura > 0;
+        double Value(UserItem item) => EquipmentValue(item, role, caster);
         var reserves = all.Where(item => item.Info.IsEquipment && Usable(item)).GroupBy(item => item.Info.Type)
             .SelectMany(group => group.OrderByDescending(Value).ThenByDescending(item => item.CurrentDura)
                 .Take(group.Key is ItemType.Ring or ItemType.Bracelet ? 2 : 1)).Select(item => item.UniqueID).ToHashSet();
@@ -175,9 +176,8 @@ public static class CompanionInventoryRules
     {
         if (equipped?.Info?.Type != ItemType.Weapon) return [];
         var items = inventory.Where(item => item?.Info?.Type == ItemType.Weapon).Select(item => item!).ToArray();
-        bool Usable(UserItem item) => item.CurrentDura > 0 && CompanionSupplyRules.Usable(item.Info, role, gender, level);
-        var attack = caster && role is MirClass.Wizard or MirClass.Archer ? Stat.MaxMC : caster && role == MirClass.Taoist ? Stat.MaxSC : Stat.MaxDC;
-        int Value(UserItem item) => item.Info.Stats[attack] + item.AddedStats[attack];
+        bool Usable(UserItem item) => item.CurrentDura > 0 && EquipmentScoring.Matches(item.Info, role) && CompanionSupplyRules.Usable(item.Info, role, gender, level);
+        double Value(UserItem item) => EquipmentValue(item, role, caster);
         // 备装也可能是任务/强化物；先在全部可用武器中保留，再筛选能出售的普通余货。
         var backup = items.Where(Usable).OrderByDescending(Value).ThenByDescending(item => item.CurrentDura).FirstOrDefault();
         return items.Where(item => item.UniqueID != equipped.UniqueID && item != backup &&

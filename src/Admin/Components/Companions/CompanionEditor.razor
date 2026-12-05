@@ -28,7 +28,7 @@
     <MudTabPanel Text="社交与 PK">
         <MudCheckBox T="bool" Label="允许自主组队及接受组队邀请" @bind-Value="Profile.AcceptGroup" />
         <MudCheckBox T="bool" Label="启用有限事件聊天（无需 LLM）" @bind-Value="Profile.Chat" />
-        <MudSelect T="string" Margin="Margin.Dense" Variant="Variant.Outlined" Label="PK 倾向边界" @bind-Value="Profile.PkMode"><MudSelectItem T="string" Value="@("avoid")">回避</MudSelectItem><MudSelectItem T="string" Value="@("defend")">仅自卫</MudSelectItem><MudSelectItem T="string" Value="@("duel")">仅约战</MudSelectItem></MudSelect>
+        <MudSelect T="string" Margin="Margin.Dense" Variant="Variant.Outlined" Label="PK 倾向边界" @bind-Value="Profile.PkMode"><MudSelectItem T="string" Value="@("avoid")">回避</MudSelectItem><MudSelectItem T="string" Value="@("defend")">仅自卫</MudSelectItem><MudSelectItem T="string" Value="@("duel")">仅约战</MudSelectItem><MudSelectItem T="string" Value="@("aggressive")">主动对抗（量力）</MudSelectItem></MudSelect>
         <MudAlert Severity="Severity.Info">人格保留对抗偏好；不支持的战斗或交易能力以兼容报告为准，不会绕过地图与关系规则。</MudAlert>
     </MudTabPanel>
     <MudTabPanel Text="行会与攻城">

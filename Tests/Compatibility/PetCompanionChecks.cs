@@ -12,7 +12,7 @@ internal static class PetCompanionChecks
         {
             var type = PetCompanions.Type(family, level); var info = IntelligentCreatureInfo.GetCreatureInfo(type);
             check(PetCompanions.Family(type) == family && PetCompanions.Level(type) == level && info != null && info.AutoPickupEnabled && info.MinimalFullness == 0, "宠物模板/等级/自动拾取规则错误");
-            check(PetCompanions.PickupMilliseconds(type) == 1100 - level * 100 && PetCompanions.Bonus(type)[Stat.HP] == level * 10 && PetCompanions.Bonus(type)[Stat.MP] == level * 5, "等级速度和属性错误");
+            check(PetCompanions.PickupMilliseconds(type) * 2 == 1100 - level * 100 && PetCompanions.MoveMilliseconds(type) * 2 == 520 - level * 40 && PetCompanions.Bonus(type)[Stat.HP] == level * 10 && PetCompanions.Bonus(type)[Stat.MP] == level * 5, "等级速度和属性错误");
             var pet = new UserIntelligentCreature(type, 0) { petMode = IntelligentCreaturePickupMode.Automatic, CustomName = "原名字", Fullness = 7500 };
             using var bytes = new MemoryStream(); using var writer = new BinaryWriter(bytes); pet.Save(writer); bytes.Position = 0;
             var restored = new UserIntelligentCreature(new BinaryReader(bytes), Envir.Version, Envir.CustomVersion);

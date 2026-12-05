@@ -539,7 +539,18 @@ namespace Server.MirObjects
             if (PetCompanions.IsPet(PetType))
             {
                 var next = companionPath.NextStep(this, location, Envir.Time);
-                return next != null && Walk(Functions.DirectionFromPoint(CurrentLocation, next.Value));
+                if (next == null) return false;
+                if (CanMove && Functions.MaxDistance(CurrentLocation, location) > 5)
+                {
+                    // 瞬移前重新检查整段路径，不能沿跨帧缓存越过刚关闭的通道。
+                    var path = new Server.Helpers.FollowerPath();
+                    if (path.NextStep(this, location, Envir.Time) != null && path.Arrival is Point arrival && Teleport(CurrentMap, arrival))
+                    {
+                        ActionTime = MoveTime = Envir.Time + 600;
+                        return true;
+                    }
+                }
+                return Walk(Functions.DirectionFromPoint(CurrentLocation, next.Value));
             }
 
             bool inRange = Functions.InRange(location, CurrentLocation, 1);

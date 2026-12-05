@@ -5,7 +5,7 @@
     <MudTabs>
     <MudTabPanel Text="在线调度">
     <MudCheckBox T="bool" Label="启用本版本陪玩系统" @bind-Value="Settings.Enabled" />
-    <MudCheckBox T="bool" Label="允许短时自卫与明确约战（受角色配置和地图规则限制）" @bind-Value="Settings.AllowPk" />
+    <MudCheckBox T="bool" Label="允许自卫、约战与主动对抗（受角色配置和地图规则限制）" @bind-Value="Settings.AllowPk" />
     <MudGrid Spacing="2">
         <MudItem xs="6"><MudNumericField T="int" Margin="Margin.Dense" Variant="Variant.Outlined" Label="最多同时在线陪玩" Min="1" Max="100" @bind-Value="Settings.MaxOnline" /></MudItem>
         <MudItem xs="6"><MudNumericField T="int" Margin="Margin.Dense" Variant="Variant.Outlined" Label="真人预留连接名额" Min="1" Max="1000" @bind-Value="Settings.ReservePlayers" /></MudItem>

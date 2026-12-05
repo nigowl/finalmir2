@@ -440,6 +440,9 @@ namespace Server.MirObjects
                     UserItem temp;
                     switch (item.Info.Shape)
                     {
+                        case RepairWater.Shape:
+                            if (!TryRepairAllEquipment(reason => failure = reason)) { Receipt(); return; }
+                            break;
                         case 3: //BenedictionOil
                             if (!TryLuckWeapon(reason => failure = reason))
                             {

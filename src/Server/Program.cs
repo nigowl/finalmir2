@@ -9,6 +9,15 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRo
 var paths = new ProjectPaths(versionDirectory: builder.Configuration["Mir2:VersionDirectory"]);
 Directory.CreateDirectory(paths.Data);
 using var instanceLock = new FileStream(Path.Combine(paths.Data, ".server.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+if (args.Contains("--gameplay-world") || args.Contains("--classic-world") || args.Contains("--equipment-art") || args.Contains("--retire-equipment"))
+{
+    if (!File.Exists(paths.Database)) throw new FileNotFoundException("缺少已有版本数据库。", paths.Database);
+    Directory.SetCurrentDirectory(paths.World);
+    using var database = new SqliteDatabaseStorage(paths.Database); DatabaseStorage.Current = database;
+    try { Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(args.Contains("--gameplay-world") ? (object)GameplayWorldRevision.Apply(paths, database, args.Contains("--check")) : args.Contains("--retire-equipment") ? (object)EquipmentRetirement.Apply(paths, database, args.Contains("--check")) : args.Contains("--equipment-art") ? (object)ClassicWorldEquipmentArt.Apply(paths, database, args.Contains("--check")) : ClassicWorldRevision.Apply(paths, database, args.Contains("--check")))); }
+    finally { DatabaseStorage.Current = null; }
+    return;
+}
 if (args.Contains("--classic-equipment") || args.Contains("--armour-genders"))
 {
     if (args.Contains("--classic-equipment") && args.Contains("--armour-genders")) throw new ArgumentException("请分别执行装备经典化与衣服性别修正。");

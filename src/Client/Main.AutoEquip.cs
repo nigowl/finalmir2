@@ -67,7 +67,7 @@ public partial class Main
         var worn = subject.Equipment.ElementAtOrDefault(next.Slot);
         IEnumerable<string> changes = worn == null ? ItemPresentation.Stats(next.Item) : ItemPresentation.Comparison(next.Item, worn).Select(line => line.text);
         autoEquipDialog.DialogText = $"{(autoEquipForHero ? "英雄" : "角色")}「{subject.Name}」发现更好的「{next.Item.Info.FriendlyName}」。\n" +
-            string.Join("\n", changes.Take(5)) + "\n确认后穿戴，替下的装备放回背包。\n5秒后自动确认；取消后本次登录不再向此对象提示该件。";
+             $"{subject.Class.ToLocalizedString()}评分：{EquipmentScoring.Value(worn, subject.Class):0.##} → {EquipmentScoring.Value(next.Item, subject.Class):0.##}\n" + string.Join("\n", changes.Take(5)) + "\n确认后穿戴，替下的装备放回背包。\n5秒后自动确认；取消后本次登录不再向此对象提示该件。";
         autoEquipDialog.GetOkButton().Disabled = false; autoEquipDialog.GetOkButton().Text = "穿戴（5秒）";
         autoEquipDialog.PopupCentered();
     }

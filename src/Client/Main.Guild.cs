@@ -45,7 +45,7 @@ public partial class Main
         guildAccessHint = Text(guild, "", 368, 285, 204); guildAccessHint.Size = new Vector2(204, 64);
         guildAccessHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; guildAccessHint.VerticalAlignment = VerticalAlignment.Top;
         guildAccessHint.AddThemeFontSizeOverride("font_size", 10);
-        Button(guild, "离开行会", 368, 357, 204, () => ConfirmGuild("离开当前行会？原引擎将检查会长和战争规则。", LeaveGuild));
+        Button(guild, "离开行会", 368, 357, 204, () => ConfirmGuild("确定离开当前行会？会长需先转让职位，行会战争期间可能无法退出。", LeaveGuild));
         guildHint = Text(guild, "", 24, 402, 542); guildHint.Size = new Vector2(542, 18); guildHint.ClipText = true; guildHint.AddThemeFontSizeOverride("font_size", 10);
         guildNoticePage = new Control { Position = new Vector2(0, 60), Size = new Vector2(352, 342) }; guild.AddChild(guildNoticePage);
         guildNotice = new TextEdit { Position = new Vector2(13, 1), Size = new Vector2(322, 298), Editable = false, WrapMode = TextEdit.LineWrappingMode.Boundary }; guildNoticePage.AddChild(guildNotice);
@@ -191,7 +191,7 @@ public partial class Main
             guildTabs[page].SetPressedNoSignal(guildPage == page);
         }
         guildNoticePage.Visible = State.InGuild && guildPage == 0; guildMembersPage.Visible = State.InGuild && guildPage == 1; guildRanksPage.Visible = State.InGuild && guildPage == 2;
-        guildSummary.Text = State.Guild is { } g ? $"{g.GuildName}\n职位：{g.GuildRankName}\n等级：{g.Level}\n成员：{g.MemberCount}/{g.MaxMembers}\n经验：{g.Experience}/{g.MaxExperience}\n资金：{g.Gold:N0}\n\n!~内容 发送行会聊天" : "尚未加入行会。\n允许邀请后，由有招收权限的成员邀请你。\n\n满足原服条件后，可向行会管理员申请建会。";
+        guildSummary.Text = State.Guild is { } g ? $"{g.GuildName}\n职位：{g.GuildRankName}\n等级：{g.Level}\n成员：{g.MemberCount}/{g.MaxMembers}\n经验：{g.Experience}/{g.MaxExperience}\n资金：{g.Gold:N0}\n\n!~内容 发送行会聊天" : "尚未加入行会。\n允许邀请后，由有招收权限的成员邀请你。\n\n备齐建会所需的等级和材料后，可向行会管理员申请建会。";
         guildRecruitRow.Visible = State.HasGuildPermission(GuildRankOptions.CanRecruit);
         guildRecruit.Editable = guildRecruitRow.Visible;
         guildInviteToggle.Visible = !State.InGuild;
@@ -206,7 +206,7 @@ public partial class Main
         guildNoticeReadOnly.Visible = !editingGuildNotice && !State.HasGuildPermission(GuildRankOptions.CanChangeNotice);
         guildSaveNotice.Visible = editingGuildNotice && State.HasGuildPermission(GuildRankOptions.CanChangeNotice); guildSaveNotice.Disabled = savingGuildNotice || !guildNotice.Editable;
         guildReloadNotice.Visible = editingGuildNotice;
-        guildHint.Text = editingGuildNotice && !State.HasGuildPermission(GuildRankOptions.CanChangeNotice) ? "公告权限已取消，草稿已保留；可复制后放弃编辑。" : savingGuildNotice ? "公告正在保存…" : editingGuildNotice && string.Join('\n', State.GuildNotice) != guildNoticeBaseline ? "公告已有新版本；草稿已保留，请放弃后读取最新内容。" : "行会操作由原引擎检查职位、会长与战争规则。";
+        guildHint.Text = editingGuildNotice && !State.HasGuildPermission(GuildRankOptions.CanChangeNotice) ? "公告权限已取消，草稿已保留；可复制后放弃编辑。" : savingGuildNotice ? "公告正在保存…" : editingGuildNotice && string.Join('\n', State.GuildNotice) != guildNoticeBaseline ? "公告已有新版本；草稿已保留，请放弃后读取最新内容。" : "可用操作取决于你的职位权限，战争期间部分操作受限。";
         if (State.GuildInvitation.Length == 0) guildInvitation.Hide();
         else { guildInvitation.DialogText = $"{State.GuildInvitation} 邀请你加入行会，是否接受？"; if (!guildInvitation.Visible) guildInvitation.PopupCentered(); }
         if (guildMembersPage.Visible) RenderGuildMembers();

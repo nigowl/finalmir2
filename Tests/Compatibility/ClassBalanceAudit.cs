@@ -15,7 +15,7 @@ internal static class ClassBalanceAudit
         public override void Broadcast(Packet packet) { }
     }
 
-    internal static void Run(ProjectPaths paths, string output)
+    internal static void Run(ProjectPaths paths, string output, bool pvp = false)
     {
         if (!paths.Data.Contains("/mir2-balance.", StringComparison.Ordinal)) throw new InvalidOperationException("仅允许隔离平衡快照。");
         using var gate = new FileStream(Path.Combine(paths.Data, ".server.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -31,12 +31,13 @@ internal static class ClassBalanceAudit
         void Place(MapObject actor, Point point)
         { actor.CurrentMap = map; actor.CurrentLocation = point; actor.Node = new LinkedListNode<MapObject>(actor); map.GetCell(point).Add(actor); }
         var rows = new List<object>();
-        foreach (var level in new ushort[] { 10, 20, 30, 40 })
+        foreach (var level in pvp ? new ushort[] { 40 } : new ushort[] { 10, 20, 30, 40 })
         foreach (var job in Enum.GetValues<MirClass>())
         {
             var player = new Player { Info = new CharacterInfo { Class = job, Gender = MirGender.Male, Level = level, Name = "平衡采样", HP = 10000, MP = 10000 }, Account = new AccountInfo(),
                 Stats = new Stats(), HasUpdatedBaseStats = true, ArmourRate = 1, DamageRate = 1 };
             player.Info.Mount = new MountInfo(player); Place(player, new(10, 10)); player.RefreshStats();
+            player.AMode = AttackMode.All;
             var stat = job is MirClass.Wizard or MirClass.Archer ? Stat.MaxMC : job == MirClass.Taoist ? Stat.MaxSC : Stat.MaxDC;
             var weapon = world.ItemInfoList.Where(item => item.Type == ItemType.Weapon && !item.IsFishingRod && item.Price is > 0 and <= 100000 &&
                 (job != MirClass.Archer || Functions.GetRealItem(item, level, job, world.ItemInfoList).Shape / Globals.ClassWeaponCount == 2) &&
@@ -47,8 +48,10 @@ internal static class ClassBalanceAudit
                 book.RequiredGender.HasFlag(RequiredGender.Male) && (book.RequiredType != RequiredType.Level || book.RequiredAmount <= level))))
                 player.Info.Magics.Add(new UserMagic(magic.Spell) { Level = (byte)(level >= magic.Level3 ? 3 : level >= magic.Level2 ? 2 : 0) });
             player.RefreshStats();
-            var target = new MonsterObject(new MonsterInfo { Level = 1, AI = 0 }) { HP = 1000000,
-                Stats = new Stats { [Stat.HP] = 1000000 }, ArmourRate = 1, DamageRate = 1 };
+            MapObject target = pvp ? new Player { Info = new CharacterInfo { Name = "PK采样对手", Class = MirClass.Warrior, Level = level },
+                Account = new AccountInfo(), Stats = new Stats { [Stat.HP] = 1000000 }, ArmourRate = 1, DamageRate = 1 } :
+                new MonsterObject(new MonsterInfo { Level = 1, AI = 0 }) { Stats = new Stats { [Stat.HP] = 1000000 }, ArmourRate = 1, DamageRate = 1 };
+            if (target is Player defender) defender.Info.Mount = new MountInfo(defender);
             Place(target, new(11, 10));
             object Sample(Spell spell, int distance, int defence)
             {
@@ -57,7 +60,8 @@ internal static class ClassBalanceAudit
                 long damage = 0, mana = 0; var hits = 0; const int count = 400;
                 for (var i = 0; i < count; i++)
                 {
-                    player.ActionTime = player.AttackTime = player.SpellTime = 0; player.MP = player.Stats[Stat.MP]; target.HP = 1000000;
+                    player.ActionTime = player.AttackTime = player.SpellTime = 0; player.MP = player.Stats[Stat.MP];
+                    if (target is Player human) human.HP = 1000000; else ((MonsterObject)target).HP = 1000000;
                     if (player.Info.Equipment[0] is { } worn) worn.CurrentDura = worn.MaxDura;
                     foreach (var magic in player.Info.Magics) magic.CastTime = -100000;
                     player.ActionList.Clear(); var mp = player.MP;
@@ -68,9 +72,10 @@ internal static class ClassBalanceAudit
                     else player.Attack(MirDirection.Right, Spell.None);
                     for (var step = 0; player.ActionList.Count > 0 && step < 8; step++)
                         foreach (var action in player.ActionList.ToArray()) { player.ActionList.Remove(action); player.Process(action); }
-                    var dealt = 1000000 - target.HP; damage += dealt; mana += mp - player.MP; if (dealt > 0) hits++;
+                    var dealt = 1000000 - target.Health; damage += dealt; mana += mp - player.MP; if (dealt > 0) hits++;
                 }
                 var interval = spell is Spell.None or Spell.Slaying or Spell.DoubleSlash ? player.AttackSpeed : Math.Max(Settings.PlayerTiming.CastDelay(spell), player.GetMagic(spell).GetDelay());
+                if (pvp && damage <= 0) throw new InvalidOperationException($"PK实际扣血失败：{job}/{spell}/{distance}");
                 return new { Spell = spell.ToString(), Distance = distance, Defence = defence, Samples = count,
                     HitPercent = hits * 100.0 / count, DamagePerAction = damage / (double)count, ManaPerAction = mana / (double)count,
                     Interval = interval, EstimatedDps = Math.Round(damage * 1000.0 / count / interval, 2) };
@@ -86,6 +91,17 @@ internal static class ClassBalanceAudit
                 if (job == MirClass.Taoist) player.Info.Equipment[5] = new UserItem(new ItemInfo { Type = ItemType.Amulet, Shape = 0 }) { Count = 2000 };
                 samples.Add(Sample(selected, job is MirClass.Assassin or MirClass.Warrior ? 1 : 6, level / 5));
             }
+            if (pvp && job == MirClass.Warrior)
+            {
+                var trained = player.Info.Magics.FirstOrDefault(magic => magic.Spell == Spell.Thrusting);
+                if (trained == null) throw new InvalidOperationException("当前版本战士缺少刺杀。");
+                // 刺杀是Attack指令，不是Magic；单独验证原两格实际伤害。
+                map.GetCell(target.CurrentLocation).Remove(target); target.CurrentLocation = new(12, 10); map.GetCell(target.CurrentLocation).Add(target);
+                ((Player)target).HP = 1000000; player.ActionTime = player.AttackTime = 0; player.Attack(MirDirection.Right, Spell.Thrusting);
+                foreach (var action in player.ActionList.ToArray()) { player.ActionList.Remove(action); player.Process(action); }
+                if (target.Health >= 1000000) throw new InvalidOperationException("原服两格刺杀没有命中玩家。");
+                Console.WriteLine($"PASS original two-cell PvP thrust: damage={1000000-target.Health}.");
+            }
             rows.Add(new { Level = level, Class = job.ToString(), Weapon = weapon?.Name, WeaponIndex = weapon?.Index,
                 HP = player.Stats[Stat.HP], MP = player.Stats[Stat.MP], DC = new[] { player.Stats[Stat.MinDC], player.Stats[Stat.MaxDC] },
                 MC = new[] { player.Stats[Stat.MinMC], player.Stats[Stat.MaxMC] }, SC = new[] { player.Stats[Stat.MinSC], player.Stats[Stat.MaxSC] }, Samples = samples });
@@ -94,6 +110,6 @@ internal static class ClassBalanceAudit
         File.WriteAllText(output, JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }));
         File.WriteAllText(output + ".materials.json", JsonSerializer.Serialize(world.QuestInfoList.SelectMany(q => q.CarryItems.Concat(q.ItemTasks)).Select(t => t.Item)
             .Concat(world.RecipeInfoList.SelectMany(r => r.Ingredients ?? []).Select(i => i.Info)).Distinct().Select(i => new { i.Index, i.Name, Type = i.Type.ToString() }), new JsonSerializerOptions { WriteIndented = true }));
-        Console.WriteLine($"PASS {rows.Count} current-version class/level samples: real HP/MP, legal weapon definitions and original damage handlers; estimates exclude movement, summons, AoE and long-fight mana.");
+        Console.WriteLine($"PASS {rows.Count} current-version {(pvp ? "PvP" : "PvE")} class/level samples: real HP/MP, legal weapon definitions and original damage handlers; estimates exclude movement, summons, AoE and long-fight mana.");
     }
 }

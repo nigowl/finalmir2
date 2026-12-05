@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Mir2.Hosting;
 using Server;
+using Server.ConsoleHost;
 using Server.MirEnvir;
 
 internal static class WorldContentAudit
@@ -19,7 +20,10 @@ internal static class WorldContentAudit
             if (!Envir.Main.LoadDB()) throw new InvalidDataException("无法只读解析世界定义。");
             var world = Envir.Main;
             File.WriteAllText(output, JsonSerializer.Serialize(new {
-                Items = world.ItemInfoList.Select(item => new { item.Index, item.Name, item.FriendlyName, Type = item.Type.ToString(), item.ToolTip, Brief = ItemDescriptions.Brief(item), ResolvedDescription = ItemDescriptions.Text(item), Definition = WithoutDescription(item) }),
+                Items = world.ItemInfoList.Select(item => new { item.Index, item.Name, item.FriendlyName, Type = item.Type.ToString(), Grade = item.Grade.ToString(), Set = item.Set.ToString(),
+                    RequiredClass = item.RequiredClass.ToString(), RequiredGender = item.RequiredGender.ToString(), RequiredType = item.RequiredType.ToString(), item.RequiredAmount,
+                    item.Image, item.Shape, item.Price, item.Weight, item.Durability, item.ClassBased, item.LevelBased, Stats = item.Stats.Values.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+                    item.ToolTip, Brief = ItemDescriptions.Brief(item), ResolvedDescription = ItemDescriptions.Text(item), Definition = WithoutDescription(item), FullDefinition = ClassicEquipmentRevision.Hash(item), ArtDefinition = ClassicWorldEquipmentArt.TargetHash(item) }),
                 Books = world.ItemInfoList.Where(item => item.Type == ItemType.Book).Select(item => new { item.Index, item.Name, item.Shape, Class = item.RequiredClass.ToString(), Bind = item.Bind.ToString(), item.RequiredAmount }),
                 Magics = world.MagicInfoList.Select(magic => new { magic.Name, Spell = magic.Spell.ToString(), Id = (int)magic.Spell, magic.Level1, magic.Icon, magic.BaseCost, magic.Range }),
                 Monsters = world.MonsterInfoList.Select(monster => new { monster.Index, monster.Name, monster.Level, monster.IsBoss, HP = monster.Stats[Stat.HP], monster.Experience, monster.DropPath }),

@@ -38,21 +38,21 @@ public partial class Main
         if (RenderAppraisalService(page)) return;
         CloseItemService();
         Clear(npcText); ClearNpcGoods(); shopMode = null; InvalidateNpcPurchase(); repairItem = 0;
-        var lines = NpcDialoguePresentation.Normalize(page); var keywords = NpcDialoguePresentation.Keywords(lines);
+        var lines = NpcDialoguePresentation.Normalize(page);
         var hasQuest = State.QuestsAt(npcDialogueId).Any();
         npcScroll.ScrollVertical = 0; npc.Visible = page.Count > 0 && (lines.Count > 0 || hasQuest);
         foreach (var line in lines)
         {
             var links = NpcDialoguePresentation.Links.Matches(line);
             if (line.Length == 0) { npcText.AddChild(NpcSpacer()); continue; }
-            if (links.Count == 0) { npcText.AddChild(NpcWords(line, keywords)); continue; }
+            if (links.Count == 0) { npcText.AddChild(NpcWords(line)); continue; }
             var row = new HFlowContainer { Name = "NpcDialogueRow", SizeFlagsHorizontal = SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("h_separation", 5); row.AddThemeConstantOverride("v_separation", 0); npcText.AddChild(row);
             var offset = 0;
             void Words(string value)
             {
                 if (string.IsNullOrWhiteSpace(value)) return;
-                var label = NpcWords(value.Trim(), keywords);
+                var label = NpcWords(value.Trim());
                 var width = npcText.GetThemeDefaultFont().GetStringSize(NpcDialoguePresentation.PlainText(value.Trim()), fontSize: ClientUi.Body).X;
                 label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
                 label.CustomMinimumSize = new Vector2(Math.Min(390, width + 1), 17); row.AddChild(label);
@@ -62,7 +62,7 @@ public partial class Main
                 Words(line[offset..link.Index]);
                 var key = "[@" + link.Groups[2].Value.Split('/')[0] + "]";
                 var caption = NpcDialoguePresentation.PlainText(link.Groups[1].Value);
-                row.AddChild(NpcChoice(link.Groups[1].Value, keywords, () => CallNpcServiceLink(key, caption.StartsWith("卖出 ", StringComparison.Ordinal))));
+                row.AddChild(NpcChoice(link.Groups[1].Value, () => CallNpcServiceLink(key, caption.StartsWith("卖出 ", StringComparison.Ordinal))));
                 offset = link.Index + link.Length;
             }
             Words(line[offset..]);
@@ -71,12 +71,12 @@ public partial class Main
             ? npcText.GetChild<Control>(npcText.GetChildCount() - 1) : NpcSpacer();
         npcQuestSpacer.Name = "NpcQuestSpacer"; npcQuestSpacer.Visible = lines.Count > 0 && hasQuest;
         if (!npcText.IsAncestorOf(npcQuestSpacer)) npcText.AddChild(npcQuestSpacer);
-        var questRow = NpcChoice("查看 任务", keywords, () => OpenQuestJournal(npcDialogueId));
+        var questRow = NpcChoice("查看 任务", () => OpenQuestJournal(npcDialogueId));
         questRow.Name = "NpcQuestRow"; questRow.Visible = hasQuest; npcText.AddChild(questRow);
         npcQuestButton = questRow.GetChild<LinkButton>(0); npcQuestButton.Name = "NpcQuestLink";
     }
 
-    private HBoxContainer NpcChoice(string caption, string[] keywords, Action action)
+    private HBoxContainer NpcChoice(string caption, Action action)
     {
         var (verb, detail) = NpcDialoguePresentation.SplitLink(caption);
         var row = new HBoxContainer { Name = "NpcDialogueChoice" }; row.AddThemeConstantOverride("separation", 6);
@@ -86,7 +86,7 @@ public partial class Main
         {
             var font = npcText.GetThemeDefaultFont();
             link.CustomMinimumSize = new Vector2(0, 17);
-            var label = NpcWords(detail, keywords); label.Name = "NpcLinkDetail";
+            var label = NpcWords(detail); label.Name = "NpcLinkDetail";
             var width = font.GetStringSize(NpcDialoguePresentation.PlainText(detail), fontSize: ClientUi.Body).X;
             label.CustomMinimumSize = new Vector2(Math.Min(Math.Max(1, 390 - font.GetStringSize(verb, fontSize: ClientUi.Body).X - 6), width + 1), 17); row.AddChild(label);
         }
@@ -95,9 +95,9 @@ public partial class Main
 
     private static Control NpcSpacer() => new Control { Name = "NpcSpacer", CustomMinimumSize = new Vector2(0, 17), MouseFilter = MouseFilterEnum.Ignore };
 
-    private RichTextLabel NpcWords(string text, string[] keywords)
+    private RichTextLabel NpcWords(string text)
     {
-        var label = new RichTextLabel { Name = "NpcDialogueText", Text = NpcDialoguePresentation.RichText(text, keywords), BbcodeEnabled = true,
+        var label = new RichTextLabel { Name = "NpcDialogueText", Text = NpcDialoguePresentation.RichText(text), BbcodeEnabled = true,
             FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, 17), MouseFilter = MouseFilterEnum.Ignore };
         label.AddThemeFontSizeOverride("normal_font_size", ClientUi.Body); label.AddThemeColorOverride("default_color", Colors.White);

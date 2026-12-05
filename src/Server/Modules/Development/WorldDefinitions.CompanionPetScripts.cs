@@ -7,8 +7,8 @@ public sealed partial class WorldDefinitions
     private static string PetStoreScript => """
         [@MAIN]
         #SAY
-        选一位随行伙伴，装备后自动拾物。
-        宠物最高9级；每级每秒恢复生命、魔力各5点。
+        带个小家伙上路吧，装备好就会跟着你拾东西。
+        它们能养到9级，每升一级，每秒就多恢复5点生命和魔力。
         <买入 宠物/@BUY>  <卖出 灵契/@SELL>
         <升级 当前宠物/@pet-upgrade>  <出售 当前宠物/@pet-sell>
         [@pet-upgrade]
@@ -33,7 +33,7 @@ public sealed partial class WorldDefinitions
     private static string MountStoreScript => """
         [@MAIN]
         #SAY
-        各式坐骑均已备好鞍具，装备后可用左下骑乘按钮。
+        鞍具都备好了。挑好坐骑装备上，点左下角的骑乘按钮就能上路。
         坐骑最高9阶；每阶每秒恢复生命、魔力各5点。
         <买入 坐骑/@BUY>  <卖出 坐骑/@SELL>  <修理 坐骑/@REPAIR>
         <进阶 当前坐骑/@mount-upgrade>
@@ -41,7 +41,7 @@ public sealed partial class WorldDefinitions
         #SAY
         请先装备坐骑。金币：当前阶数×10000。
         坐骑碎片：当前阶数×10；1升2阶需10片，之后每阶多10片。
-        最高9阶；进阶保留原编号、忠诚和配件。
+        最多能养到9阶，进阶后还是原来那匹，忠诚和配件都留着。
         <确认进阶/@mount-upgrade-confirm>  <返回/@MAIN>
         [@mount-upgrade-confirm]
         #ACT

@@ -62,6 +62,7 @@ public sealed partial class CompanionSession
             await Status("待规划", "长时间没有有效进度，暂缓行动并重新查询任务、掉落和刷新点；角色保持在线");
             lastProgress = now; nextAction = now + 15000; return;
         }
+        if (await HandlePk(now, defensiveOnly:true)) return;
         if(storagePage){if(await UseStorage(now))return;}
         if (preparedSkill==null && pendingSkill==Spell.None && await ImproveEquipment()) return;
         if (preparedSkill == null && pendingSkill == Spell.None && await MaintainCompanionPets(now)) return;
@@ -154,20 +155,20 @@ public sealed partial class CompanionSession
         {
             await DeclineCombat(goal,MonsterId(target),"当前目标久攻无效或击杀过慢，暂时改选更容易的怪物");return true;
         }
-        if (await (target.Kind==ObjectType.Player?CastAttack(target,now):ClassSkills(target,now))) return true;
+        if (await ClassSkills(target,now)) return true;
         var direction=Direction(user.Location,target.Location);
         if(!ClientAutomation.RequiresPhysicalAttack(target) && Client.MirObjects.OriginalPlayerArt.HasBow(user.Class,state.Me!.Weapon) && Distance(user.Location,target.Location)<=Globals.MaxAttackRange)
         {
             await connection.Send(new C.RangeAttack{Direction=direction,Location=user.Location,TargetID=target.Id,TargetLocation=target.Location});
-            nextAction=now+Math.Max(750,1600-Math.Min(370,user.Level*14)-stats[Stat.AttackSpeed]*60);return true;
+            nextAction=now+state.PlayerTiming.AttackDelay(stats[Stat.AttackSpeed],user.Level);return true;
         }
         var thrusting=ClassSkillRules.Thrusting(state,preferences,target,true,now);
-        if (!thrusting && Distance(user.Location,target.Location)>1) return await MoveTo(target.Location,1,avoidThreats:Funding);
+        if (!thrusting && Distance(user.Location,target.Location)>1) return await MoveTo(target.Location,1,run:target.Kind==ObjectType.Player,avoidThreats:Funding);
         var spell=ClassSkillRules.Melee(state,direction,thrusting?Spell.Thrusting:Spell.None,preferences.SmartBattle);
         await connection.Send(new C.Attack { Direction=direction, Spell=spell });
         if(spell is Spell.Slaying or Spell.FlamingSword or Spell.TwinDrakeBlade)state.ActiveSkills.Remove(spell);
         if(spell==Spell.FlamingSword && user.Magics.FirstOrDefault(m=>m.Spell==spell) is {} used)used.CastTime=now;
-        nextAction=now+Math.Max(700,1400-user.Level*14-stats[Stat.AttackSpeed]*60);return true;
+        nextAction=now+state.PlayerTiming.AttackDelay(stats[Stat.AttackSpeed],user.Level);return true;
     }
     private async Task<bool> CollectLoot(long now, int maxDistance = Globals.DataRange)
     {

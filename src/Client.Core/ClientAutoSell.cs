@@ -26,35 +26,25 @@ public static class ClientAutoSell
     {
         var info = item.Info; var user = state.User!;
         if (!preferences.AutoSell || !info.IsEquipment ||
-            info.Unique != SpecialItemMode.None || info.Set != ItemSet.None || EquipmentAppraisal.HasSpecialEffect(item) ||
+            info.Unique != SpecialItemMode.None || info.Set != ItemSet.None || EquipmentAppraisal.HasSpecialEffect(item) || EquipmentScoring.Unscored(item) ||
             state.EquipmentSets.Sets.Any(set => set.Enabled && set.Items.Contains(info.Index))) return false;
         var heroClass = state.ActiveHero?.Class ?? (user.HasHero ? state.Hero?.Class : null);
         if (user.HasHero && !heroClass.HasValue) return false;
-        bool Matches(MirClass role) => info.RequiredClass.HasFlag((RequiredClass)(1 << (int)role));
+        var purpose = EquipmentRoles.AutomationClass(info);
+        bool Matches(MirClass role) => purpose.HasFlag((RequiredClass)(1 << (int)role));
         var forUser = Matches(user.Class); var forHero = heroClass.HasValue && Matches(heroClass.Value);
         if (preferences.RecycleOtherClassEquipment && !forUser && !forHero) return true;
         if (!preferences.RecycleWeakerEquipment || !forUser && !forHero) return false;
         // 共用背包也服务当前英雄；双槽须两件都更好，未知或空槽不能证明是淘汰装备。
-        return (!forUser || WeakerThanWorn(item, user.Equipment)) &&
-            (!forHero || state.Hero != null && state.Hero.Class == heroClass && WeakerThanWorn(item, state.Hero.Equipment));
+        return (!forUser || WeakerThanWorn(item, user.Equipment, user.Class)) &&
+            (!forHero || state.Hero != null && state.Hero.Class == heroClass && WeakerThanWorn(item, state.Hero.Equipment, state.Hero.Class));
     }
 
-    private static bool WeakerThanWorn(UserItem item, UserItem[] equipment)
+    private static bool WeakerThanWorn(UserItem item, UserItem[] equipment, MirClass role)
     {
         var slots = ItemPresentation.Slots(item.Info.Type);
         return slots.Length > 0 && slots.All(slot =>
-        {
-            var worn = equipment.ElementAtOrDefault(slot);
-            if (worn?.Info?.Type != item.Info.Type || worn.MaxDura > 0 && worn.CurrentDura == 0) return false;
-            var lower = false;
-            foreach (var stat in Enum.GetValues<Stat>())
-            {
-                var value = item.GetTotal(stat); var equipped = worn.GetTotal(stat);
-                if (value > equipped) return false;
-                lower |= value < equipped;
-            }
-            return lower;
-        });
+            equipment.ElementAtOrDefault(slot) is { Info: { } info } worn && info.Type == item.Info.Type &&
+            !EquipmentScoring.Unscored(worn) && EquipmentScoring.Value(item, role) < EquipmentScoring.Value(worn, role));
     }
-
 }

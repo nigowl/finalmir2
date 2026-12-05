@@ -29,12 +29,12 @@ public static class EquipmentSetRules
             if (set.Items == null || set.Items.Length is < 2 or > EquipmentSets.MaximumItems || set.Items.Distinct().Count() != set.Items.Length)
                 throw new InvalidDataException("套装须包含2–64种不重复装备。");
             var members = set.Items.Select(world.GetItemInfo).ToArray();
-            if (members.Any(item => !EquipmentSets.Supports(item))) throw new InvalidDataException("套装成员必须是当前版本的武器、头盔、项链、手镯或戒指。");
-            if (set.Bonuses == null || set.Bonuses.Length is < 1 or > 3) throw new InvalidDataException("套装须配置1–3档奖励。");
+            if (members.Any(item => !EquipmentSets.Supports(item))) throw new InvalidDataException("套装成员必须是当前版本的头盔、项链、手镯或戒指（武器、衣服不计入）。");
+            if (set.Bonuses == null || set.Bonuses.Length is < 1 or > 2) throw new InvalidDataException("套装须配置1–2档奖励。");
             var tiers = new HashSet<int>();
             foreach (var bonus in set.Bonuses)
             {
-                if (bonus == null || bonus.Pieces is not (4 or 6 or 7) || !tiers.Add(bonus.Pieces)) throw new InvalidDataException("奖励档位只允许4件、6件、全套7件，不能重复。");
+                if (bonus == null || bonus.Pieces is not (4 or 6) || !tiers.Add(bonus.Pieces)) throw new InvalidDataException("奖励档位只允许4件、6件，不能重复；旧7件配置请先离线执行 --equipment-art。");
                 if (EquipmentSets.Slots.Take(bonus.Pieces).Any(slot => !members.Any(item => item.Type == EquipmentSets.Type(slot))))
                     throw new InvalidDataException($"「{set.Name}」缺少{EquipmentSets.TierName(bonus.Pieces)}需要的部位。");
                 if ((bonus.Effects & ~EquipmentSets.AllowedEffects) != 0 || bonus.Stats?.Values == null || bonus.Stats.Values.Any(pair =>

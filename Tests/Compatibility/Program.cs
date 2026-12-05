@@ -8,10 +8,25 @@ using S = ServerPackets;
 using Mir2.Hosting;
 using Mir2.Management;
 
+if (args.Contains("--equipment-automation-checks"))
+{ var count = 0; void CheckEquipment(bool ok, string message) { if (!ok) throw new Exception(message); count++; } ClientAutoEquipChecks.Run(CheckEquipment); EquipmentRecycleChecks.Run(CheckEquipment); ClientDurabilityChecks.Run(CheckEquipment); RepairWaterChecks.Run(CheckEquipment); Console.WriteLine($"PASS {count} role scoring, safe equipment/recycling and durability checks."); return; }
+if (args.Contains("--gameplay-recycle-fixture")) { GameplayRevisionChecks.PrepareUi(new ProjectPaths()); return; }
+if (args.Contains("--gameplay-stamp")) { GameplayRevisionChecks.Stamp(new ProjectPaths(), args[Array.IndexOf(args, "--gameplay-stamp") + 1]); return; }
+if (args.Contains("--gameplay-world-checks")) { GameplayRevisionChecks.Run(new ProjectPaths()); return; }
+if (args.Contains("--gameplay-audit")) { GameplayAudit.Run(new ProjectPaths(), args[Array.IndexOf(args, "--gameplay-audit") + 1]); return; }
+if (args.Contains("--equipment-art-audit")) { EquipmentArtAudit.Run(new ProjectPaths(), args[Array.IndexOf(args, "--equipment-art-audit") + 1]); return; }
+if (args.Contains("--equipment-retirement-checks")) { EquipmentRetirementChecks.Run(new ProjectPaths()); return; }
+if (args.Contains("--equipment-art-checks")) { EquipmentArtChecks.Run(new ProjectPaths()); return; }
+if (args.Contains("--classic-world-checks")) { ClassicWorldChecks.Run(new ProjectPaths()); return; }
+if (args.Contains("--classic-world-ui-fixture")) { ClassicWorldChecks.PrepareUi(new ProjectPaths()); return; }
 if (args.Contains("--guild-war-soak"))
 { var at = Array.IndexOf(args, "--guild-war-soak"); await GuildWarSoak.Run(int.Parse(args[at + 1]), int.Parse(args[at + 2]), args[at + 3]); return; }
 if (args.Contains("--companion-pet-fixture"))
 { var at = Array.IndexOf(args, "--companion-pet-fixture"); CompanionPetFixture.Prepare(new ProjectPaths(), int.Parse(args[at + 1]), args[at + 2]); return; }
+if (args.Contains("--pk-checks"))
+{ var count = 0; void PkCheck(bool ok, string message) { if (!ok) throw new Exception(message); count++; } CompanionPkChecks.Run(PkCheck); await CompanionPkSessionChecks.Run(PkCheck); Console.WriteLine($"PASS {count} PK assessment, TCP decisions and five-class targeting checks."); return; }
+if (args.Contains("--pk-audit")) { ClassBalanceAudit.Run(new ProjectPaths(), args[Array.IndexOf(args,"--pk-audit")+1], true); return; }
+if (args.Contains("--pk-fixture")) { PkFixture.Prepare(new ProjectPaths()); return; }
 if (args.Contains("--item-failure-checks"))
 { var count = 0; ItemFailureChecks.Run((ok, message) => { if (!ok) throw new Exception(message); count++; }); Console.WriteLine($"PASS {count} item refusal, mounted pet and companion mount checks."); return; }
 if (args.Contains("--npc-runtime-checks")) { await NpcAppearanceChecks.Runtime(new ProjectPaths()); return; }

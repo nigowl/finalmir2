@@ -5,6 +5,7 @@ internal static class ClientAutoEquipChecks
 {
     public static void Run(Action<bool, string> check)
     {
+        EquipmentScoringChecks.Run(check);
         check(!new ClientPreferences().AutoEquip, "自动穿戴默认开启");
         var file = Path.Combine(Path.GetTempPath(), "settings.json");
         string Profile(string server, string version, uint role) => ClientPreferences.CharacterFile(file, server, version, role);
@@ -47,6 +48,10 @@ internal static class ClientAutoEquipChecks
         check(ClientAutoEquip.Next(state, ignored)?.Slot == 8, "双槽未优先填空槽");
         state.User.Equipment[8] = Gear(ItemType.Ring, 1, 2);
         check(ClientAutoEquip.Next(state, ignored)?.Slot == 8, "双槽选中不可提升的一侧");
+        state.User.Equipment[7] = Gear(ItemType.Ring, 2, 3);
+        check(ClientAutoEquip.Next(state, ignored)?.Slot == 8, "双槽都可升级时没有替换评分最低的一侧");
+        var damaged = state.User.Equipment[7]; damaged.CurrentDura = 0;
+        check(!ClientAutoEquip.IsUpgrade(state, state.User.Equipment[8], 7), "损坏后把低评分装备当成提升");
         state.Apply(new S.ManageHeroes { CurrentHero = new ClientHeroInformation { Index = 2, Class = MirClass.Wizard } });
         var heroGear = new UserItem[14]; heroGear[0] = Gear(ItemType.Weapon, 1, 2);
         state.Apply(new S.HeroInformation { ObjectID = 20, HP = 100, Level = 30, Class = MirClass.Wizard, Gender = MirGender.Female,

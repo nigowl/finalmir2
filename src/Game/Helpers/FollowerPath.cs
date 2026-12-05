@@ -11,6 +11,7 @@ public sealed class FollowerPath
     private Point[] route = [];
     private int cursor;
     private long retryAt;
+    public Point? Arrival => route.Length > 1 ? route[^1] : null;
 
     public Point? NextStep(MapObject mover, Point target, long now, int stride = 1)
     {

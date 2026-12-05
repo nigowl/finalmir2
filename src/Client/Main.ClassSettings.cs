@@ -67,7 +67,7 @@ public partial class Main
             healPercent = SettingPercent(manual, 120, y, 125); healPercent.Value = preferences.HealPercent; y += 36;
             autoHeal.TooltipText = "生命不高于下方设置的最大生命百分比时，尝试已学治愈术；检查持续恢复、施法间隔、魔力和原权限。";
         }
-        Text(manual, "耗蓝、耗材及权限以原服为准；拒绝/超时暂停，不重发。", 12, y + 4, 370).AddThemeFontSizeOverride("font_size", 10);
+        Text(manual, "施法需要足够的魔力和材料；操作失败或长时间无回应时会暂停。", 12, y + 4, 370).AddThemeFontSizeOverride("font_size", 10);
         void Visibility()
         {
             manual.Visible = !smartBattle.ButtonPressed; summary.Visible = smartBattle.ButtonPressed;

@@ -93,7 +93,7 @@ internal static class ClassicEquipmentChecks
             world.ItemInfoList.AddRange(definitions.Select(d => new ItemInfo { Index = d.Item1, Name = d.Item2, Type = d.Item3 }));
             world.ItemInfoList.Single(i => i.Index == 11).Image = 246;
             var sets = EquipmentSetDiscovery.Read(world);
-            check(sets.Single(s => s.Name == "祖玛·道士").Items.Order().SequenceEqual(new[] { 1, 2, 4, 5 }), "祖玛道士候选仍包含沃玛部件");
+            check(sets.Single(s => s.Name == "祖玛·道士").Items.Order().SequenceEqual(new[] { 1, 2, 4 }), "祖玛道士候选仍包含沃玛部件");
             check(sets.Single(s => s.Name == "沃玛·道士").Items.Order().SequenceEqual(new[] { 3, 6, 7 }), "沃玛道士候选仍使用三眼手镯");
             check(sets.Single(s => s.Name == "沃玛·战士").Items.Contains(11) && !sets.Single(s => s.Name == "沃玛·战士").Items.Contains(12), "沃玛战士候选项链未修正");
             check(!sets.Single(s => s.Name == "祖玛·法师").Items.Contains(15), "祖玛法师候选仍包含海外王冠");

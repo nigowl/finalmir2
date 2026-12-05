@@ -7,6 +7,7 @@ public partial class NativeSmoke
     private async Task VerifyItemTooltipScroll(UserItem item)
     {
         stage = "bounded equipment tooltip and actual mouse wheel";
+        var description = item.Info!.ToolTip;
         item.Info!.ToolTip = string.Join('\n', Enumerable.Range(1, 60).Select(index => $"滚动明细 {index:D2}：装备说明与要求。"));
         var button = new ItemTipButton { Position = new Vector2(460, 180), Text = "物品", TooltipText = "装备详情",
             TooltipBuilder = () => Client.BuildItemTooltip(item) };
@@ -19,10 +20,16 @@ public partial class NativeSmoke
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             var bar = tooltip.GetVScrollBar();
+            if (bar.GetCombinedMinimumSize().X > 4.1f || bar.Size.X > 4.1f ||
+                bar.GetThemeStylebox("grabber") is not StyleBoxFlat { CornerRadiusTopLeft: 2 } ||
+                ((StyleBoxFlat)bar.GetThemeStylebox("grabber")).BgColor == ((StyleBoxFlat)bar.GetThemeStylebox("grabber_highlight")).BgColor)
+                throw new Exception("装备详情滚动条未缩至4px，或缺少细金色滑块的悬停反馈。");
             if (tooltip.Size.Y > ItemTooltip.MaximumHeight || tooltip.Size.Y < 100 || bar.MaxValue <= bar.Page ||
                 ((PanelContainer)tooltip.FindChild("ItemTooltipCard", true, false)).GetThemeStylebox("panel") is not StyleBoxFlat { BorderWidthLeft: 1, ContentMarginLeft: 8 })
                 throw new Exception($"长装备详情没有限制高度或使用紧凑细边背景：尺寸={tooltip.Size}，内容={bar.MaxValue}，页高={bar.Page}。");
             await Screenshot("equipment-tooltip-bounded");
+            await MoveMouse(bar.GetGlobalRect().GetCenter()); await Screenshot("equipment-tooltip-scrollbar-hover");
+            await MoveMouse(button.GetGlobalRect().GetCenter());
             WheelAt(button.GetGlobalRect().GetCenter(), MouseButton.WheelDown);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!GodotObject.IsInstanceValid(tooltip) || !tooltip.IsVisibleInTree() || tooltip.ScrollVertical <= 0)
@@ -54,7 +61,7 @@ public partial class NativeSmoke
             await Until(() => !GodotObject.IsInstanceValid(button.OpenTooltip));
             GD.Print("PASS native equipment tooltip: 360px content maximum, compact dark 1px frame, actual wheel to bottom/top, short-content shrink and cleanup on exit.");
         }
-        finally { button.QueueFree(); }
+        finally { item.Info.ToolTip = description; button.QueueFree(); }
     }
 
     private void WheelAt(Vector2 point, MouseButton direction)

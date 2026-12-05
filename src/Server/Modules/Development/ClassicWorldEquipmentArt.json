@@ -1,0 +1,641 @@
+[
+  {
+    "Id": 2117,
+    "Name": "沃玛战盔",
+    "Before": "86aedd9e074ebf1eb91778dcb2f38f61a4bfc5412370094adec03c8d19cac23c",
+    "After": "ba163e82a96a614f2ccc53e866059668dcfe637a24ca96f1160c275e12e5effc",
+    "Image": 108,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2118,
+    "Name": "圣战头盔",
+    "Before": "4c538479ab83c594cb2c1ce8a0163d772e7e03737b07be5fa11a4329f2a1930c",
+    "After": "097020e67ef5707adb69827d974c1268997e0b2fe8b3a80f6837559f8cf8305a",
+    "Image": 104,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2119,
+    "Name": "圣战项链",
+    "Before": "0c829c0b3aa679d7dae9325cfa20b82deb6616890f7a959b4bda536330410d86",
+    "After": "88fd509fd18efc0722b8bd30d607ed7b884f96f6decfe49cf010944be4b99add",
+    "Image": 682,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2120,
+    "Name": "圣战手镯",
+    "Before": "17da6d50e12dac5d888b2e8d8df249c01d4eb696570a80e807bbb07ff2d91b3c",
+    "After": "9e1cc411504c6a984ed7148464201aa7b09e254d1fd19a470d2748364247236d",
+    "Image": 677,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2121,
+    "Name": "圣战戒指",
+    "Before": "e829c4ce6b4bf37713b9d43da49d225906a71be1491df927f0d2d0ec96fe3d7a",
+    "After": "83747c6684958aa31f3888ee4c9da5aa5deb7c25ece38948b84b44253fa74241",
+    "Image": 671,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2122,
+    "Name": "苍月战盔",
+    "Before": "1ff52a8121f3336f225f1eb58c88409ad01d18b99a0110b5ad37f6217db825b4",
+    "After": "018ca50b8ee872f0332e1844d1ad0cef29914e4788cf85f670e37314f5069f66",
+    "Image": 105,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2123,
+    "Name": "苍月项链",
+    "Before": "ab2baea8a5277e58289f19b7c9d9700fca60628c6787ec02b8122ba54a94b0a7",
+    "After": "67a447395ea74b34518279f536a0eb89c92690c810fc2eade4186b29a700f40f",
+    "Image": 540,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2124,
+    "Name": "苍月手镯",
+    "Before": "5965417b0108fb834169edbbb76c84c6ba43d990fecb25d0e0292f17f4cb2a48",
+    "After": "fd1bd3c7a5e63d9e0bb943eb87d2ef6cc41f16e7705bd0e491c8c5c5848f767a",
+    "Image": 541,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2125,
+    "Name": "苍月戒指",
+    "Before": "6b00701b87059576449eefeab9341dac2c83b18fb0097408a74ca127dd51a6f1",
+    "After": "56e2bba30a1c7b5d94f14163206019b39a8aee3b2eab93dd84d226ee134be318",
+    "Image": 542,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2126,
+    "Name": "苍月战刃",
+    "Before": "ce22394b5c83aebd8e615e2a334fd72fc621cc707274812104a2e49c1b3a5ea1",
+    "After": "5ffa07a1ba3cc7bbce3c19efe2e775ecb539995bec43ce5d84424ca888bbe9cb",
+    "Image": 2431,
+    "Shape": 72,
+    "Basis": "原素材人工选型；图标、落地图与男女穿戴Shape配对"
+  },
+  {
+    "Id": 2127,
+    "Name": "星王战盔",
+    "Before": "e207b329c62ad9a4af2167376cf8989f80fe8fdda6386f9c4abe2ce50e184f3b",
+    "After": "01c4fef9fc3706174c269d58aea4c09f3af22ceb7d3e8e1a55a4e455a81bb467",
+    "Image": 2240,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2128,
+    "Name": "星王项链",
+    "Before": "5ae3aecd2cb7b6d9af1144ca97369acb46d8b35b88477c238ec7124e26cdb01e",
+    "After": "0aca57c0796d1148a3710466ab2ea867779754877eecfb00b3fbdaeab3cbd8eb",
+    "Image": 823,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2129,
+    "Name": "星王手镯",
+    "Before": "8700ef167aedfa2553a515a294209787b7c907d65a83a8d2836b391e08316393",
+    "After": "3e39d3a0df6aba5ae55356635cfdded1ed64f1c1ce88fb0ed3dc11211a9ec109",
+    "Image": 826,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2130,
+    "Name": "星王戒指",
+    "Before": "aa202110aec767b5eb60d320437ef7b9cfba692793a8dea55471fb55243b4907",
+    "After": "a474321c3f56ee89a9d6588f9606689df0107972ffdfd7574331e15e8ba40d65",
+    "Image": 824,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2131,
+    "Name": "星王战刃",
+    "Before": "90ff84b71983f4dbaeb78bedcee90c609e973fcc83e7650585b2a854ccd192a0",
+    "After": "a934cd5467f492f0429607bd52d7a82188f7b7392ae35dd50cbc3e822ac6a93d",
+    "Image": 2441,
+    "Shape": 69,
+    "Basis": "原素材人工选型；图标、落地图与男女穿戴Shape配对"
+  },
+  {
+    "Id": 2132,
+    "Name": "冰龙战盔",
+    "Before": "35546f427a558e155a111e1b06f9cd052333a6153040e92766424336755551f9",
+    "After": "d5d44610113410436f117cfb2c3860290e6b1d348fb83a134afa9c802d7eb24e",
+    "Image": 1331,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2133,
+    "Name": "沃玛法冠",
+    "Before": "c75ab09b197d05bfd47be3737bb3f336c992e5ae70d36250470860e1985c67f6",
+    "After": "c75ab09b197d05bfd47be3737bb3f336c992e5ae70d36250470860e1985c67f6",
+    "Image": 101,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2134,
+    "Name": "祖玛法冠",
+    "Before": "a9f9f71aaa087ec26971d65aa744fbe1154be910bc6207d0dd2e081cd863513f",
+    "After": "e018f18ade8c2e0e3ebc2194a183ca9e0907ae6110d662f9a2da8d79eabbd466",
+    "Image": 2862,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2135,
+    "Name": "法神头盔",
+    "Before": "ee270799c13464806fa10e75d33333ab59a138a083b6b6215cdbfaf9c762acf1",
+    "After": "c6ae6f074eae440c59ee2716e2d7d9f7452c5d8f816b54cdbe5a72282eb9fe91",
+    "Image": 744,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2136,
+    "Name": "法神项链",
+    "Before": "45a8fd51bf643f07123859739465aab8278d40f89ae114513aadb10f5e398c36",
+    "After": "b11d41d06756a055ca2f0f2b6e2592af188845f5a64067a67cab4940240b9684",
+    "Image": 518,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2137,
+    "Name": "法神手镯",
+    "Before": "d43f3100a771d740257f5998e95909621583ffa3cffed89d5bb5eef64564d349",
+    "After": "d2761b09c20cea160a1d68bc605c55933bc24ce0b92c3dbb793b5e628b4ceb88",
+    "Image": 516,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2138,
+    "Name": "法神戒指",
+    "Before": "4571a694dc5068da559e21ed3f28dfa2092f7346f992c266db3cd7c0615d7015",
+    "After": "5038ab83478d1ce455c055b46f19dc811e35ec103d6cadb3114a77741713dec5",
+    "Image": 511,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2139,
+    "Name": "赤霄法冠",
+    "Before": "995c5e1fa41582033d715edf5a533ead1839069c42dea6472b5aee8e8b19027c",
+    "After": "5efdeca36831ce51e4d5e6f7d9f580ef525c334bb72ab4dfd81ec435a0c68b71",
+    "Image": 2241,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2140,
+    "Name": "赤霄项链",
+    "Before": "36c155072204c348ce66353775b31555dd7df7defe80efddbb0da53c9cfc6690",
+    "After": "33f12a77c885df232792a28ae137e3409bc269b19ca15b297a0acfe75934de1b",
+    "Image": 1012,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2141,
+    "Name": "赤霄手镯",
+    "Before": "b208586da6d325fee85edc722408163e12f9dd3e99a47f3738dc086a25aa0284",
+    "After": "49746e9a353eb494674abdfb5afaefda799bad390c54aae4908bff4912a01a90",
+    "Image": 1007,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2142,
+    "Name": "赤霄戒指",
+    "Before": "2bad61f65de7cf16c0d71f344a72dd4a9c11329e8977f64cab9c62f1f9589562",
+    "After": "259f0803fc0cfd646319792178a3871d8c437a490e7efc8ff0c51838ba50a1ff",
+    "Image": 1023,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2143,
+    "Name": "赤霄法杖",
+    "Before": "b178565b731c1f05c70f4669b8ce986581dc830dcbda61fcae867932561fd853",
+    "After": "1632caf0a86ba6b32132574ad5a75ee2ef3fcf3331e84544102cfe766bd0ecdd",
+    "Image": 2444,
+    "Shape": 70,
+    "Basis": "原素材人工选型；图标、落地图与男女穿戴Shape配对"
+  },
+  {
+    "Id": 2144,
+    "Name": "皓月法冠",
+    "Before": "fb7e6c1cc3c91f4b07bd0daa9a1c432f2534571545724ccba85175267a6c883d",
+    "After": "c9dcff3d0c3377401e7d12cf9169fd4fe18ffed7c527870c82427edb8dc6ab1a",
+    "Image": 3140,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2145,
+    "Name": "皓月项链",
+    "Before": "1e41f7595fb1ce076ba39b69cf2dbd4b5e5deacb2ba2c62c7e07e4b989198cd6",
+    "After": "b2fdd554860d938848db3da453a8a781b21bd060813024ec5cd3ae38125726be",
+    "Image": 1016,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2146,
+    "Name": "皓月手镯",
+    "Before": "71f259e03d3a60bfffd5202d8852bd770e379107a8f2ee3b69ea4abc77a21ed8",
+    "After": "81a560cac5854b48c304233ba3bb35a31101ccf214e5fefc8fac12ef93dae04b",
+    "Image": 1009,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2147,
+    "Name": "皓月戒指",
+    "Before": "42d834dde867166dfe7cf2f1861b52efceab831953ca9b3e355958cc6b2a699c",
+    "After": "231d4ee7a6737b19f779c74a6be854f707fa299d1589cb198f078344d12a9238",
+    "Image": 1024,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2148,
+    "Name": "皓月法杖",
+    "Before": "1f446f801991ac71f308cee9e85b9ad978caa720280e8a64de001b4994874ea6",
+    "After": "c63322f1abd660762e66bcf19159a6c48fc8f6f10697a58047170c63aba2be17",
+    "Image": 2443,
+    "Shape": 63,
+    "Basis": "原素材人工选型；图标、落地图与男女穿戴Shape配对"
+  },
+  {
+    "Id": 2149,
+    "Name": "金龙法冠",
+    "Before": "9a05ff6a67d1bc514685a8dfe313c5e85fe34785140e5285b7680d92af645670",
+    "After": "780fc2de064f67dd3b5fdbb88f049affb484344bb85891c16b14834ccc7e6651",
+    "Image": 1330,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2150,
+    "Name": "沃玛道冠",
+    "Before": "cd143a9a19f2a649bea7c49e928a67395b79af83c9c749189693ce2a11d8e6e7",
+    "After": "34c7020eab0f25da915afb5545a4aa3b7ae8517858c7d53787eb246d33c11e1f",
+    "Image": 107,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2151,
+    "Name": "祖玛道冠",
+    "Before": "c461c1ae42f01ed5da4e194822ffd84e9c634ecd805c98a8a89ad6a61ed78239",
+    "After": "df25d797bb6d465fd720e9ae9f5bf1b4577b503eb83a01fe34e19a3b2d30d700",
+    "Image": 534,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2152,
+    "Name": "天尊头盔",
+    "Before": "888e737e463086de6b98215fcd1749e07d8fd40ba6cf555b0a9d233d1120e631",
+    "After": "ff4b016863750ee8a6ee9de796af1349236e4a095e526dcf65477b7e10acb211",
+    "Image": 102,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2153,
+    "Name": "天尊项链",
+    "Before": "24412b35f23c34b5aa93a35e26504cfcd2771aa7c0d96951d278858b38b083dc",
+    "After": "7b21dca81e9e7e843b36844990ca8c19bff0ecfb3ccbc32e6e9f34567530e827",
+    "Image": 684,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2154,
+    "Name": "天尊手镯",
+    "Before": "96aae98f9a09b17a924852eab07fb9818ec31de6f0a2b5aacd64cc48a7c5882d",
+    "After": "64c06644c596d4444c4077edaf7d39b2af6bd28615de40005e37b3c86852f867",
+    "Image": 681,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2155,
+    "Name": "天尊戒指",
+    "Before": "7ef37e07a3fd975ba6984b29f87f53c654104a39ecdd0932d033d277a82a2c78",
+    "After": "6a458f0ab7d8a1b257768a25b71fed3b38c903be5d96bdcf77363c1e0a79e322",
+    "Image": 675,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2156,
+    "Name": "青冥道冠",
+    "Before": "7ca8c60c9a5ee7b5aca3a7a0c652c35ca01cee0b69e2621ada94062bd2443193",
+    "After": "88af822cc4e64e62dbcb157ac804d7ab64a02c389244c03deb590cd9bc7ced3f",
+    "Image": 743,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2157,
+    "Name": "青冥项链",
+    "Before": "07726f6ca0b52061ae0d8e7daf2768023180734aaf9aecf0c223bd57b476b268",
+    "After": "f93a4bd46ec1ecfdb00b96d0382b8a43f4e8906ab72e53a71e75f9796350d522",
+    "Image": 546,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2158,
+    "Name": "青冥手镯",
+    "Before": "1ee883da4bb255cb8f16b6bd555ea0cc0e64dac95a52eee95e7410fc23dde36a",
+    "After": "ffd093586beac486b0744e73fbe047d96fa02b8e2b6016c7971505d705721da0",
+    "Image": 547,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2159,
+    "Name": "青冥戒指",
+    "Before": "2154058ef7a5d9a47e9b8091ee50da8a3a72f6689c9c2d22324a3b6193c6072a",
+    "After": "d909327ff5f51348f90720c53fd87e0215a6f5d3f9fc09b25ab32ea52f4fcdfd",
+    "Image": 548,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2160,
+    "Name": "青冥道扇",
+    "Before": "b227a0f4be3b11d008b9e4cdf29f639594a696fc179b33b379077892523d98ba",
+    "After": "a398729fbb4f296553cfd197d9d5d848b0ce674b28cbead51b8eabf70b9e47f8",
+    "Image": 1152,
+    "Shape": 40,
+    "Basis": "原素材人工选型；图标、落地图与男女穿戴Shape配对"
+  },
+  {
+    "Id": 2161,
+    "Name": "玄门道冠",
+    "Before": "b80fa26214ee2ee67b072afe38a994d76c28352cf2477bce4c17f765e5faf4b8",
+    "After": "2ab1dc454a4e045e26d507c04bf4f25a8cd2767f0136622096e09dcb3342f2c6",
+    "Image": 3142,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2162,
+    "Name": "玄门项链",
+    "Before": "d7950683042643ec975c6b2432facb157f98504f09eddccf6aa7c7e7f4708ec4",
+    "After": "d488362e264b1dd938f253868e06a2f7a77274c8f39b09f3ef8f788a054711ba",
+    "Image": 1022,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2163,
+    "Name": "玄门手镯",
+    "Before": "ce6776601807353768aeb27d913dce52a7e9e652bbea9a0dae083f6dacd10119",
+    "After": "7ce9a99ea49ec0202451400e9d4bc3eb3e19e1428274eac97fd71f00e3371ebc",
+    "Image": 1011,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2164,
+    "Name": "玄门戒指",
+    "Before": "65fa8edebfbe6a8fcff323942b6310df442612c2b0cf36a69173ac675571ff67",
+    "After": "c51a8294fa67f65689565b5624dcc47fc2fe93aac08b9de263e182327816a444",
+    "Image": 1025,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 2165,
+    "Name": "玄门道扇",
+    "Before": "cbc9b2887522eb8ac72986137bc7db4b2deeb1dccc4ceab36a10bde43875ef19",
+    "After": "a626b8fb898e723ca81318964b2df402e02e9160e9d164833ca13aafb7433434",
+    "Image": 2445,
+    "Shape": 71,
+    "Basis": "原素材人工选型；图标、落地图与男女穿戴Shape配对"
+  },
+  {
+    "Id": 2166,
+    "Name": "烛龙道冠",
+    "Before": "7df42747a07a49ecc7b02e42a0d3c3fd71bcc70f3ef278d5e5ea70fcfe382b00",
+    "After": "455abdf786adcba20f7434c907aa22dabd29527c9b070136e0f8f197511ac4f9",
+    "Image": 1332,
+    "Shape": 0,
+    "Basis": "原素材人工选型；按职业、等级与系列色调区分"
+  },
+  {
+    "Id": 1397,
+    "Name": "昆仑神圣轻弓(寶)",
+    "Before": "bd7b26fa63ed157999cc93409f56a4f8e019b065211393b62b78ff426db4f771",
+    "After": "1d778060ae8b476033c072da2ab7009b3261ff774ef2637c0eb481e0f0accf53",
+    "Image": 3410,
+    "Shape": 218,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1398,
+    "Name": "昆仑神圣轻弓(聖)",
+    "Before": "cc1fd4b742140750762771ebfb6cb6a53b1c75f84381aea61dec99aa1b0e3859",
+    "After": "349a2b1274c9506f9acf8e2de5b695b1f14ec069e4b24f3f8f014e0c0d389069",
+    "Image": 3405,
+    "Shape": 215,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1399,
+    "Name": "昆仑神圣轻弓(神)",
+    "Before": "3715a5e76fa5e0f8e015c13ff81bc96351ceacf7100b8f33701fd0cfd4a07395",
+    "After": "2ac0a1c67ce3e5c73d42c9c3cbb125a520c118f5606d4ff2cc4c2345d337c78c",
+    "Image": 3404,
+    "Shape": 222,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1404,
+    "Name": "昆仑神圣轻双刃(寶)",
+    "Before": "0ebe7fb6ca06183defdc05adb1b397bf53001288008c2b63eada3e14855c88ab",
+    "After": "163729c921f2d08c5c915ed71f382048ad5ff6838d72cf39fe034e6a1b4e4709",
+    "Image": 2258,
+    "Shape": 109,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1405,
+    "Name": "昆仑神圣轻双刃(聖)",
+    "Before": "94688e52fefa0efdf6b748eec6c0dea43c80d4dddf7605f3c55f34d8c34b8809",
+    "After": "4bbe549eaef4bfad7e607a57dd96742c095cb78abb06798264ee72d270541395",
+    "Image": 3333,
+    "Shape": 113,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1406,
+    "Name": "昆仑神圣轻双刃(神)",
+    "Before": "8f16a011197d335f6ba7949ad3ef0448bbb1a8d399ce3cd10fd274d5cc2511a8",
+    "After": "01d74b43b1cddd0e20f302cc864c5d9ef2a1a964ac35715a33d0fbb8a6607daf",
+    "Image": 4403,
+    "Shape": 115,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1407,
+    "Name": "昆仑神圣轻剑(寶)",
+    "Before": "79b44bc45044df49325c541e2e7599ced18ad0a467f5b25ecb4139a9fb7cc054",
+    "After": "28c8c624bb8f3bac511c3ca53ad6a3fe1e7bbeb1346aedee869ba509d32bb24e",
+    "Image": 75,
+    "Shape": 35,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1408,
+    "Name": "昆仑神圣轻剑(聖)",
+    "Before": "7230f76c9ee7dd3b482bc28810fa3fec1b05b1d3b76201284a9d3dab289b9a68",
+    "After": "6e63602814c2ffac18cd28b831b619f0141431c8b99600fe729b4d15ed1cda7c",
+    "Image": 1154,
+    "Shape": 46,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1409,
+    "Name": "昆仑神圣轻剑(神)",
+    "Before": "6abd7b93a7f40c30754b61da2be6f422a07a2a33cd13804dce3143c3808cb3d6",
+    "After": "c09c8f25ad90143c612639567966eb2c87047b86e2e858273054d091a871ad41",
+    "Image": 4400,
+    "Shape": 73,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1411,
+    "Name": "昆仑神圣轻剑(聖)1",
+    "Before": "414a48ee90277d0ac7f642a8fe933dc12c29fd745a030cf6cd5556a24c76fc47",
+    "After": "e00531c51da28c4991aa702e487bccea4ef320bbca7b27cd5a8ba53722c788cf",
+    "Image": 1154,
+    "Shape": 46,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1412,
+    "Name": "昆仑神圣轻剑(聖)2",
+    "Before": "ba6158eabbd139a52bd247889fb12c3283a3f66d6907e64b1024d348d9b9e121",
+    "After": "78e5e85cba4947fd3adcefd9131b082fa0631f5c33051cc9591cc82c374e08b1",
+    "Image": 3332,
+    "Shape": 53,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1413,
+    "Name": "昆仑神圣轻剑(聖)3",
+    "Before": "11fc6e89e1dcf25c07a2e3a83dc8af36a2daedb608149a4496d8895ffa55f70e",
+    "After": "2ba6f16f7d748f96e506895e52d1bc6f3bcb10d3c6a8354536b383fc2fb8b45a",
+    "Image": 56,
+    "Shape": 31,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1415,
+    "Name": "昆仑神圣轻剑(寶)2",
+    "Before": "2fa9993fc4d85fcd4a2f9b986c6fc010a636cc0dda56e22df69922bd6b35389c",
+    "After": "df36a6f3fe99fd2a998cffbe225c430d6c8d2d617463ecfefa2689ede620c3c6",
+    "Image": 76,
+    "Shape": 37,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1416,
+    "Name": "昆仑神圣轻剑(寶)1",
+    "Before": "0686624a5b3e4bc4b9d5b860cee7e1014921320d945edfdfc7a3493b4c8945d5",
+    "After": "d6610d60f3c0c043ceecda5184fbd5b02f3da4c0340d312fe1ed38032785483f",
+    "Image": 75,
+    "Shape": 35,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1417,
+    "Name": "昆仑神圣轻剑(寶)3",
+    "Before": "4c1accc805c13d394fcbef0ea7b8463df34dba47d1f7426a9a6ec1be3a55a0c5",
+    "After": "eb7a6f3dfadb3e384e9576a38623944ea60c8ab87edce4e3b3dbd5741aa5848b",
+    "Image": 38,
+    "Shape": 18,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1418,
+    "Name": "昆仑神圣轻剑(神)1",
+    "Before": "56fd198441fd8f1c7de51baa1eec4d13d4a8cccef66184e6149773cb3d612a1f",
+    "After": "f52c75140395c487fa07586b01086b72c56871318ad6effd303ec61cf8b3cf89",
+    "Image": 4400,
+    "Shape": 73,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1419,
+    "Name": "昆仑神圣轻剑(神)2",
+    "Before": "c9aec0605bdd411f107077ba0c46353fba06badfddc0e32fc8d426e70180569f",
+    "After": "28403c79581baff048e67243522806d05e07fa474a2fc4f4628790aea2720587",
+    "Image": 4402,
+    "Shape": 75,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1420,
+    "Name": "昆仑神圣轻剑(神)3",
+    "Before": "67492d7de58e434a6cb1fe9787cfc4b11bd086d16d10d081872210a8ebeb835a",
+    "After": "2984cfafae4ba709fd32e4635791144e911580950b3f52bc7530ff9a0c231e70",
+    "Image": 74,
+    "Shape": 34,
+    "Basis": "原昆仑图标/落地图透明或CWeapon库缺失；按器型、职业与宝圣神阶配对现存原素材"
+  },
+  {
+    "Id": 1400,
+    "Name": "玄天守护钢(寶)",
+    "Before": "a6e8bdf08ca2781f5d075c0b34e17a73fc972da66b722e53a1234c3d3e372c85",
+    "After": "6d1536be5c9f245678639f5cfeb430b6f44cdfdab5316bad77e9fe10545bb36c",
+    "Image": 1066,
+    "Shape": 0,
+    "Basis": "原守护石图标与落地帧均透明；按宝圣神阶选空闲符石、晶石、宝珠原素材"
+  },
+  {
+    "Id": 1401,
+    "Name": "玄天守护钢(聖)",
+    "Before": "061a1daba794fb8447bfc8745ddc61f95ba3eb767c3c7b4397dee3d5aacef27a",
+    "After": "89bed7280c583cb9970b4f2a427a58c5e115097c7a1ea3dc5874637c4fed794b",
+    "Image": 1067,
+    "Shape": 0,
+    "Basis": "原守护石图标与落地帧均透明；按宝圣神阶选空闲符石、晶石、宝珠原素材"
+  },
+  {
+    "Id": 1402,
+    "Name": "玄天守护钢(神)",
+    "Before": "ce19e41256b8b0ff3bd8df29efd417cdecedfda0a8cf22e0afd1917afb44abd8",
+    "After": "659f44d03387742f3d89bd05f9763da36c7f90907d05beb3afbc34413138b358",
+    "Image": 1086,
+    "Shape": 0,
+    "Basis": "原守护石图标与落地帧均透明；按宝圣神阶选空闲符石、晶石、宝珠原素材"
+  }
+]

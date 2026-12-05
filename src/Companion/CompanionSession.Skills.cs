@@ -73,20 +73,6 @@ public sealed partial class CompanionSession
         return ClassSkillRules.WaitForRanged(state,preferences,target,now);
     }
 
-    private async Task<bool> CastAttack(Actor target,long now)
-    {
-        if(await AwaitSkill(now))return true;
-        if(await PrepareSkill(now))return true;
-        if(skillsPaused||Distance(state.User!.Location,target.Location)>7)return false;
-        // 对抗仍沿用原单体范围，不能把刷怪群攻/施毒策略扩展到玩家。
-        var magic=state.User.Magics.Where(m=>ClientAutomation.IsSingleSkill(m.Spell) && m.Spell!=Spell.None && !ClientAutomation.IsAttackSkill(m.Spell) &&
-            !state.DisabledSkills.Contains(m.Spell) && ClassSkillRules.ManaCost(state,m)<=state.User.MP && SkillMaterials.Missing(state,SkillMaterials.Required(state,m.Spell,target)).Length==0)
-            .OrderBy(m=>Math.Max(now,m.CastTime+ClientSkillRules.Cooldown(m))).FirstOrDefault();
-        if(magic==null)return false;
-        if(!ClassSkillRules.Ready(state,magic,now))return Distance(state.User.Location,target.Location)>1;
-        return await SendSkill(magic.Spell,target,false,now);
-    }
-
     private async Task<bool> SendSkill(Spell spell,Actor target,bool support,long now)
     {
         var materials=SkillMaterials.Required(state,spell,target);

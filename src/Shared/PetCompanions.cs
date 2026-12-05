@@ -17,8 +17,8 @@ public static class PetCompanions
     }
     public static string Name(IntelligentCreatureType type) => IsPet(type) ? PetNames[Family(type)] : "拾取宠物";
     public static int PickupRange(IntelligentCreatureType type) => IsPet(type) ? 6 + Level(type) : 0;
-    public static ushort MoveMilliseconds(IntelligentCreatureType type) => (ushort)(IsPet(type) ? 520 - Level(type) * 40 : 400);
-    public static int PickupMilliseconds(IntelligentCreatureType type) => IsPet(type) ? 1100 - Level(type) * 100 : 1000;
+    public static ushort MoveMilliseconds(IntelligentCreatureType type) => (ushort)(IsPet(type) ? (520 - Level(type) * 40) / 2 : 400);
+    public static int PickupMilliseconds(IntelligentCreatureType type) => IsPet(type) ? (1100 - Level(type) * 100) / 2 : 1000;
     public static Stats Bonus(IntelligentCreatureType type) => IsPet(type) ? new Stats { [Stat.HP] = Level(type) * 10, [Stat.MP] = Level(type) * 5 } : new Stats();
     public static uint UpgradeCost(int level) => checked((uint)(level * 10000));
     public static ushort UpgradeFragments(int level) => checked((ushort)(level * 10));
@@ -39,5 +39,5 @@ public static class PetCompanions
         return name.SequenceEqual(MountNames[family].AsSpan()) || family == 0 && name.SequenceEqual(MountName.AsSpan()) ? item.Name[^2] - '0' : 0;
     }
     public static string NextMountName(ItemInfo item) => MountItemName(MountLevel(item) + 1, item.Name.StartsWith(MountName + "·", StringComparison.Ordinal) ? -1 : item.Shape);
-    public static string Description(IntelligentCreatureType type) => $"{Level(type)}级 · 拾取间隔{PickupMilliseconds(type) / 1000.0:0.0}秒\n移动间隔{MoveMilliseconds(type) / 1000.0:0.00}秒 · 拾取范围{PickupRange(type)}格\n生命+{Level(type) * 10}，魔力+{Level(type) * 5}\n每秒恢复生命、魔力各{RecoveryPerSecond(Level(type))}点";
+    public static string Description(IntelligentCreatureType type) => $"{Level(type)}级 · 拾取间隔{PickupMilliseconds(type) / 1000.0:0.##}秒\n移动间隔{MoveMilliseconds(type) / 1000.0:0.00}秒 · 拾取范围{PickupRange(type)}格\n生命+{Level(type) * 10}，魔力+{Level(type) * 5}\n每秒恢复生命、魔力各{RecoveryPerSecond(Level(type))}点";
 }

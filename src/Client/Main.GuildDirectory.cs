@@ -120,7 +120,7 @@ public partial class Main
     private void ShowGuildCreationGuide()
     {
         guildCreationGuide.DialogText = guildDirectory is { } directory
-            ? $"创建条件：达到{directory.RequiredLevel}级。\n准备：{string.Join("、", directory.CreationCosts.DefaultIfEmpty("按管理员对话要求准备材料"))}。\n\n前往行会管理员，与其对话并选择创建行会，\n按提示输入名称。创建条件和扣费由原引擎确认。"
+            ? $"创建条件：达到{directory.RequiredLevel}级。\n准备：{string.Join("、", directory.CreationCosts.DefaultIfEmpty("按管理员对话要求准备材料"))}。\n\n前往行会管理员，与其对话并选择创建行会，\n按提示输入名称。条件满足后即可缴费创建。"
             : "不加入已有行会，也可以自行创建。\n\n前往行会管理员，与其对话查看当前版本的\n等级、金币和材料要求，准备齐全后申请创建。";
         guildCreationGuide.PopupCentered();
     }

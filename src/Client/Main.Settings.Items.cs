@@ -17,10 +17,10 @@ public partial class Main
         autoSell.TooltipText = "开启后按物品规则和下方装备条件自动回收；手动回收仍可使用。未鉴定装备仅明确勾选后按普通属性计价，任务、绑定、强化等保护继续生效。";
         recycleWeakerEquipment = SettingToggle(page, "回收低属性装备", 30); recycleWeakerEquipment.Name = "RecycleWeakerEquipment";
         recycleWeakerEquipment.Size = new Vector2(190, 28);
-        recycleWeakerEquipment.TooltipText = "需开启自动回收。同部位全部属性均不高于已穿，且至少一项更低才回收；任一属性更高、相同或空槽保留。当前英雄可用装备也检查，不比较等级、重量和耐久。";
+        recycleWeakerEquipment.TooltipText = "需开启自动回收。按职业综合评分比较，同部位已穿评分均更高时回收；同分、空槽或当前英雄仍可用的保留。损坏装备按修复后属性比较，品质、绑定、强化与套装等保护仍生效。";
         recycleOtherClassEquipment = SettingToggle(page, "回收非本职业装备", 30); recycleOtherClassEquipment.Name = "RecycleOtherClassEquipment";
         recycleOtherClassEquipment.Position = new Vector2(205, 30); recycleOtherClassEquipment.Size = new Vector2(195, 28);
-        recycleOtherClassEquipment.TooltipText = "需开启自动回收。与低属性条件为“满足任一即可”；只选不适用人物和当前英雄职业的装备。通用、未鉴定、特殊及套装装备仍保护。";
+        recycleOtherClassEquipment.TooltipText = "需开启自动回收。与低属性条件为“满足任一即可”；按穿戴职业及明确的武器用途标签筛选，人物或当前英雄适用的仍保留；屠龙、炼狱等虽可跨职业穿戴，按战士用途判断。真正通用、未鉴定、特殊及套装装备仍保护。";
         autoSell.Toggled += _ => RefreshEquipmentRecycleSettings();
         recycleEquipmentQualityProtection = SettingToggle(page, "品质保护", 2); recycleEquipmentQualityProtection.Name = "RecycleEquipmentQualityProtection";
         recycleEquipmentQualityProtection.Position = new Vector2(205, 2);

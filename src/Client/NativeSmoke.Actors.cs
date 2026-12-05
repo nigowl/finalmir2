@@ -107,7 +107,8 @@ public partial class NativeSmoke
                 added.Add(id);
             }
             await Until(() => added.All(id => WarmActor(State.Actors[id])) && Client.Assets.PendingDownloads == 0 && Client.World.PrefetchQueueCount == 0);
-            var intervals = new List<double>(); var draws = new List<double>();
+            var intervals = new List<double>(); var draws = new List<double>(); var drawCalls = new List<double>();
+            double videoBytes = 0, textureBytes = 0;
             var disk = Client.Assets.CachedFiles; var downloads = Client.Assets.Downloads;
             var bytes = GC.GetTotalAllocatedBytes(); var previous = System.Diagnostics.Stopwatch.GetTimestamp();
             for (var sample = 0; sample < 240; sample++)
@@ -115,9 +116,18 @@ public partial class NativeSmoke
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 var now = System.Diagnostics.Stopwatch.GetTimestamp();
                 intervals.Add(System.Diagnostics.Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds); draws.Add(Client.World.LastDrawMilliseconds); previous = now;
+                drawCalls.Add(Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame));
+                videoBytes = Math.Max(videoBytes, Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed));
+                textureBytes = Math.Max(textureBytes, Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed));
             }
             intervals.Sort(); draws.Sort();
             GD.Print($"PROFILE actors={State.Actors.Count}, fps={1000 / intervals.Average():F1}, frame p50/p95/p99={intervals[120]:F2}/{intervals[228]:F2}/{intervals[237]:F2}ms, world CPU p50/p95={draws[120]:F2}/{draws[228]:F2}ms, allocation={(GC.GetTotalAllocatedBytes()-bytes)/1048576d:F2}MiB/240frames, disk={Client.Assets.CachedFiles-disk}, downloads={Client.Assets.Downloads-downloads}, textures={Client.Assets.TextureCount}/{Client.Assets.TextureBytes/1048576d:F1}MiB, evictions={Client.Assets.TextureEvictions}.");
+            var metrics = new { Actors = State.Actors.Count, Fps = 1000 / intervals.Average(), FrameP95 = intervals[228],
+                WorldCpuP95 = draws[228], DrawCalls = drawCalls.Average(), DrawCallsPerSecond = drawCalls.Average() * 1000 / intervals.Average(),
+                VideoMiB = videoBytes / 1048576, TextureMiB = textureBytes / 1048576, CacheMiB = Client.Assets.TextureBytes / 1048576d,
+                FrameCap = Engine.MaxFps, Focused = Client.GetWindow().HasFocus(), WindowWidth = Client.GetWindow().Size.X, WindowHeight = Client.GetWindow().Size.Y };
+            GD.Print("PROFILE GPU: " + System.Text.Json.JsonSerializer.Serialize(metrics));
+            if (Argument("--gpu-report") is { Length: > 0 } report) File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(metrics, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             await Screenshot("actors-profile");
         }
         finally { foreach (var id in added) State.Actors.Remove(id); }

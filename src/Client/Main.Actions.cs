@@ -116,9 +116,9 @@ public partial class Main
             var distance = Distance(user.Location, target.Location);
             if (target.Kind == ObjectType.Merchant && distance <= 5)
             { destination = null; MiniMap.Route = []; npcCombinedBuy = npcCombinedSell = false; State.NpcId = target.Id; Send(new C.CallNPC { ObjectID = target.Id, Key = "[@MAIN]" }); actionTarget = 0; return; }
-            var combatTarget = target.Kind == ObjectType.Monster || autoBattleEnabled && target.Kind == ObjectType.Player;
+            var combatTarget = target.Kind == ObjectType.Monster || target.Kind == ObjectType.Player && target.Id != user.ObjectID && State.CurrentAttackMode != AttackMode.Peace;
             if (combatTarget && !target.Dead && BattleSkill(target, now)) return;
-            if (ClassSkillRules.Thrusting(State, preferences, target, SmartCombatActive, now))
+            if (combatTarget && ClassSkillRules.Thrusting(State, preferences, target, SmartCombatActive, now))
             { Attack(Direction(user.Location, target.Location), Spell.Thrusting); return; }
             if (combatTarget && !target.Dead && !ClientAutomation.RequiresPhysicalAttack(target) && OriginalPlayerArt.HasBow(user.Class, me.Weapon) && distance <= Globals.MaxAttackRange && World.ClearShot(target.Location))
             { RangeAttack(target); return; }
@@ -184,7 +184,7 @@ public partial class Main
         if (State.User == null || index < 0 || index >= State.User.Magics.Count || State.Me?.Dead != false || SkillPreparationBusy || classPendingSpell != Spell.None ||
             State.Trading || recyclePending != null || ClientSkillRules.CastBlocked(State.Me.Poison) || World.Loading) return;
         var magic = State.User.Magics[index];
-        if (!ClientSkillRules.IsImplemented(magic.Spell)) { Log("当前原引擎尚未实现此技能，无法施放。", ChatType.Hint); return; }
+        if (!ClientSkillRules.IsImplemented(magic.Spell)) { Log("此技能暂时无法施放。", ChatType.Hint); return; }
         if (ClientSkillRules.IsPassive(magic.Spell)) { Log("此技能为被动技能。"); return; }
         if (ClientSkillRules.IsToggle(magic.Spell))
         {

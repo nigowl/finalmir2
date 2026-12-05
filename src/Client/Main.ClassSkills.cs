@@ -9,7 +9,8 @@ public partial class Main
     private short classPendingPoison;
     private int classPreviousHp, classPreviousElements;
     private long classPendingSince, nextClassAction;
-    private bool SmartCombatActive => preferences.SmartBattle && (autoBattleEnabled || ClientAutomation.Targets(State).Any(actor => actor.Id == actionTarget));
+    private bool SmartCombatActive => preferences.SmartBattle && (autoBattleEnabled || ClientAutomation.Targets(State).Any(actor => actor.Id == actionTarget) ||
+        State.Actors.GetValueOrDefault(actionTarget) is { Kind: ObjectType.Player } && State.AutomaticCombatInfo(actionTarget, Environment.TickCount64)?.CanAttack == true);
 
     private void AwaitClassSkill(Spell spell, uint target, short poison, long now)
     {

@@ -5,7 +5,7 @@
 @inject IDialogService Dialogs
 <PageTitle>套装管理 · Mir2</PageTitle>
 <MudText Typo="Typo.h4" HtmlTag="h1">套装管理</MudText>
-<MudText Color="Color.Secondary" Class="my-3">4件为双手镯、双戒指；6件加头盔、项链；全套7件再加武器。各档奖励累加，人物与英雄分别按穿戴计算。</MudText>
+<MudText Color="Color.Secondary" Class="my-3">4件为双手镯、双戒指；6件加头盔、项链；武器和衣服不计套装。各档奖励累加，人物与英雄分别按穿戴计算。</MudText>
 @if(error!=null){<MudAlert Dense="true" Severity="Severity.Error" Class="my-2">@error</MudAlert>}
 @if(notice!=null){<MudAlert Dense="true" Severity="Severity.Success" Class="my-2">@notice</MudAlert>}
 <MudStack Row="true" Class="my-3" AlignItems="AlignItems.Center">
@@ -65,7 +65,7 @@
             <EquipmentSetMembers Set="draft" Items="document.Items" Remove="RemoveItem" />
             <MudText Typo="Typo.h6" Class="mt-3">奖励</MudText>
             <MudText Typo="Typo.caption">档位可独立设置，已满足的奖励累加。未配置部位的档位不能保存。</MudText>
-            @foreach(var pieces in new[]{4,6,7})
+            @foreach(var pieces in new[]{4,6})
             {
                 var bonus=draft.Bonuses.FirstOrDefault(bonus=>bonus.Pieces==pieces);
                 <MudCheckBox T="bool" Dense="true" Label="@EquipmentSets.TierName(pieces)" Value="@(bonus!=null)" ValueChanged="@((bool enabled)=>ToggleTier(pieces,enabled))" />
@@ -102,8 +102,8 @@
             selected=new(){Name=candidate.Name,Items=candidate.Items,Bonuses=DefaultBonuses(candidate.Items)};
         }
     }
-    private EquipmentSetBonus[] DefaultBonuses(int[] items)=>new[]{4,6,7}.Where(pieces=>EquipmentSets.Slots.Take(pieces).All(slot=>items.Any(id=>document!.Items.Any(item=>item.Id==id&&item.Type==EquipmentSets.Type(slot)))))
-        .Select(pieces=>new EquipmentSetBonus{Pieces=pieces,Stats=new(){[Stat.HP]=pieces==4?20:pieces==6?30:50}}).ToArray();
+    private EquipmentSetBonus[] DefaultBonuses(int[] items)=>new[]{4,6}.Where(pieces=>EquipmentSets.Slots.Take(pieces).All(slot=>items.Any(id=>document!.Items.Any(item=>item.Id==id&&item.Type==EquipmentSets.Type(slot)))))
+        .Select(pieces=>new EquipmentSetBonus{Pieces=pieces,Stats=new(){[Stat.HP]=pieces==4?20:30}}).ToArray();
     private void New(){draft=new(){Bonuses=[new(){Stats=new(){[Stat.HP]=20}}]};OpenDraft();}
     private void Edit(){if(selected==null)return;draft=JsonSerializer.Deserialize<EquipmentSetDefinition>(JsonSerializer.Serialize(selected));OpenDraft();}
     private void OpenDraft(){chosen=null;original=JsonSerializer.Serialize(draft);error=null;}

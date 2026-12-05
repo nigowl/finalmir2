@@ -168,7 +168,9 @@ public sealed partial class CompanionSession
         if (packet is S.ChangeQuest { QuestState: QuestState.Remove } removed &&
             state.QuestDefinitions.TryGetValue(removed.Quest.Id, out var repeat) && repeat.Type == QuestType.Repeatable)
         { acceptedQuests.Remove(repeat.Index); finishedQuests.Remove(repeat.Index); }
-        state.Apply(packet); protection.Apply(packet, Environment.TickCount64);
+        var previousHp = state.User?.HP ?? 0;
+        state.Apply(packet);
+        ObservePkPacket(packet, previousHp); protection.Apply(packet, Environment.TickCount64);
         // 死亡与喝药可能交错；已明确拒绝的普通药品没有未决资产，继续原死亡预算/复活流程。
         var deathPotionRejection=protectionResult && packet is S.UseItem {Success:false} &&
             protectedItem?.Info is {Type:ItemType.Potion,Shape:0 or 1} && state.Me?.Dead==true && state.User?.HP==0 && Knowledge?.NoDrug==false;
@@ -226,8 +228,10 @@ public sealed partial class CompanionSession
             if(monsterAttackers.Count>=8&&!monsterAttackers.ContainsKey(attacker))monsterAttackers.Remove(monsterAttackers.MinBy(p=>p.Value).Key);
             monsterAttackers[attacker]=monsterAttackedAt;
         }
-        if(attacker!=0&&state.Actors.GetValueOrDefault(attacker)?.Kind==ObjectType.Player)
-        {aggressor=attacker;aggressorUntil=Environment.TickCount64+15000;}
+        var controller = state.Actors.GetValueOrDefault(attacker)?.Kind == ObjectType.Player ? attacker :
+            state.AutomaticCombatInfo(attacker, Environment.TickCount64)?.ControllerID ?? state.Actors.GetValueOrDefault(attacker)?.MasterObjectId ?? 0;
+        if (controller != 0 && controller != state.User?.ObjectID && state.Actors.GetValueOrDefault(controller)?.Kind == ObjectType.Player)
+        { aggressor = controller; aggressorUntil = Environment.TickCount64 + 15000; }
         if(packet is S.ChangeAMode mode)attackMode=mode.Mode;
     }
 }

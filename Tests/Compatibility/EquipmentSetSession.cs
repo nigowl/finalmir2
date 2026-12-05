@@ -39,7 +39,7 @@ internal static class EquipmentSetSession
         await connection.Send(new C.StartGame { CharacterIndex = state.Characters.Single().Index }); await Until(() => state.User != null && state.Hero != null);
         await connection.Send(new C.EquipmentSetsRequest()); await Until(() => state.EquipmentSets.Sets.Length == 1);
         var set = state.EquipmentSets.Sets.Single();
-        Check(EquipmentSets.Active(set, 7, state.User!.Equipment) && EquipmentSets.Active(set, 7, state.Hero!.Equipment), "人物或英雄的真实装备未激活全套");
+        Check(EquipmentSets.Active(set, 6, state.User!.Equipment) && EquipmentSets.Active(set, 6, state.Hero!.Equipment), "人物或英雄的真实装备未激活全套");
         Check(set.Items.All(state.Items.ContainsKey), "套装成员定义未随能力请求同步");
         if (args.Contains("--verify-save")) Check(Assets() == File.ReadAllText(record), "套装或人物/英雄编号、数量、耐久、金币没有完整重启保存");
         else
@@ -80,11 +80,11 @@ internal static class EquipmentSetSession
                     packets.Clear(); await connection.Send(new C.RemoveItem { Grid = grid, UniqueID = item.UniqueID, To = to });
                     await Until(() => packets.OfType<S.RemoveItem>().Any(packet => packet.UniqueID == item.UniqueID));
                     Check(packets.OfType<S.RemoveItem>().Last().Success && subject.Equipment[(int)slot] == null, "原TCP套装卸装失败");
-                    Check(!EquipmentSets.Active(set, 7, subject.Equipment) && (hero ? state.CalculateHeroStats()[Stat.HP] : state.CalculateStats()[Stat.HP]) < fullHp, "卸装没有撤回套装属性");
+                    Check((slot == EquipmentSlot.Weapon ? EquipmentSets.Active(set, 6, subject.Equipment) && (hero ? state.CalculateHeroStats()[Stat.HP] : state.CalculateStats()[Stat.HP]) == fullHp : !EquipmentSets.Active(set, 6, subject.Equipment) && (hero ? state.CalculateHeroStats()[Stat.HP] : state.CalculateStats()[Stat.HP]) < fullHp), "卸装没有撤回套装属性");
                     Check(EquipmentSets.Active(set, 4, (hero ? state.User : state.Hero)!.Equipment), "主人与英雄错误共用套装进度");
                     packets.Clear(); await connection.Send(new C.EquipItem { Grid = grid, UniqueID = item.UniqueID, To = (int)slot });
                     await Until(() => packets.OfType<S.EquipItem>().Any(packet => packet.UniqueID == item.UniqueID));
-                    Check(packets.OfType<S.EquipItem>().Last().Success && EquipmentSets.Active(set, 7, subject.Equipment), "原TCP重穿未恢复全套");
+                    Check(packets.OfType<S.EquipItem>().Last().Success && EquipmentSets.Active(set, 6, subject.Equipment), "原TCP重穿未恢复全套");
                 }
             }
             Check(Assets() == assets, "套装穿脱改变金币、数量、唯一编号或耐久");

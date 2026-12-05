@@ -13,7 +13,7 @@ public sealed partial class CompanionSession
         preferences.AutoMp=Knowledge?.NoDrug==false;
         preferences.MpPercent=stone?10:35;
         preferences.AutoTown=CompanionSafety.TownAllowed(Knowledge);
-        preferences.TownPercent=Crowded(now)?65:35;
+        preferences.TownPercent=Crowded(now)||now<pkRetreatUntil?65:35;
         preferences.AutoRandom=!retiring && Knowledge is { NoRandom:false, InSafeZone:false } && now-monsterAttackedAt<5000;
         preferences.RandomPercent=35;
         if (protection.NextItem(state, preferences, now) is { } potion)
@@ -29,7 +29,7 @@ public sealed partial class CompanionSession
         var withdrawing=now-monsterAttackedAt<5000 && (Crowded(now) || Knowledge is { } knowledge &&
             state.Actors.GetValueOrDefault(monsterAttacker) is { } attacker && CompanionSafety.TravelBeforeCombat(knowledge,MonsterId(attacker),
                 CompanionSafety.LowHealth(state.User!.HP,state.CalculateStats()[Stat.HP],Profile.Traits.Risk)));
-        var healingAllowed=(!retiring||now-monsterAttackedAt<Globals.LogDelay||now<aggressorUntil)&&!withdrawing;
+        var healingAllowed=(!retiring||now-monsterAttackedAt<Globals.LogDelay||now<aggressorUntil)&&!withdrawing&&now>=pkRetreatUntil;
         if (healingAllowed && !moving && !skillsPaused && pendingSkill==Spell.None && now>=nextSkill && CompanionSafety.SelfHealing(state, now) is { } healing)
         {
             await SendSkill(healing.Spell,state.Me!,true,now);

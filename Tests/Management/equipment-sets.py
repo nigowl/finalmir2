@@ -38,8 +38,7 @@ try:
     ids=json.loads((data/'set-items.json').read_text())
     catalog={'schema':1,'sets':[{'id':1,'name':'套装回归','enabled':True,'items':ids,'bonuses':[
         {'pieces':4,'stats':{'values':{'HP':20,'HPDrainRatePercent':10}},'effects':1},
-        {'pieces':6,'stats':{'values':{'HP':30}},'effects':8},
-        {'pieces':7,'stats':{'values':{'HP':50}},'effects':18}]}]}
+        {'pieces':6,'stats':{'values':{'HP':30}},'effects':26}]}]}
     saved=api('PUT',{'catalog':catalog,'version':initial['version']})
     for payload,custom in [({'catalog':catalog,'version':initial['version']},None),({'catalog':catalog,'version':saved['version']},headers|{'X-Mir2-Version':'wrong'})]:
         try:api('PUT',payload,custom);raise AssertionError('接受过期编辑或错误版本')

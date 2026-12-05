@@ -17,7 +17,7 @@ public static class CompanionValidation
             throw new InvalidDataException("陪玩资料过长。");
         if (p.Class is < 0 or > 4 || p.Gender is < 0 or > 1 || p.LlmMode is < 0 or > 2 || p.DeathLimit is < 1 or > 20)
             throw new InvalidDataException("职业、性别、LLM 模式或死亡预算无效。");
-        if (p.PkMode is not ("avoid" or "defend" or "duel")) throw new InvalidDataException("不支持的 PK 模式。");
+        if (p.PkMode is not ("avoid" or "defend" or "duel" or "aggressive")) throw new InvalidDataException("不支持的 PK 模式。");
         Guilds(p.Guilds);
         if(p.LlmMode>0&&CompanionModels.Select(store.Configuration,p.LlmModelId)==null)throw new InvalidDataException("增强模式需要选择当前版本中已启用的模型。");
         if (p.Traits == null || PersonalityPresets.Values(p.Traits).Any(x => x is < 0 or > 100)) throw new InvalidDataException("人格维度必须为 0–100。");

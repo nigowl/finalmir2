@@ -41,7 +41,7 @@ public static class CompanionDevelopment
                     return (!hero || CompanionHeroRules.Usable(item, subject.Class, subject.Gender, subject.Level)) &&
                         Envir.Main.MagicInfoList.Any(m => (int)m.Spell == item.Info.Shape && m.Level1 <= subject.Level);
                 var slot = item.Info.Type == ItemType.Amulet ? (int)EquipmentSlot.Amulet :
-                    CompanionInventoryRules.UpgradeSlot(item, subject.Info.Equipment, subject.Class, CompanionInventoryRules.Caster(learned));
+                    CompanionInventoryRules.UpgradeSlot(item, subject.Info.Equipment, subject.Class, CompanionInventoryRules.Caster(learned), Envir.Main.EquipmentSets);
                 return slot >= 0 && (!hero || CompanionHeroRules.Usable(item, subject.Class, subject.Gender, subject.Level)) && subject.CanEquipItem(item, slot);
             }).Select(item => (pair.npc, item)))
             .OrderBy(pair => pair.item.Info.Type == ItemType.Book ? 0 : pair.item.Info.Type == ItemType.Amulet ? 1 : 2)

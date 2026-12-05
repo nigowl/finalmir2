@@ -90,12 +90,12 @@ public partial class NativeSmoke
     private async Task VerifyNamePixels(Actor actor, NameColour expected)
     {
         stage = "visible server name colour " + actor.Name;
-        await Until(() => Client.World.NameBody(actor) != null);
+        if (actor.Kind != ObjectType.Item) await Until(() => Client.World.NameBody(actor) != null);
         if (!Client.World.NameVisible(actor) || actor.Hidden) throw new Exception("姓名颜色取样前对象未显示名称。");
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var font = ThemeDB.FallbackFont; var anchor = Client.World.NameAnchor(actor, Environment.TickCount64);
-        anchor.Y += (font.GetAscent(GuildNamePresentation.NameSize) - font.GetDescent(GuildNamePresentation.NameSize)) / 2;
+        if (actor.Kind != ObjectType.Item) anchor.Y += (font.GetAscent(GuildNamePresentation.NameSize) - font.GetDescent(GuildNamePresentation.NameSize)) / 2;
         var width = font.GetStringSize(actor.Name, fontSize: GuildNamePresentation.NameSize).X;
         using var image = GetViewport().GetTexture().GetImage(); var scale = image.GetWidth() / 1024f;
         var matches = 0;

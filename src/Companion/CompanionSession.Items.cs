@@ -109,7 +109,7 @@ public sealed partial class CompanionSession
         return (info.RequiredClass & (RequiredClass)(1<<(int)user.Class))!=0 && (info.RequiredGender & (RequiredGender)(1<<(int)user.Gender))!=0;
     }
     private bool Usable(ItemInfo info) => Mir2.Companions.CompanionSupplyRules.Usable(info,state.User!.Class,state.User.Gender,state.User.Level);
-    private int EquipmentValue(UserItem item)
+    private double EquipmentValue(UserItem item)
     {
         var caster=Mir2.Companions.CompanionInventoryRules.Caster(state.User!.Magics.Select(m=>m.Spell));
         return Mir2.Companions.CompanionInventoryRules.EquipmentValue(item,state.User.Class,caster);
@@ -123,8 +123,8 @@ public sealed partial class CompanionSession
         {
             if (!Usable(item.Info) || item.UniqueID==Knowledge?.Goal?.AppraisalItemId && EquipmentAppraisal.Pending(item)) continue;
             var slot=Mir2.Companions.CompanionInventoryRules.UpgradeSlot(item,user.Equipment,user.Class,
-                Mir2.Companions.CompanionInventoryRules.Caster(user.Magics.Select(m=>m.Spell)));
-            if (slot>=0 && slot<user.Equipment.Length)
+                Mir2.Companions.CompanionInventoryRules.Caster(user.Magics.Select(m=>m.Spell)), state.EquipmentSets);
+            if (slot>=0 && slot<user.Equipment.Length && (item.Info.Type is ItemType.Torch or ItemType.Mount or ItemType.Amulet || ClientAutoEquip.IsUpgrade(state, item, slot)))
             {
                 if (await DismountForItems()) return true;
                 await Asset(new C.EquipItem{Grid=MirGridType.Inventory,UniqueID=item.UniqueID,To=slot},"equip",item.UniqueID); return true;

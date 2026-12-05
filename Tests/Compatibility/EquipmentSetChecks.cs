@@ -41,10 +41,9 @@ internal static class EquipmentSetChecks
                 new ItemInfo { Index = 98001 + i, Name = "套装检查" + type, Type = type, Durability = 10000 }).ToArray();
             world.ItemInfoList.AddRange(items);
             var definition = new S.NewItemInfo { Info = items[0] }.GetPacketBytes().ToArray();
-            var set = new EquipmentSetDefinition { Id = 1, Name = "检查套装", Items = items.Select(item => item.Index).ToArray(), Bonuses = [
+            var set = new EquipmentSetDefinition { Id = 1, Name = "检查套装", Items = items.Where(EquipmentSets.Supports).Select(item => item.Index).ToArray(), Bonuses = [
                 new() { Pieces = 4, Stats = new() { [Stat.HP] = 20, [Stat.MaxDC] = 2, [Stat.HPDrainRatePercent] = 10 }, Effects = SpecialItemMode.Paralize },
-                new() { Pieces = 6, Stats = new() { [Stat.HP] = 30 }, Effects = SpecialItemMode.Protection },
-                new() { Pieces = 7, Stats = new() { [Stat.HP] = 50 }, Effects = SpecialItemMode.Revival | SpecialItemMode.Teleport }] };
+                new() { Pieces = 6, Stats = new() { [Stat.HP] = 30 }, Effects = SpecialItemMode.Protection | SpecialItemMode.Revival | SpecialItemMode.Teleport }] };
             var settings = new EquipmentSetSettings(storage, new(paths, storage)); var initial = settings.Read();
             check(!storage.Contains(EquipmentSetRules.Snapshot), "只读套装管理写入默认配置");
             var document = settings.Save(new(new() { Sets = [set] }, initial.Version));
@@ -55,6 +54,9 @@ internal static class EquipmentSetChecks
                 try { EquipmentSetRules.Validate(catalog, world); throw new Exception("接受非法套装"); }
                 catch (InvalidDataException) { check(true, "非法套装拒绝"); }
             }
+            Reject(new() { Sets = [set with { Items = [..set.Items, items[^1].Index] }] });
+            Reject(new() { Sets = [set with { Bonuses = [new() { Pieces = 7, Stats = new() { [Stat.HP] = 50 } }] }] });
+            check(!EquipmentSets.Supports(new() { Type = ItemType.Armour }), "衣服进入配置套装");
             Reject(new() { Schema = 99 }); Reject(new() { Sets = [set, set] });
             Reject(new() { Sets = [set with { Items = [items[0].Index, 99999] }] });
             Reject(new() { Sets = [set with { Items = [items[0].Index, items[1].Index] }] });
@@ -68,7 +70,7 @@ internal static class EquipmentSetChecks
             Mechanics(check, set, items);
             EquipmentSetEffectChecks.Run(check, set, items);
             Protocol(check, document.Catalog, items);
-            world.EquipmentSets = EquipmentSetRules.Load(world); check(world.EquipmentSets.Sets.Single().Bonuses[2].Stats[Stat.HP] == 50, "套装SQLite读取丢奖励");
+            world.EquipmentSets = EquipmentSetRules.Load(world); check(world.EquipmentSets.Sets.Single().Bonuses[1].Stats[Stat.HP] == 30, "套装SQLite读取丢奖励");
             using (var sql = new SqliteConnection($"Data Source={paths.Database}"))
             {
                 sql.Open(); using var trigger = sql.CreateCommand();
@@ -97,19 +99,19 @@ internal static class EquipmentSetChecks
         foreach (var actor in new HumanObject[] { player, hero })
         {
             world.EquipmentSets = new(); actor.RefreshStats(); var hp = actor.Stats[Stat.HP]; var dc = actor.Stats[Stat.MaxDC];
-            for (var i = 0; i < EquipmentSets.Slots.Length; i++)
+            for (var i = 0; i < EquipmentSets.Slots.Append(EquipmentSlot.Weapon).Count(); i++)
             {
-                var slot = EquipmentSets.Slots[i]; var info = items.Single(item => item.Type == EquipmentSets.Type(slot));
+                var slot = EquipmentSets.Slots.Append(EquipmentSlot.Weapon).ElementAt(i); var info = items.Single(item => item.Type == EquipmentSets.Type(slot));
                 actor.Info.Equipment[(int)slot] = new(info) { UniqueID = (ulong)(i + 1), CurrentDura = 10000, MaxDura = 10000 };
             }
             world.EquipmentSets = new() { Sets = [set] }; actor.RefreshStats();
-            check(actor.Stats[Stat.HP] == hp + 100 && actor.Stats[Stat.MaxDC] == dc + 2 && actor.SpecialMode.HasFlag(SpecialItemMode.Teleport), "人物/英雄完整套装未累加或未生效");
+            check(actor.Stats[Stat.HP] == hp + 50 && actor.Stats[Stat.MaxDC] == dc + 2 && actor.SpecialMode.HasFlag(SpecialItemMode.Teleport), "人物/英雄完整套装未累加或未生效");
             actor.HP = actor.Stats[Stat.HP]; actor.MP = actor.Stats[Stat.MP]; var mana = actor.MP; var health = actor.HP; actor.ChangeHP(-10);
             check(actor.HP == health && actor.MP == mana - 10, "套装护身未走实际蓝量抵伤");
             actor.MP = 0; actor.LastRevivalTime = -1; actor.HP = 1; actor.ChangeHP(-1);
             check(!actor.Dead && actor.HP == actor.Stats[Stat.HP] && actor.Info.Equipment[(int)EquipmentSlot.RingL].CurrentDura == 9000 && actor.LastRevivalTime > world.Time, "人物/英雄套装复活没有实际回血/耐久/共享冷却");
             actor.Info.Equipment[(int)EquipmentSlot.Weapon] = null!; actor.RefreshStats();
-            check(actor.Stats[Stat.HP] == hp + 50 && !actor.SpecialMode.HasFlag(SpecialItemMode.Revival) && actor.SpecialMode.HasFlag(SpecialItemMode.Protection), "卸武器未关闭全套或破坏6件奖励");
+            check(actor.Stats[Stat.HP] == hp + 50 && actor.SpecialMode.HasFlag(SpecialItemMode.Revival) && actor.SpecialMode.HasFlag(SpecialItemMode.Protection), "卸武器不应改变6件奖励或效果");
             actor.Info.Equipment[(int)EquipmentSlot.Helmet] = null!; actor.RefreshStats();
             check(actor.Stats[Stat.HP] == hp + 20 && !actor.SpecialMode.HasFlag(SpecialItemMode.Protection) && actor.SpecialMode.HasFlag(SpecialItemMode.Paralize), "缺头盔仍激活6件或4件丢失");
             var left = actor.Info.Equipment[(int)EquipmentSlot.RingL]; var right = actor.Info.Equipment[(int)EquipmentSlot.RingR];
@@ -137,11 +139,11 @@ internal static class EquipmentSetChecks
         var noSet = state.CalculateStats()[Stat.HP];
         foreach (var slot in EquipmentSets.Slots)
             state.User!.Equipment[(int)slot] = new(items.Single(item => item.Type == EquipmentSets.Type(slot))) { UniqueID = (ulong)slot + 1, CurrentDura = 10000, MaxDura = 10000 };
-        check(state.CalculateStats()[Stat.HP] == noSet + 100, "客户端人物属性遗漏新套装");
-        var lines = EquipmentSetPresentation.Lines(state.User!.Equipment[0], state.EquipmentSets, state.User.Equipment, state.Items).ToArray();
-        check(lines.Count(line => line.Text.Contains("已激活")) == 3 && lines.Any(line => line.Text.Contains("手镯×2")), "详情漏套装成员/档位激活状态");
+        check(state.CalculateStats()[Stat.HP] == noSet + 50, "客户端人物属性遗漏新套装");
+        var lines = EquipmentSetPresentation.Lines(state.User!.Equipment[(int)EquipmentSlot.RingL], state.EquipmentSets, state.User.Equipment, state.Items).ToArray();
+        check(lines.Count(line => line.Text.Contains("已激活")) == 2 && lines.Any(line => line.Text.Contains("手镯×2")), "详情漏套装成员/档位激活状态");
         state.User.Equipment[(int)EquipmentSlot.RingL] = null!;
-        check(EquipmentSetPresentation.Lines(state.User.Equipment[0], state.EquipmentSets, state.User.Equipment, state.Items).Count(line => line.Text.Contains("未激活")) == 3, "穿脱回执后详情未反映套装失效");
+        check(EquipmentSetPresentation.Lines(state.User.Equipment[(int)EquipmentSlot.RingR], state.EquipmentSets, state.User.Equipment, state.Items).Count(line => line.Text.Contains("未激活")) == 2, "穿脱回执后详情未反映套装失效");
         state.Apply(new S.LogOutSuccess()); check(state.EquipmentSets.Sets.Length == 0, "换角保留旧套装目录");
     }
 }

@@ -43,6 +43,6 @@ internal static class ClientItemChecks
         state.Apply(new S.EquipItem { UniqueID = 42, Grid = MirGridType.Inventory, Success = false });
         state.Apply(new S.UseItem { UniqueID = 42, Success = false });
         state.Apply(new S.NewMagic { Magic = new ClientMagic { Spell = Spell.FireBall } });
-        check(messages.Any(text => text.StartsWith("装备失败")) && messages.Any(text => text.StartsWith("使用失败")) && messages.Any(text => text.StartsWith("学会技能")), "Common item/skill feedback omitted server results");
+        check(messages.Contains("穿戴未成功，服务端未提供原因，请稍后重试。") && messages.Contains("使用未成功，服务端未提供原因，请稍后重试。") && messages.Any(text => text.StartsWith("学会技能")), "Common item/skill feedback omitted server results");
     }
 }

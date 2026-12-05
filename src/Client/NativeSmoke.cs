@@ -28,8 +28,13 @@ public partial class NativeSmoke : Node
                 return;
             }
             Client.EffectPlayed += id => effectsPlayed.Add(id);
+            if (OS.GetCmdlineUserArgs().Contains("--verify-equipment-automation")) { await VerifyEquipmentAutomation(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-gameplay-recycle")) { await VerifyGameplayRecycle(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-classic-world")) { await VerifyClassicWorld(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-player-pk")) { await VerifyPlayerPk(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-map-connections")) { await VerifyMapConnections(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-item-services")) { await VerifyItemServices(); return; }
+            if (OS.GetCmdlineUserArgs().Any(arg => arg is "--profile-client-gpu" or "--verify-client-efficiency")) { await VerifyClientEfficiency(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-npc-appearances")) { await VerifyNpcAppearances(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-item-failures")) { await VerifyItemFailures(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-companion-pets")) { await VerifyCompanionPets(); return; }

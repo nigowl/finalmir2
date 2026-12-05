@@ -5919,6 +5919,9 @@ namespace Server.MirObjects
                     UserItem temp;
                     switch (item.Info.Shape)
                     {
+                        case RepairWater.Shape:
+                            if (!TryRepairAllEquipment(reason => failure = reason)) { Receipt(); return; }
+                            break;
                         case GuildRally.Shape:
                             if (!StartGuildRally(item, reason => failure = reason)) { Receipt(); return; }
                             break;

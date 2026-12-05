@@ -31,6 +31,9 @@ internal static class CompanionGuildDecisionChecks
             state.Apply(new S.MapInformation{MapIndex=1});state.Apply(new S.BaseStatsInfo{Stats=new BaseStats(MirClass.Warrior){Stats=[new(Stat.HP){Base=100}]}});
             state.Apply(new S.UserInformation{ObjectID=1,Name=profile.Name,Level=30,HP=100,Inventory=new UserItem[80],Equipment=new UserItem[14],QuestInventory=[],Location=new(5,5)});
             state.Actors[2]=new(){Id=2,Name="明确挑战者",Kind=ObjectType.Player,Location=new(6,5)};
+            Field("pkInspectTarget").SetValue(session,2u);
+            Field("pkInspection").SetValue(session,new S.PlayerInspect{Name="明确挑战者",Class=MirClass.Warrior,Level=30,Equipment=new UserItem[14]});
+            Field("pkInspectedAt").SetValue(session,Environment.TickCount64);
             var knowledge=new CompanionKnowledge("duel",1,false,true,true,[],[],[],[],AllowPk:true,NoHero:true);session.Knowledge=knowledge;
             var request=new S.ObjectChat{ObjectID=2,Type=ChatType.Normal,Text=profile.Name+"，切磋"};
             await Invoke("Social",request);var e=events.Single(x=>x.Kind=="llm-duel");

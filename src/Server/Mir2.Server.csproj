@@ -8,6 +8,9 @@
   <ItemGroup>
     <EmbeddedResource Include="Localization/*.zh-CN.json" WithCulture="false" />
     <EmbeddedResource Include="Modules/Development/ClassicEquipmentRevision.json" LogicalName="Mir2.Server.ClassicEquipmentRevision.json" />
+    <EmbeddedResource Include="Modules/Development/EquipmentRetirement.json" LogicalName="Mir2.Server.EquipmentRetirement.json" />
+    <EmbeddedResource Include="Modules/Development/ClassicWorldEquipmentArt.json" LogicalName="Mir2.Server.ClassicWorldEquipmentArt.json" />
+    <EmbeddedResource Include="Modules/Development/GameplayWorldRevision.json" LogicalName="Mir2.Server.GameplayWorldRevision.json" />
     <EmbeddedResource Include="Modules/Development/ArmourGenderRevision.json" LogicalName="Mir2.Server.ArmourGenderRevision.json" />
     <ProjectReference Include="../Game/Mir2.Game.csproj" />
     <ProjectReference Include="../Resources/Mir2.Resources.csproj" />

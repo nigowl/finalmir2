@@ -113,7 +113,7 @@ public partial class Main
         bagFree.Text = hudFree.Text; bagFree.TooltipText = hudFree.TooltipText;
         inventory.GetNode<Label>("WindowTitle").Text = HeroInventoryContext ? "背包·英雄" : "背包";
         var loading = World.Loading ? " · 地图加载中" : World.LoadError.Length > 0 ? " · 地图加载失败" : "";
-        location.Text = $"{State.Map?.Title} [{State.Map?.FileName} #{State.Map?.MapIndex}] · 坐标 {user.Location.X},{user.Location.Y} · 缓存 {Assets.CachedFiles} / 下载 {Assets.Downloads} ({Assets.DownloadBytes / 1048576f:F1}MB) / 等待 {Assets.PendingDownloads} · {State.Ping}ms{loading}{(autoBattleEnabled ? " · 挂机中" : "")}{(lastResourceError.Length > 0 ? " · 资源异常" : "")}";
-        location.TooltipText = World.LoadError.Length > 0 ? World.LoadError : lastResourceError;
+        location.Text = $"{State.Map?.Title} · 坐标 {user.Location.X},{user.Location.Y}{loading}{(autoBattleEnabled ? " · 挂机中" : "")}{(lastResourceError.Length > 0 ? " · 资源异常" : "")}";
+        location.TooltipText = $"地图 {State.Map?.FileName} #{State.Map?.MapIndex} · 延迟 {State.Ping}ms\n缓存 {Assets.CachedFiles} / 下载 {Assets.Downloads}（{Assets.DownloadBytes / 1048576f:F1}MB）/ 等待 {Assets.PendingDownloads}\n{(World.LoadError.Length > 0 ? World.LoadError : lastResourceError)}".TrimEnd();
     }
 }

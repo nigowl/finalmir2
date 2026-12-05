@@ -39,11 +39,12 @@ internal static class EquipmentRecycleChecks
             "已鉴定品质装备仅因品质加成存入AddedStats而被自动回收保护拦截");
         qualityGear.AddedStats[Stat.MaxDC]++;
         check(!ClientAutoSell.Allowed(qualityState, qualityPreferences, qualityGear), "回收检查把真实强化误当作品质固有加成放行");
-        item.Info.Stats[Stat.MaxDC] = 11; check(!Allowed(), "任一属性更高仍回收"); item.Info.Stats[Stat.MaxDC] = 6;
-        item.Info.Stats[Stat.Accuracy] = 1; check(!Allowed(), "遗漏额外属性优势"); item.Info.Stats[Stat.Accuracy] = 0;
+        item.Info.Stats[Stat.MaxDC] = 15; check(!Allowed(), "职业综合评分更高仍回收"); item.Info.Stats[Stat.MaxDC] = 6;
+        item.Info.Stats[Stat.Accuracy] = 1; check(Allowed(), "少量附属属性阻止回收明显较低评分装备");
+        item.Info.Stats[Stat.Accuracy] = 20; check(!Allowed(), "忽略足以弥补主属性差距的准确加成"); item.Info.Stats[Stat.Accuracy] = 0;
         state.User.Equipment[0] = Gear(ItemType.Weapon, RequiredClass.Warrior); check(!Allowed(), "相同属性装备被条件回收");
         state.User.Equipment[0] = null; check(!Allowed(), "空装备槽被当作淘汰装备"); state.User.Equipment[0] = worn;
-        worn.CurrentDura = 0; check(!Allowed(), "已穿装备损坏仍自动销毁可用装备"); worn.CurrentDura = worn.MaxDura;
+        worn.CurrentDura = 0; check(Allowed(), "已穿装备损坏后不再回收修复潜力更低的装备"); worn.CurrentDura = worn.MaxDura;
         prefs.RecycleWeakerEquipment = false; check(!Allowed(), "关闭低属性选项后仍生效");
         item.Info.RequiredClass = RequiredClass.None; check(!Allowed(), "通用装备被非本职业条件回收");
         item.Info.RequiredClass = RequiredClass.Wizard; check(Allowed(), "非人物/英雄职业装备没有被选择");
@@ -100,6 +101,7 @@ internal static class EquipmentRecycleChecks
         }
         explicitPreferences.RecycleEquipmentQualityProtection = false;
         check(ClientAutoSell.Allowed(explicitState, explicitPreferences, wooden), "关闭保护后指定木剑仍被品质门槛拦截");
+        PurposeTags(check);
         var saved = JsonSerializer.Deserialize<ClientPreferences>(JsonSerializer.Serialize(prefs))!;
         check(saved.AutoSell && saved.RecycleWeakerEquipment && saved.RecycleOtherClassEquipment && saved.RecycleEquipmentQualityProtection, "装备回收选项未持久保存");
         check(!new ClientPreferences().RecycleWeakerEquipment && !new ClientPreferences().RecycleOtherClassEquipment && new ClientPreferences().RecycleEquipmentQualityProtection, "装备回收选项默认状态错误");
@@ -107,4 +109,35 @@ internal static class EquipmentRecycleChecks
         check(migrated.RecycleEquipmentQualityProtection && migrated.RecycleEquipmentProtectAboveQuality == EquipmentGrade.Superior,
             "旧版品质上限设置没有迁移为高品质保护档位");
     }
+    private static void PurposeTags(Action<bool, string> check)
+    {
+        var state = new GameState(); state.Apply(new S.UserInformation { ObjectID = 91, HP = 100, Class = MirClass.Wizard, Inventory = new UserItem[80], Equipment = new UserItem[14], QuestInventory = [] });
+        var prefs = new ClientPreferences { AutoSell = true, RecycleOtherClassEquipment = true, RecycleWeakerEquipment = true, RecycleEquipmentQualityProtection = false };
+        var sword = new UserItem(new ItemInfo { Index = 248, Name = "屠龙", Type = ItemType.Weapon, Shape = 29, Image = 83, RequiredClass = RequiredClass.None,
+            Price = 10000, Stats = new() { [Stat.MinDC] = 5, [Stat.MaxDC] = 35 } }) { UniqueID = 91, Identified = true, EquipmentQuality = EquipmentGrade.Normal };
+        state.User!.Inventory[6] = sword;
+        check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.Warrior && ClientAutoSell.Next(state, prefs, new HashSet<ulong>()) == sword, "法师没有回收通用穿戴的战士武器屠龙");
+        sword.Info.Name = "巨斧"; sword.Info.Shape = 16;
+        check(ClientAutoSell.Allowed(state, prefs, sword) && sword.Info.RequiredClass == RequiredClass.None, "炼狱用途标签改变穿戴许可或未参加回收");
+        prefs.RecycleOtherClassEquipment = false; check(!ClientAutoSell.Allowed(state, prefs, sword), "仅低属性选项绕过空槽保护"); prefs.RecycleOtherClassEquipment = true;
+        state.User.Class = MirClass.Warrior; check(!ClientAutoSell.Allowed(state, prefs, sword), "战士自身可用的炼狱被非职业回收"); state.User.Class = MirClass.Wizard;
+        state.User.HasHero = true; check(!ClientAutoSell.Allowed(state, prefs, sword), "未知英雄职业时按用途回收");
+        state.Apply(new S.ManageHeroes { CurrentHero = new ClientHeroInformation { Index = 9, Class = MirClass.Warrior } });
+        check(!ClientAutoSell.Allowed(state, prefs, sword), "忽略战士英雄的炼狱用途");
+        state.Apply(new S.ManageHeroes { CurrentHero = null });
+        sword.Info.Stats[Stat.MaxMC] = 6; check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.None && !ClientAutoSell.Allowed(state, prefs, sword), "同名魔法自定义武器被硬套战士用途"); sword.Info.Stats[Stat.MaxMC] = 0;
+        sword.Info.Name = "自定宝刀"; check(!ClientAutoSell.Allowed(state, prefs, sword), "未知通用武器按相同造型被误归类");
+        sword.Info.Name = "木剑"; sword.Info.Shape = 0; check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.None, "新手通用木剑被强制分类");
+        sword.Info.Name = "霸者之刃"; sword.Info.Shape = 53; sword.Info.Stats[Stat.MaxMC] = 7; sword.Info.Stats[Stat.MaxSC] = 8;
+        check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.None, "三修霸者之刃被归为单一职业");
+        sword.Info.Name = "骨玉权杖"; sword.Info.Shape = 22; sword.Info.Stats[Stat.MaxSC] = 0;
+        check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.Wizard && !ClientAutoSell.Allowed(state, prefs, sword), "魔法用途没有保留法师武器");
+        state.User.Class = MirClass.Warrior; check(ClientAutoSell.Allowed(state, prefs, sword), "战士没有回收通用穿戴的魔法武器");
+        sword.Info.Name = "龙纹剑"; sword.Info.Shape = 31; sword.Info.Stats[Stat.MaxMC] = 0; sword.Info.Stats[Stat.MaxSC] = 6;
+        check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.Taoist && ClientAutoSell.Allowed(state, prefs, sword), "道术武器未按用途参与回收");
+        sword.Identified = false; check(!ClientAutoSell.Allowed(state, prefs, sword), "用途标签绕过未鉴定保护"); sword.Identified = true;
+        sword.Info.RequiredClass = RequiredClass.Warrior;
+        check(EquipmentRoles.AutomationClass(sword.Info) == RequiredClass.Warrior && !ClientAutoSell.Allowed(state, prefs, sword), "明确穿戴职业没有优先于用途标签");
+    }
+
 }

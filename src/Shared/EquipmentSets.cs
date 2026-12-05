@@ -26,7 +26,7 @@ public static class EquipmentSets
 {
     public const int MaximumSets = 64, MaximumItems = 64;
     public static readonly EquipmentSlot[] Slots = [EquipmentSlot.BraceletL, EquipmentSlot.BraceletR,
-        EquipmentSlot.RingL, EquipmentSlot.RingR, EquipmentSlot.Helmet, EquipmentSlot.Necklace, EquipmentSlot.Weapon];
+        EquipmentSlot.RingL, EquipmentSlot.RingR, EquipmentSlot.Helmet, EquipmentSlot.Necklace];
     public static readonly Stat[] BasicStats = [Stat.MinAC, Stat.MaxAC, Stat.MinMAC, Stat.MaxMAC, Stat.MinDC, Stat.MaxDC,
         Stat.MinMC, Stat.MaxMC, Stat.MinSC, Stat.MaxSC, Stat.HP, Stat.MP, Stat.Accuracy, Stat.Agility, Stat.AttackSpeed,
         Stat.Luck, Stat.HPRatePercent, Stat.MPRatePercent, Stat.MaxACRatePercent, Stat.MaxMACRatePercent,
@@ -36,8 +36,7 @@ public static class EquipmentSets
     public const SpecialItemMode AllowedEffects = SpecialItemMode.Paralize | SpecialItemMode.Teleport | SpecialItemMode.Protection |
         SpecialItemMode.Revival | SpecialItemMode.ClearRing | SpecialItemMode.NoDuraLoss;
 
-    public static bool Supports(ItemInfo item) => item != null && !(item.Type == ItemType.Weapon && item.IsFishingRod) &&
-        item.Type is ItemType.Weapon or ItemType.Helmet or ItemType.Necklace or ItemType.Bracelet or ItemType.Ring;
+    public static bool Supports(ItemInfo item) => item != null && item.Type is ItemType.Helmet or ItemType.Necklace or ItemType.Bracelet or ItemType.Ring;
 
     public static ItemType Type(EquipmentSlot slot) => slot switch
     {
@@ -47,12 +46,12 @@ public static class EquipmentSets
     };
 
     public static bool Matches(EquipmentSetDefinition set, UserItem item, EquipmentSlot slot) =>
-        item?.Info != null && Supports(item.Info) && item.UniqueID != 0 && item.Info.Type == Type(slot) && set.Items.Contains(item.ItemIndex) &&
+        Slots.Contains(slot) && item?.Info != null && Supports(item.Info) && item.UniqueID != 0 && item.Info.Type == Type(slot) && set.Items.Contains(item.ItemIndex) &&
         (item.Info.Durability == 0 || item.CurrentDura > 0) && (item.ExpireInfo == null || item.ExpireInfo.ExpiryDate > DateTime.Now);
 
     public static bool Active(EquipmentSetDefinition set, int pieces, UserItem[] equipment)
     {
-        if (!set.Enabled || pieces is not (4 or 6 or 7) || equipment == null) return false;
+        if (!set.Enabled || pieces is not (4 or 6) || equipment == null) return false;
         var ids = new HashSet<ulong>();
         foreach (var slot in Slots.Take(pieces))
         {
@@ -62,7 +61,7 @@ public static class EquipmentSets
         return true;
     }
 
-    public static string TierName(int pieces) => pieces == 7 ? "全套（7件）" : $"{pieces}件套";
+    public static string TierName(int pieces) => $"{pieces}件套";
     public static string EffectName(SpecialItemMode effect) => effect switch
     {
         SpecialItemMode.Paralize => "麻痹", SpecialItemMode.Teleport => "传送", SpecialItemMode.Protection => "护身",

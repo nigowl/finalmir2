@@ -93,8 +93,14 @@ public partial class Main
             foreach (var detail in ItemPresentation.Details(item).Split(" · ").OrderBy(detail => detail.StartsWith("耐久")))
             {
                 var split = detail.IndexOf(' ');
-                Line(split < 0 ? detail : detail[..split] + "：" + detail[(split + 1)..]);
+                Line(split < 0 ? detail : detail[..split] + "：" + detail[(split + 1)..],
+                    detail.StartsWith("耐久") ? new Color(ClientDurability.Colour(item)) : null);
             }
+        if (item.Info?.IsEquipment == true && State.User != null && item.Info.Type is not (ItemType.Torch or ItemType.Mount))
+        {
+            var role = HeroInventoryContext && State.Hero != null ? State.Hero.Class : State.User.Class;
+            Line($"{role.ToLocalizedString()}评分：{EquipmentScoring.Value(item, role):0.##}", new Color("b8b0a2"));
+        }
         var statLines = ItemPresentation.StatLines(item).Where(line => line.Length == 0 || line[0].Text != "特殊效果：").ToArray();
         if (statLines.Length > 0)
         {
@@ -119,7 +125,7 @@ public partial class Main
             if (PetCompanions.IsPet(petType))
             {
                 Line($"生命 +{companionLevel * 10}　魔力 +{companionLevel * 5}");
-                Line($"自动拾取间隔 {PetCompanions.PickupMilliseconds(petType) / 1000.0:0.0}秒");
+                Line($"自动拾取间隔 {PetCompanions.PickupMilliseconds(petType) / 1000.0:0.##}秒");
             }
             var recovery = PetCompanions.RecoveryPerSecond(companionLevel);
             Line($"每秒恢复生命 {recovery}　魔力 {recovery}");

@@ -6,9 +6,9 @@ public static partial class ClassSkillRules
 {
     public static bool Thrusting(GameState state, ClientPreferences preferences, Actor target, bool battling, long now) => state.Me?.RidingMount != true && state.User?.Class == MirClass.Warrior &&
         (preferences.SmartThrusting || state.ActiveSkills.Contains(Spell.Thrusting) || battling && preferences.SmartBattle &&
-            !state.User.Magics.Any(magic => magic.Spell is Spell.FlamingSword or Spell.TwinDrakeBlade && (state.ActiveSkills.Contains(magic.Spell) || Ready(state, magic, now)))) &&
+            (target.Kind == ObjectType.Player || !state.User.Magics.Any(magic => magic.Spell is Spell.FlamingSword or Spell.TwinDrakeBlade && (state.ActiveSkills.Contains(magic.Spell) || Ready(state, magic, now))))) &&
         !state.DisabledSkills.Contains(Spell.Thrusting) && state.User.Magics.Any(magic => magic.Spell == Spell.Thrusting) &&
-        target.Kind == ObjectType.Monster && !target.Dead && !target.Hidden && !ClientAutomation.RequiresPhysicalAttack(target) &&
+        target.Kind is ObjectType.Monster or ObjectType.Player && !target.Dead && !target.Hidden && !ClientAutomation.RequiresPhysicalAttack(target) &&
         target.Location == Functions.PointMove(state.User.Location, Functions.DirectionFromPoint(state.User.Location, target.Location), 2);
 
     public static bool MaterialsAvailable(GameState state, ClientPreferences preferences, Spell spell, Actor? target, bool smart)
@@ -76,12 +76,12 @@ public static partial class ClassSkillRules
         if (state.User.Class == MirClass.Assassin && !target.Poison.HasFlag(PoisonType.Green) && Select(Spell.PoisonSword) is { } poisonSword) return poisonSword;
         if (state.User.Class == MirClass.Archer)
         {
-            if ((ActiveBuff(state, BuffType.PoisonShot) || ActiveBuff(state, BuffType.VampireShot)) &&
+            if (target.Kind != ObjectType.Player && (ActiveBuff(state, BuffType.PoisonShot) || ActiveBuff(state, BuffType.VampireShot)) &&
                 ClientAutomation.Targets(state).Count(actor => !ClientAutomation.RequiresPhysicalAttack(actor) && Functions.MaxDistance(actor.Location, target.Location) <= 1) >= 2 &&
                 Select(Spell.CrippleShot) is { } cripple) return cripple;
             if (!target.Poison.HasFlag(PoisonType.Green) && Select(Spell.PoisonShot) is { } poisonShot) return poisonShot;
         }
-        foreach (var spell in Areas(state.User.Class))
+        foreach (var spell in target.Kind == ObjectType.Player ? [] : Areas(state.User.Class))
         {
             var nearby = ClientAutomation.Targets(state).Count(actor => !ClientAutomation.RequiresPhysicalAttack(actor) && InArea(state.User.Location, target.Location, actor.Location, spell));
             if (nearby < (spell is Spell.FireWall or Spell.PoisonCloud ? 3 : 2)) continue;

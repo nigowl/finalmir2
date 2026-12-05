@@ -83,7 +83,8 @@ public static partial class ClassSkillRules
     {
         var user = state.User;
         if (user == null || state.Me?.Dead != false || state.Trading) return Spell.None;
-        if (target != null && !ClientAutomation.Targets(state).Any(actor => actor.Id == target.Id) && !ClientAutomation.CanTarget(state, preferences, target, now)) target = null;
+        if (target != null && !ClientAutomation.Targets(state).Any(actor => actor.Id == target.Id) && !ClientAutomation.CanTarget(state, preferences, target, now) &&
+            !(target.Kind == ObjectType.Player && state.AutomaticCombatInfo(target.Id, now)?.CanAttack == true)) target = null;
         var smart = preferences.SmartBattle && (battling || target != null);
         bool ReadySpell(Spell spell) => user.Magics.FirstOrDefault(magic => magic.Spell == spell) is { } magic && Ready(state, magic, now)
             && (spell != Spell.ElementalBarrier || state.Me.Elements.Count > 0 || user.Magics.Any(m => m.Spell == Spell.Meditation))
@@ -126,6 +127,8 @@ public static partial class ClassSkillRules
     public static Spell SmartMelee(GameState state, MirDirection direction)
     {
         if (state.User == null) return Spell.None;
+        if (state.Actors.Values.Any(actor => actor.Kind == ObjectType.Player && actor.Id != state.User.ObjectID &&
+            actor.Location == Functions.PointMove(state.User.Location, direction, 1))) return Spell.None;
         if (ClientAutomation.Targets(state).Any(actor => actor.Location == Functions.PointMove(state.User.Location, direction, 1) && ClientAutomation.RequiresPhysicalAttack(actor))) return Spell.None;
         var targets = ClientAutomation.Targets(state).Where(actor => !ClientAutomation.RequiresPhysicalAttack(actor) && Functions.MaxDistance(state.User.Location, actor.Location) == 1).Select(actor => actor.Location).Distinct().ToHashSet();
         foreach (var spell in new[] { Spell.CrossHalfMoon, Spell.HalfMoon })

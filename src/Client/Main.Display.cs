@@ -12,11 +12,21 @@ public partial class Main
         var window = GetWindow();
         window.Title = $"传奇2 · v{Mir2.Hosting.ProgramVersion.Current}";
         window.GuiEmbedSubwindows = true;
+        window.FocusEntered += UpdateRenderLimit; window.FocusExited += UpdateRenderLimit;
+        UpdateRenderLimit();
         window.ContentScaleSize = new Vector2I(1024, 768);
         window.ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems;
         window.ContentScaleAspect = Window.ContentScaleAspectEnum.Keep;
         window.DpiChanged += () => { displayScreen = -1; UpdateDisplay(1); };
         UpdateDisplay(1);
+    }
+    private void UpdateRenderLimit()
+    {
+        if (DisplayServer.GetName() == "headless") return;
+        var window = GetWindow();
+        // 后台仍至少15帧处理网络和保命，前台60帧保留走跑插值。
+        var limit = window.Mode == Window.ModeEnum.Minimized ? 15 : window.HasFocus() ? 60 : 30;
+        if (Engine.MaxFps != limit) Engine.MaxFps = limit;
     }
     private void UpdateDisplay(double delta)
     {
@@ -24,6 +34,7 @@ public partial class Main
         displayCheck += delta;
         if (displayCheck < 1) return;
         displayCheck = 0;
+        UpdateRenderLimit();
         var window = GetWindow();
         var screen = window.CurrentScreen;
         var scale = DisplayServer.ScreenGetScale((int)DisplayServer.ScreenOfMainWindow);

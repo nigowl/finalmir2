@@ -1,25 +1,18 @@
-# 文档索引
+# 文档入口
 
-当前使用方式以本目录的操作文档和代码为准。归档记录表示当时观察到的结果，设计文档包含尚未交付的目标。
+面向玩家先读[玩法指南](GAMEPLAY.md)：1–65成长、任务接力、经典地图行进、Boss和装备出处。想核对当前完整度、空图和未开放区域，读[世界审计](WORLD_AUDIT.md)。规则以所选版本实际定义和原引擎回执为准。
 
-| 需要做什么 | 入口 |
+| 主题 | 维护入口 |
 | --- | --- |
-| 开发机启动、导入与游玩 | [MACOS](MACOS.md) |
-| 发布程序、Linux部署和多版本 | [DEPLOYMENT](DEPLOYMENT.md) |
-| 导出清档玩法版本ZIP | [VERSION_EXPORT](VERSION_EXPORT.md) |
-| 了解进程、数据与模块边界 | [ARCHITECTURE](ARCHITECTURE.md) |
-| 管理后台、表单规范和开发热更新 | [ADMINISTRATION](ADMINISTRATION.md)、[ADMIN_UI](ADMIN_UI.md)、[ADMIN_DEVELOPMENT](ADMIN_DEVELOPMENT.md) |
-| 系统设置与物品/商城价格 | [SYSTEM_SETTINGS](SYSTEM_SETTINGS.md)、[ITEM_PRICES](ITEM_PRICES.md) |
-| NPC、地图旅行、怪物和本地化 | [NPC_TEMPLATES](NPC_TEMPLATES.md)、[CITY_TRAVEL](CITY_TRAVEL.md)、[MONSTER_MANAGEMENT](MONSTER_MANAGEMENT.md)、[LOCALIZATION](LOCALIZATION.md) |
-| 微端支持范围、界面、音效与技能 | [CLIENT_PARITY](CLIENT_PARITY.md)、[CLIENT_UI](CLIENT_UI.md)、[CLIENT_AUDIO](CLIENT_AUDIO.md)、[CLIENT_SKILLS](CLIENT_SKILLS.md) |
-| 套装配置、穿戴奖励与当前版本装备整理 | [EQUIPMENT_SETS](EQUIPMENT_SETS.md) |
-| 改造后的装备/套装、逐件变化及改造前对照 | [改造后完整清单](装备改造后完整清单-default-20261128.md)、[实施记录](CLASSIC_EQUIPMENT_REVISION.md)、[改造前审计](CLASSIC_EQUIPMENT_AUDIT.md) |
-| 任务导航、公共服务与装备品质 | [CLIENT_PUBLIC_SERVICES](CLIENT_PUBLIC_SERVICES.md)、[EQUIPMENT_QUALITY](EQUIPMENT_QUALITY.md) |
-| 陪玩当前操作与能力边界 | [COMPANIONS_OPERATIONS](COMPANIONS_OPERATIONS.md) |
-| 陪玩调度、行会、可靠性与覆盖 | [COMPANIONS_SCHEDULING](COMPANIONS_SCHEDULING.md)、[COMPANIONS_GUILDS](COMPANIONS_GUILDS.md)、[COMPANIONS_RELIABILITY](COMPANIONS_RELIABILITY.md)、[COMPANIONS_TASK_COVERAGE](COMPANIONS_TASK_COVERAGE.md) |
-| 陪玩实玩结论、任务训练方法 | [COMPANIONS_LIVE_TEST](COMPANIONS_LIVE_TEST.md)、[COMPANIONS_TRAINING](COMPANIONS_TRAINING.md) |
-| 下一步缺口与测试入口 | [ROADMAP](ROADMAP.md)、[tests](../Tests/README.md) |
+| 升级、任务、地图、装备路线 | [玩法指南](GAMEPLAY.md)、[世界审计](WORLD_AUDIT.md)、[成长与悬赏规则](QUEST_PROGRESSION.md) |
+| 装备、套装、品质、命名、素材与自动回收 | [装备手册](EQUIPMENT.md) |
+| 英雄、宠物与坐骑 | [客户端UI](CLIENT_UI.md)、[宠物坐骑](COMPANION_PETS.md) |
+| 本机启动、资源导入与多版本 | [macOS开发](MACOS.md)、[部署](DEPLOYMENT.md)、[清档玩法导出](VERSION_EXPORT.md) |
+| 模块与数据权威边界 | [架构](ARCHITECTURE.md)、[原引擎参考](ENGINE_REFERENCE.md) |
+| 管理端、物品/商城、NPC外观 | [运营管理](ADMINISTRATION.md)、[界面规范](ADMIN_UI.md)、[开发热更新](ADMIN_DEVELOPMENT.md)、[系统设置](SYSTEM_SETTINGS.md) |
+| NPC脚本、掉落、传送与本地化 | [NPC模板](NPC_TEMPLATES.md)、[怪物管理](MONSTER_MANAGEMENT.md)、[城镇旅行](CITY_TRAVEL.md)、[本地化](LOCALIZATION.md) |
+| 微端现状、UI、技能、音效与世界表现 | [支持范围](CLIENT_PARITY.md)、[UI](CLIENT_UI.md)、[技能](CLIENT_SKILLS.md)、[声音](CLIENT_AUDIO.md)、[世界表现](CLIENT_WORLD_PRESENTATION.md)、[公共服务](CLIENT_PUBLIC_SERVICES.md) |
+| 陪玩架构、运行、调度与行会 | [架构边界](COMPANIONS.md)、[运行手册](COMPANIONS_OPERATIONS.md)、[调度](COMPANIONS_SCHEDULING.md)、[行会](COMPANIONS_GUILDS.md) |
+| 职业平衡与后续工作 | [职业平衡](CLASS_BALANCE.md)、[后续顺序](ROADMAP.md)、[实际验证与测试入口](../Tests/README.md) |
 
-设计参考：[陪玩总体目标](COMPANIONS.md)、[人格与日程规划](COMPANION_PROFILES.md)。原始怪物攻击/声音/视频资料已合并到 [ENGINE_REFERENCE](ENGINE_REFERENCE.md)。
-
-历史证据：[实玩轮次归档](archive/COMPANIONS_LIVE_TEST_20261127.md)、[规范旧变更记录](archive/AGENTS_HISTORY_20261125.md)。历史“当前配置”、旧协议和旧授权均不能代替实时核对。
+原始用户资料保留在[装备参考](装备参考/)，只作设计参考，不覆盖当前五职业和4/6套装规则。过期装备全量表、说明大表、重复设计稿及旧逐轮流水已合并或删除；完整世界/装备表按审计命令重新导出，防止再维护一套过期“当前值”。历史测试日期保留在测试说明，不能代替最新验收或授权。

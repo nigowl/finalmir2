@@ -24,7 +24,7 @@ internal static class EquipmentSetEffectChecks
             { actor.CurrentMap = map; actor.CurrentLocation = location; actor.Node = new LinkedListNode<MapObject>(actor); map.GetCell(location).Add(actor); }
             var player = new Player { Info = new CharacterInfo { Level = 20, HP = 100, MP = 100 }, Account = new(), Stats = new() };
             player.Info.Mount = new MountInfo(player); Place(player, new(3, 3));
-            foreach (var slot in EquipmentSets.Slots)
+            foreach (var slot in EquipmentSets.Slots.Append(EquipmentSlot.Weapon))
                 player.Info.Equipment[(int)slot] = new(items.Single(info => info.Type == EquipmentSets.Type(slot))) { UniqueID = (ulong)slot + 1, CurrentDura = 10000, MaxDura = 10000 };
             player.RefreshStats(); player.HP = player.Stats[Stat.HP] - 50;
             var hp = player.HP;

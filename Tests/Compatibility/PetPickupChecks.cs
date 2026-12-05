@@ -7,7 +7,9 @@ internal static class PetPickupChecks
 {
     private sealed class Owner : PlayerObject { public override void Enqueue(Packet packet) { } }
     private sealed class Pet(MonsterInfo info) : IntelligentCreatureObject(info)
-    { public void Scan() => FindTarget(); public void Pursue() => ProcessTarget(); }
+    { public readonly List<Packet> Packets = [];
+      public override void Broadcast(Packet packet) { Packets.Add(packet); base.Broadcast(packet); }
+      public void Scan() => FindTarget(); public void Pursue() => ProcessTarget(); public void Roam() => ProcessRoam(); }
     public static void Run(Action<bool, string> check)
     {
         var state = new Crystal.Native.GameState();
@@ -50,6 +52,18 @@ internal static class PetPickupChecks
         pet.CreatureInfo.Filter.PetPickupAll = false; pet.CreatureInfo.Filter.PetPickupGold = false;
         pet.Scan(); check(pet.Target == nearby, "已装备装饰宠物仍依赖旧半自动/饱食度/拾取过滤设置");
         pet.PickupAllItems(nearby.CurrentLocation); check(owner.Account.Gold == 23, "装饰宠物没有实际拾取金币");
+        var oldTime = Envir.Main.Time; var clock = typeof(Envir).GetProperty(nameof(Envir.Time))!;
+        try
+        {
+            clock.SetValue(Envir.Main, Math.Max(oldTime, 10000)); pet.ActionTime = pet.AttackTime = pet.MoveTime = 0;
+            var timed = Gold(pet.CurrentLocation, 1); pet.Target = timed; pet.Pursue();
+            check(owner.Account.Gold == 24 && pet.ActionTime - Envir.Main.Time == 500 && pet.AttackTime - Envir.Main.Time == 500, "一级宠物真实拾取冷却没有减半");
+            var waiting = Gold(pet.CurrentLocation, 1); pet.Target = waiting;
+            clock.SetValue(Envir.Main, Envir.Main.Time + 499); pet.Pursue(); check(owner.Account.Gold == 24, "宠物绕过了真实拾取冷却");
+            clock.SetValue(Envir.Main, Envir.Main.Time + 2); pet.Pursue(); check(owner.Account.Gold == 25, "宠物冷却结束后没有继续拾取");
+            owner.Account.Gold = 23;
+        }
+        finally { clock.SetValue(Envir.Main, oldTime); pet.ActionTime = pet.AttackTime = pet.MoveTime = 0; }
         var discarded = Gold(new(8, 10), 41); discarded.ManualDropperId = owner.Info.Index;
         var legitimate = Gold(discarded.CurrentLocation, 59);
         pet.PickupAllItems(discarded.CurrentLocation);
@@ -65,5 +79,38 @@ internal static class PetPickupChecks
         pet.Scan(); pet.Pursue(); pet.Scan();
         check(pet.Target == other, "不可达掉落持续占用目标，宠物没有选择其他可达物品");
         map.RemoveObject(blocked); map.RemoveObject(other);
+        try
+        {
+            clock.SetValue(Envir.Main, Math.Max(oldTime, 20000));
+            owner.CurrentLocation = new(3, 3); pet.CurrentLocation = new(3, 4); pet.PetType = PetCompanions.Type(0, 9);
+            pet.ActionTime = pet.AttackTime = pet.MoveTime = 0;
+            var distant = Gold(new(15, 4), 83); pet.Target = distant; pet.Packets.Clear(); pet.Pursue();
+            check(pet.CurrentLocation == distant.CurrentLocation && pet.Packets.OfType<ServerPackets.ObjectTeleportOut>().Any() &&
+                pet.Packets.OfType<ServerPackets.ObjectTeleportIn>().Any(), "宠物远距离仍高速走过整屏，或没有原瞬移出入包");
+            check(pet.MoveTime == Envir.Main.Time + 600 && pet.ActionTime == Envir.Main.Time + 600, "宠物瞬移没有匹配特效的动作间隔");
+            var gold = owner.Account.Gold; pet.Pursue(); check(owner.Account.Gold == gold, "瞬移中绕过动作间隔直接拾取");
+            map.RemoveObject(distant); pet.CurrentLocation = new(3, 4); pet.ActionTime = pet.AttackTime = pet.MoveTime = 0;
+            var adjacent = Gold(new(4, 4), 89); pet.Target = adjacent; pet.Packets.Clear(); pet.Pursue();
+            check(Functions.InRange(pet.CurrentLocation, adjacent.CurrentLocation, 1) && !pet.Packets.OfType<ServerPackets.ObjectTeleportIn>().Any(), "宠物近距离也频繁瞬移");
+            map.RemoveObject(adjacent); pet.CurrentLocation = new(3, 4); pet.ActionTime = pet.AttackTime = pet.MoveTime = 0;
+            var sealedOff = Gold(new(15, 4), 97); pet.Target = null; pet.Scan();
+            check(pet.Target == sealedOff, "动态封路夹具没有先建立可达路径缓存");
+            for (var y = 0; y < map.Height; y++) map.Cells[10,y].Attribute = CellAttribute.HighWall;
+            pet.Packets.Clear(); pet.Pursue();
+            check(pet.CurrentLocation.X < 10 && !pet.Packets.OfType<ServerPackets.ObjectTeleportIn>().Any() && owner.Account.Gold == gold, "宠物瞬移穿越封闭墙体或越权拾取");
+            map.RemoveObject(sealedOff);
+            for (var y = 0; y < map.Height; y++) map.Cells[10,y].Attribute = CellAttribute.Walk;
+            owner.CurrentLocation = new(14, 4); map.Cells[owner.Back.X,owner.Back.Y].Attribute = CellAttribute.HighWall; map.AddObject(owner);
+            try
+            {
+                pet.CurrentLocation = new(3, 4); pet.Target = null; pet.ActionTime = pet.AttackTime = pet.MoveTime = pet.RoamTime = 0; pet.Packets.Clear(); pet.Roam();
+                check(pet.CurrentLocation != owner.CurrentLocation && Functions.InRange(pet.CurrentLocation, owner.CurrentLocation, 1) &&
+                    pet.Packets.OfType<ServerPackets.ObjectTeleportIn>().Any(), "主人背后有墙时未选择可达的相邻格瞬移跟随");
+            }
+            finally { map.RemoveObject(owner); }
+
+        }
+        finally { clock.SetValue(Envir.Main, oldTime); }
+
     }
 }
