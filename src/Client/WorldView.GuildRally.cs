@@ -19,6 +19,7 @@ public partial class WorldView
         guildFireworks.RemoveAll(effect => now - effect.Start > 2600);
         foreach (var effect in guildFireworks)
         {
+            BeginStage(Screen(effect.Location));
             var elapsed = (now - effect.Start) / 1000f;
             var origin = Screen(effect.Location) + new Vector2(0, -18);
             var burst = origin + new Vector2(0, -140);
@@ -27,6 +28,7 @@ public partial class WorldView
                 var top = origin.Lerp(burst, elapsed / .7f);
                 DrawLine(top + new Vector2(0, 24), top, new Color(1, .46f, .12f, .55f), 2);
                 DrawCircle(top, 2, new Color(1, .92f, .6f));
+                EndStage();
                 continue;
             }
             var time = elapsed - .7f;
@@ -41,6 +43,7 @@ public partial class WorldView
                 DrawCircle(tip, 1.3f, color);
             }
             if (time < .16f) DrawCircle(burst, 8 * (1 - time / .16f), new Color(1, .9f, .55f, fade));
+            EndStage();
         }
     }
 }

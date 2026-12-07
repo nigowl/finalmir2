@@ -77,7 +77,8 @@ public partial class WorldView
             var size = (int)MathF.Round(text.Size * pulse);
             var offset = text.Status ? new Vector2(24, -92 - text.Lane * 18 - progress * 25)
                 : new Vector2(24 + (text.Lane - 1) * (10 + 20 * progress), -54 - text.Lane * 26 - (1 - MathF.Pow(1 - progress, 2)) * 48);
-            var position = Screen(Visual(actor, frameTime)) + offset;
+            var anchor = Screen(Visual(actor, frameTime));
+            var position = StageTransform(anchor) * (anchor + offset);
             position.X -= ThemeDB.FallbackFont.GetStringSize(text.Text, fontSize: size).X / 2;
             canvas.DrawStringOutline(ThemeDB.FallbackFont, position.Round(), text.Text, fontSize: size, size: 2, modulate: new Color(0, 0, 0, alpha));
             canvas.DrawString(ThemeDB.FallbackFont, position.Round(), text.Text, fontSize: size, modulate: new Color(text.Colour, alpha));
@@ -88,6 +89,15 @@ public partial class WorldView
     private partial class CombatTextLayer : Node2D
     {
         internal WorldView View = null!;
-        public override void _Draw() { View.DrawCombatText(this); View.DrawChatBubbles(this); }
+        public override void _Draw()
+        {
+            if (View.SpatialPostEnabled)
+            {
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
+                View.DrawWorldLabels(this);
+                View.LastDrawMilliseconds += System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            }
+            View.DrawCombatText(this); View.DrawChatBubbles(this);
+        }
     }
 }

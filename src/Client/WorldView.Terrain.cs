@@ -8,6 +8,7 @@ public partial class WorldView
 {
     private readonly Queue<Point> terrainPrefetch = new();
     private Point? prefetchCentre;
+    private MapViewBounds? prefetchBounds;
     private readonly Queue<Point> terrainWarmup = new();
     private bool initialTerrainReady, warmupStarted;
     internal int PrefetchedCells { get; private set; }
@@ -31,7 +32,21 @@ public partial class WorldView
 
     private void ResetTerrainPrefetch()
     {
-        terrainPrefetch.Clear(); terrainWarmup.Clear(); prefetchCentre = null; PrefetchedCells = 0; initialTerrainReady = warmupStarted = false;
+        terrainPrefetch.Clear(); terrainWarmup.Clear(); prefetchCentre = null; prefetchBounds = null; PrefetchedCells = 0; initialTerrainReady = warmupStarted = false;
+    }
+
+    internal MapViewBounds TerrainViewBounds()
+    {
+        var original = MapViewBounds.Around(State.User!.Location, Map!.Width, Map.Height);
+        if (!PerspectiveStage) return original;
+        // 回执格领先于镜头，不能用新格位裁掉镜头仍在显示的边缘；预留两格覆盖条带与后处理采样。
+        var topLeft = CellAt(Vector2.Zero, false); var topRight = CellAt(new Vector2(1024, 0), false);
+        var bottomLeft = CellAt(new Vector2(0, 768), false); var bottomRight = CellAt(new Vector2(1024, 768), false);
+        var left = Math.Min(topLeft.X, bottomLeft.X) - 2; var right = Math.Max(topRight.X, bottomRight.X) + 2;
+        var top = Math.Min(topLeft.Y, topRight.Y) - 2; var bottom = Math.Max(bottomLeft.Y, bottomRight.Y) + 2;
+        return new MapViewBounds(Math.Max(0, Math.Min(original.FromX, left)), Math.Min(Map.Width - 1, Math.Max(original.ToX, right)),
+            Math.Max(0, Math.Min(original.FromY, top)), Math.Min(Map.Height - 1, Math.Max(original.FloorToY, bottom)),
+            Math.Min(Map.Height - 1, Math.Max(original.ObjectToY, bottom + MapViewBounds.ObjectOverhang)));
     }
 
     private void PrefetchTerrain()
@@ -42,7 +57,7 @@ public partial class WorldView
             if (!warmupStarted)
             {
                 warmupStarted = true;
-                var visible = MapViewBounds.Around(State.User.Location, Map.Width, Map.Height);
+                var visible = TerrainViewBounds();
                 for (var y = visible.FromY; y <= visible.ObjectToY; y++)
                 for (var x = visible.FromX; x <= visible.ToX; x++) terrainWarmup.Enqueue(new Point(x, y));
             }
@@ -52,11 +67,11 @@ public partial class WorldView
             initialTerrainReady = true;
         }
         var centre = State.User.Location;
-        if (prefetchCentre != centre)
+        var bounds = TerrainViewBounds();
+        if (prefetchCentre != centre || prefetchBounds != bounds)
         {
-            prefetchCentre = centre; terrainPrefetch.Clear();
+            prefetchCentre = centre; prefetchBounds = bounds; terrainPrefetch.Clear();
             // 可见范围外再备好六格，按距离加载；队列仅保留当前位置周围一圈。
-            var bounds = MapViewBounds.Around(centre, Map.Width, Map.Height);
             var margin = MapViewBounds.PrefetchMargin;
             var left = Math.Max(0, bounds.FromX - margin); var right = Math.Min(Map.Width - 1, bounds.ToX + margin);
             var top = Math.Max(0, bounds.FromY - margin); var bottom = Math.Min(Map.Height - 1, bounds.ObjectToY + margin);

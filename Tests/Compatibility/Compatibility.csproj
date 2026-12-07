@@ -7,6 +7,10 @@
     <DefineConstants>$(DefineConstants);PORTABLE_CLIENT</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures/StageObjectMaps.json" />
+    <EmbeddedResource Include="Fixtures/StageObjectSamples.json" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/Server/Mir2.Server.csproj" />
     <ProjectReference Include="../../src/Client.Core/Mir2.Client.Core.csproj" />
     <ProjectReference Include="../../src/Companion/Mir2.Companion.csproj" />

@@ -61,11 +61,13 @@ public partial class NativeSmoke
         var names = Setting(panel, "显示玩家名称");
         var slider = panel.FindChildren("*", "HSlider", true, false).Cast<HSlider>().Single();
         var curvature = (OptionButton)panel.FindChild("CrtCurvature", true, false); var strength = (OptionButton)panel.FindChild("CrtStrength", true, false);
+        tabs.CurrentTab = 6;
         await Until(() => curvature.GetThemeStylebox("normal") is StyleBoxTexture);
         if (panel.Size != new Vector2(440, 350) || curvature.Size.X != 128 || strength.Size.X != 128 ||
             strength.Position.X - curvature.GetRect().End.X != 10 || strength.GetRect().End.X > 390 ||
             Setting(panel, "CRT").GetRect().End.X > curvature.Position.X || strength.GetRect().End.Y > strength.GetParent<Control>().Size.Y)
             throw new Exception($"CRT参数宽度/间距或窗口尺寸不符：{curvature.GetRect()} / {strength.GetRect()}。");
+        tabs.CurrentTab = 0;
         slider.Value = 40;
         await ClickSelectionControl(sound); await ClickSelectionControl(health); await ClickSelectionControl(movement); await ClickSelectionControl(names);
         await Until(() => File.Exists(path) && JsonSerializer.Deserialize<ClientPreferences>(File.ReadAllText(path)) is { SoundEnabled: false, ShowHealthBars: true, ShowPlayerNames: false, DefaultRun: true });
@@ -76,6 +78,7 @@ public partial class NativeSmoke
         await Until(() => !AudioServer.IsBusMute(0));
         if (slider.Value != 40 || !slider.Editable) throw new Exception("启用音量未恢复原值。");
         await Screenshot("health-basic-settings");
+        tabs.CurrentTab = 6;
         await ClickSelectionControl(curvature);
         var popup = curvature.GetPopup();
         await Until(() => popup.Visible);
@@ -83,6 +86,7 @@ public partial class NativeSmoke
             popup.GetThemeStylebox("panel") is not StyleBoxFlat { BorderWidthLeft: 1 } || !FrameHasOpacity(popup.GetThemeStylebox("panel")))
             throw new Exception("选项下拉仍为花边框或非半透明背景。");
         await Screenshot("option-popup"); popup.Hide();
+        tabs.CurrentTab = 0;
         await ClickSelectionControl(sound);
         CloseSettingsPanel(panel);
     }

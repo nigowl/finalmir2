@@ -17,6 +17,13 @@ internal static class ClientPolishChecks
         preferences.CrtCurvature = 99; preferences.Normalize(); check(preferences.CrtCurvature == 5, "CRT弧面越过上限");
         preferences.CrtCurvature = -1; preferences.Normalize();
         check(preferences.CrtCurvature == 0 && System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(System.Text.Json.JsonSerializer.Serialize(preferences))!.CrtCurvature == 0, "平面CRT保存或下限错误");
+        check(!preferences.ContactShadows && !preferences.AtmosphericPerspective && !preferences.DepthOfField && !preferences.PerspectiveStage && !preferences.ObjectVisualHeight, "旧设置擅自开启空间感试验");
+        preferences.ObjectVisualHeight = preferences.PerspectiveStage = preferences.ContactShadows = preferences.AtmosphericPerspective = preferences.DepthOfField = true;
+        var spatial = System.Text.Json.JsonSerializer.Deserialize<ClientPreferences>(System.Text.Json.JsonSerializer.Serialize(preferences))!;
+        check(spatial.ContactShadows && spatial.AtmosphericPerspective && spatial.DepthOfField && spatial.PerspectiveStage && spatial.ObjectVisualHeight && spatial.CrtFilter, "空间感选项保存失败或覆盖CRT设置");
+        spatial.AtmosphericPerspective = false; spatial.Normalize();
+        check(spatial.ContactShadows && !spatial.AtmosphericPerspective && spatial.DepthOfField, "空间感选项未独立保存");
+        StageProjectionChecks.Run(check); StageObjectChecks.Run(check);
         Organization(check); DualSummons(check);
     }
 

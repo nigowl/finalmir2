@@ -134,7 +134,7 @@ public partial class Main
             !State.HasGuildPermission(GuildRankOptions.CanRetrieveItem) ? "可从背包存入、仓库内整理 · 不可取出物品" :
             !State.HasGuildPermission(GuildRankOptions.CanStoreItem) ? "可双击或拖回背包取出 · 不可存入或整理" : "仅安全区可存取 · 双击或跨窗口拖动 · 仓库内拖动交换 · 滚轮翻行";
     }
-    private int GuildCellAtMouse() => !GuildStorageOpen ? -1 : guildStorageCells.FindIndex(cell => cell.GetGlobalRect().HasPoint(GetGlobalMousePosition()));
+    private int GuildCellAtMouse() => !GuildStorageOpen ? -1 : guildStorageCells.FindIndex(cell => cell.GetGlobalRect().HasPoint(PointerPosition));
     private void GuildStorageCellInput(int visibleSlot, InputEvent input)
     {
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel) { ScrollGuildStorage(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1); return; }
@@ -148,7 +148,7 @@ public partial class Main
         else if (draggedGuildItem != 0)
         {
             var from = Array.FindIndex(State.GuildStorage, entry => entry?.Item.UniqueID == draggedGuildItem);
-            var bag = InventoryDropAt(GetGlobalMousePosition(), State.GuildStorage.ElementAtOrDefault(from)?.Item);
+            var bag = InventoryDropAt(PointerPosition, State.GuildStorage.ElementAtOrDefault(from)?.Item);
             if (bag.button != null) RetrieveGuildItem(from, bag.slot);
             else if (GuildCellAtMouse() is >= 0 and var to) MoveGuildItem(from, guildStorageRow * 8 + to);
             draggedGuildItem = 0;

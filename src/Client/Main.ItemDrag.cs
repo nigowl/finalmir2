@@ -145,7 +145,7 @@ public partial class Main
 
     private void PrepareItemDrop(ulong id)
     {
-        if (pendingDrop != 0 || heroItemPending != null || appraisalPending != null || State.Trading || State.Me?.Dead != false) return;
+        if (pendingDrop != 0 || heroItemPending != null || appraisalPending != null || npcTransactionPending || marketPending != null || State.Trading || State.Me?.Dead != false) return;
         var item = State.User?.Inventory.Concat(State.User.QuestInventory).FirstOrDefault(item => item?.UniqueID == id);
         if (item?.Info == null || automation.PendingItem == id || recyclePending?.UniqueID == id) return;
         if (item.Info.Bind.HasFlag(BindMode.DontDrop) || item.RentalInformation?.BindingFlags.HasFlag(BindMode.DontDrop) == true)
@@ -160,7 +160,7 @@ public partial class Main
     {
         var item = State.User?.Inventory.Concat(State.User.QuestInventory).FirstOrDefault(item => item?.UniqueID == dropCandidate);
         if (dropForHero != HeroInventoryContext) return;
-        if (item == null || pendingDrop != 0 || heroItemPending != null || State.Trading || State.Me?.Dead != false || automation.PendingItem == item.UniqueID || recyclePending?.UniqueID == item.UniqueID) return;
+        if (item == null || pendingDrop != 0 || heroItemPending != null || npcTransactionPending || marketPending != null || State.Trading || State.Me?.Dead != false || automation.PendingItem == item.UniqueID || recyclePending?.UniqueID == item.UniqueID) return;
         var count = (ushort)Math.Clamp(dropCount.Value, 1, Math.Min(item.Count, ushort.MaxValue));
         pendingDrop = item.UniqueID; dropCandidate = 0; dropSentAt = Environment.TickCount64;
         Send(new C.DropItem { UniqueID = pendingDrop, Count = count, HeroInventory = dropForHero });

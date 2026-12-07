@@ -196,7 +196,7 @@ public partial class Main
         if (now < spellTime || now < castPendingUntil || now < magic.CastTime + Math.Max(0, magic.Delay)) return;
         if (ClientSkillRules.IsTrigger(magic.Spell))
         { Send(new C.SpellToggle { Spell = magic.Spell, CanUse = true }); if (profession) AwaitClassSkill(magic.Spell, 0, 0, now); return; }
-        var pointer = World.GetGlobalMousePosition();
+        var pointer = PointerPosition;
         var mouse = World.CellAt(pointer);
         var hover = !automatic && GetViewport().GuiGetHoveredControl() == null ? World.ActorAt(pointer, true) : null;
         var aim = ClientSkillRules.Aim(magic.Spell, State.Me, State.Actors.GetValueOrDefault(World.Selected), mouse, hover);

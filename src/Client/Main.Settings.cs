@@ -12,6 +12,7 @@ public partial class Main
     private Label volumeValue = null!, settingsHint = null!;
     private CheckBox npcNames = null!, monsterNames = null!, autoHp = null!, autoMp = null!, autoRandom = null!, autoTown = null!, noMonsterRandom = null!, autoRoam = null!;
     private CheckBox crtFilter = null!;
+    private CheckBox contactShadows = null!, atmosphericPerspective = null!, depthOfField = null!, perspectiveStage = null!, objectVisualHeight = null!;
     private CheckBox soundEnabled = null!, healthBars = null!, movementMode = null!;
     private CheckBox itemNames = null!, playerNames = null!;
     private CheckBox autoPickup = null!, autoSell = null!;
@@ -40,6 +41,13 @@ public partial class Main
         var hosting = SettingsPage("托管");
         classSettings = SettingsPage("职业");
         var items = SettingsPage("物品");
+        var graphics = SettingsPage("画面");
+        perspectiveStage = SettingToggle(graphics, "透视舞台（仅室外）", 8); perspectiveStage.Name = "PerspectiveStage";
+        objectVisualHeight = SettingToggle(graphics, "物件视觉高度", 38); objectVisualHeight.Name = "ObjectVisualHeight";
+        contactShadows = SettingToggle(graphics, "接触阴影", 68); contactShadows.Name = "ContactShadows";
+        atmosphericPerspective = SettingToggle(graphics, "远景空气感", 98); atmosphericPerspective.Name = "AtmosphericPerspective";
+        depthOfField = SettingToggle(graphics, "移轴景深", 128); depthOfField.Name = "DepthOfField";
+        Text(graphics, "视觉高度需配合透视舞台，关闭可恢复原画面。", 12, 200, 390).AddThemeFontSizeOverride("font_size", 10);
         soundEnabled = SettingToggle(basic, "音量", 8); soundEnabled.Name = "SoundEnabled"; soundEnabled.Size = new Vector2(76, 28);
         soundEnabled.TooltipText = "勾选后启用背景音乐和音效，使用右侧滑条调整音量；取消勾选即静音，保留音量以便恢复。";
         volumeSlider = new HSlider { Position = new Vector2(92, 10), Size = new Vector2(230, 24), MinValue = 0, MaxValue = 100, Step = 1 }; basic.AddChild(volumeSlider);
@@ -54,15 +62,15 @@ public partial class Main
         healthBars.TooltipText = "显示可见人物、英雄、怪物及召唤物的血条和实际血量。";
         movementMode = SettingToggle(basic, "走跑互换", 178); movementMode.Name = "MovementMode";
         movementMode.TooltipText = "默认左键行走、右键奔跑；选中后左键奔跑、右键行走。";
-        crtFilter = SettingToggle(basic, "CRT 滤镜", 206);
+        crtFilter = SettingToggle(graphics, "CRT 滤镜", 162);
         crtFilter.TooltipText = "模拟CRT屏幕的弧面、扫描线、RGB色散、荧光晕和暗角。右侧弧面0级为平面、1–5级递增；扫描线1–5级独立调整强度。";
         crtFilter.Size = new Vector2(108, 28);
-        crtCurvature = new OptionButton { Name = "CrtCurvature", FitToLongestItem = true, Position = new Vector2(124, 206), CustomMinimumSize = new Vector2(128, 28), TooltipText = "弧面强度；0级为平面，1–5级递增。" };
+        crtCurvature = new OptionButton { Name = "CrtCurvature", FitToLongestItem = true, Position = new Vector2(124, 162), CustomMinimumSize = new Vector2(128, 28), TooltipText = "弧面强度；0级为平面，1–5级递增。" };
         for (var level = 0; level <= 5; level++) crtCurvature.AddItem($"弧面 {level} 级");
-        basic.AddChild(crtCurvature); crtCurvature.Size = new Vector2(128, 28); crtCurvature.ItemSelected += _ => SettingsChanged();
-        crtStrength = new OptionButton { Name = "CrtStrength", FitToLongestItem = true, Position = new Vector2(262, 206), CustomMinimumSize = new Vector2(128, 28), TooltipText = "扫描线强度；1–5级递增，独立于弧面。" };
+        graphics.AddChild(crtCurvature); crtCurvature.Size = new Vector2(128, 28); crtCurvature.ItemSelected += _ => SettingsChanged();
+        crtStrength = new OptionButton { Name = "CrtStrength", FitToLongestItem = true, Position = new Vector2(262, 162), CustomMinimumSize = new Vector2(128, 28), TooltipText = "扫描线强度；1–5级递增，独立于弧面。" };
         for (var level = 1; level <= 5; level++) crtStrength.AddItem($"扫描线 {level} 级");
-        basic.AddChild(crtStrength); crtStrength.Size = new Vector2(128, 28); crtStrength.ItemSelected += _ => SettingsChanged();
+        graphics.AddChild(crtStrength); crtStrength.Size = new Vector2(128, 28); crtStrength.ItemSelected += _ => SettingsChanged();
         autoHp = ProtectionRow(protection, "自动喝红", 12, out hpPercent);
         autoMp = ProtectionRow(protection, "自动喝蓝", 51, out mpPercent);
         autoRandom = ProtectionRow(protection, "自动随机", 90, out randomPercent);
@@ -163,6 +171,11 @@ public partial class Main
         playerNames.ButtonPressed = preferences.ShowPlayerNames;
         npcNames.ButtonPressed = preferences.ShowNpcNames; monsterNames.ButtonPressed = preferences.ShowMonsterNames; itemNames.ButtonPressed = preferences.ShowItemNames;
         crtFilter.ButtonPressed = preferences.CrtFilter;
+        perspectiveStage.ButtonPressed = preferences.PerspectiveStage;
+        objectVisualHeight.ButtonPressed = preferences.ObjectVisualHeight;
+        contactShadows.ButtonPressed = preferences.ContactShadows;
+        atmosphericPerspective.ButtonPressed = preferences.AtmosphericPerspective;
+        depthOfField.ButtonPressed = preferences.DepthOfField;
         crtStrength.Select(preferences.CrtStrength - 1);
         crtCurvature.Select(preferences.CrtCurvature);
         autoHp.ButtonPressed = preferences.AutoHp; hpPercent.Value = preferences.HpPercent; autoMp.ButtonPressed = preferences.AutoMp; mpPercent.Value = preferences.MpPercent;
@@ -203,6 +216,7 @@ public partial class Main
             InventoryDisplayOrder = preferences.InventoryDisplayOrder,
             ShowNpcNames = npcNames.ButtonPressed, ShowMonsterNames = monsterNames.ButtonPressed, ShowItemNames = itemNames.ButtonPressed, CrtFilter = crtFilter.ButtonPressed, CrtStrength = crtStrength.Selected + 1,
             CrtCurvature = crtCurvature.Selected,
+            PerspectiveStage = perspectiveStage.ButtonPressed, ObjectVisualHeight = objectVisualHeight.ButtonPressed, ContactShadows = contactShadows.ButtonPressed, AtmosphericPerspective = atmosphericPerspective.ButtonPressed, DepthOfField = depthOfField.ButtonPressed,
             AutoHp = autoHp.ButtonPressed, HpPercent = (int)hpPercent.Value, AutoMp = autoMp.ButtonPressed, MpPercent = (int)mpPercent.Value,
             AutoRandom = autoRandom.ButtonPressed, RandomPercent = (int)randomPercent.Value, AutoTown = autoTown.ButtonPressed, TownPercent = (int)townPercent.Value,
             NoMonsterRandom = noMonsterRandom.ButtonPressed, AutoRoam = autoRoam.ButtonPressed,
@@ -267,6 +281,13 @@ public partial class Main
         UpdateAutomaticCombatSubscription();
         World.ShowNpcNames = preferences.ShowNpcNames; World.ShowMonsterNames = preferences.ShowMonsterNames; World.ShowItemNames = preferences.ShowItemNames; World.ItemPreferences = preferences;
         crtOverlay.Visible = preferences.CrtFilter;
+        crtScreenCopy.Visible = preferences.CrtFilter;
+        World.CrtCurvature = preferences.CrtFilter ? preferences.CrtCurvature : 0;
+        World.PerspectiveStage = preferences.PerspectiveStage;
+        World.ObjectVisualHeight = preferences.ObjectVisualHeight;
+        World.ContactShadows = preferences.ContactShadows;
+        World.AtmosphericPerspective = preferences.AtmosphericPerspective;
+        World.DepthOfField = preferences.DepthOfField;
         ((ShaderMaterial)crtOverlay.Material).SetShaderParameter("strength", preferences.CrtStrength);
         ((ShaderMaterial)crtOverlay.Material).SetShaderParameter("curvature", preferences.CrtCurvature);
     }

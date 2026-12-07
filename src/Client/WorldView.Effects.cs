@@ -123,9 +123,16 @@ public partial class WorldView
                 var duration = OriginalSpellEffects.FlightDuration(effect.Source, effect.Destination);
                 var target = State.Actors.TryGetValue(effect.Target, out var targetActor) ? Screen(Visual(targetActor, now)) : Screen(effect.Destination);
                 position = position.Lerp(target, Math.Clamp(elapsed / (float)duration, 0, 1));
+                BeginStage(position);
                 DrawClip(effect.Clip, (int)(elapsed / missile.Interval % effect.Clip.Count) + effect.Clip.Index, position);
+                EndStage();
             }
-            else DrawClip(effect.Clip, effect.Clip.FrameAt(elapsed, effect.RepeatFor != 0), position);
+            else
+            {
+                BeginStage(position);
+                DrawClip(effect.Clip, effect.Clip.FrameAt(elapsed, effect.RepeatFor != 0), position);
+                EndStage();
+            }
         }
     }
 
@@ -133,7 +140,7 @@ public partial class WorldView
     {
         if (frame < 0 || Assets.Sprite(clip.Library, frame) is not { } image) return;
         position = (position + image.Offset + new Vector2(clip.X, clip.Y)).Round();
-        if (clip.Blend) glow.Add((image, position, clip.Opacity));
+        if (clip.Blend) QueueSceneGlow(image, position, clip.Opacity);
         else DrawTexture(image.Texture, position, new Color(1, 1, 1, clip.Opacity));
         EffectFramesDrawn++;
         EffectFrameDrawn?.Invoke(clip.Library, frame);

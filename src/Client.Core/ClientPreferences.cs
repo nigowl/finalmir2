@@ -16,6 +16,11 @@ public sealed class ClientPreferences
     public bool CrtFilter { get; set; }
     public int CrtStrength { get; set; } = 3;
     public int CrtCurvature { get; set; } = 3;
+    public bool PerspectiveStage { get; set; }
+    public bool ObjectVisualHeight { get; set; }
+    public bool ContactShadows { get; set; }
+    public bool AtmosphericPerspective { get; set; }
+    public bool DepthOfField { get; set; }
     public bool AutoHp { get; set; }
     public int HpPercent { get; set; } = 50;
     public bool AutoMp { get; set; }

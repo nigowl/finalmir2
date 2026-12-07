@@ -46,7 +46,7 @@ public partial class Main
         if (State.HeroState != HeroSpawnState.Summoned || State.Hero == null || heroItemPending != null || State.Trading || State.StorageActive ||
             State.Me?.Dead != false || State.Actors.GetValueOrDefault(State.Hero.ObjectID) is not { Dead: false } actor ||
             SubjectMagics.ElementAtOrDefault(index) is not { } magic || ClientSkillRules.IsPassive(magic.Spell)) return;
-        var aim = ClientSkillRules.Aim(magic.Spell, actor, State.Actors.GetValueOrDefault(World.Selected), World.CellAt(World.GetGlobalMousePosition()));
+        var aim = ClientSkillRules.Aim(magic.Spell, actor, State.Actors.GetValueOrDefault(World.Selected), World.CellAt(PointerPosition));
         if (aim == null) { Log("请先选择英雄技能的有效目标。", ChatType.Hint); return; }
         Send(new C.Magic { ObjectID = actor.Id, Spell = magic.Spell, Direction = actor.Direction, TargetID = aim.Value.Target, Location = aim.Value.Location });
     }
@@ -54,7 +54,7 @@ public partial class Main
     private bool SendSubjectItem(Packet request, bool? hero = null)
     {
         if (appraisalPending != null || heroItemPending != null || inventoryOrganizer.Pending != null || recyclePending != null || automation.PendingItem != 0 ||
-            pendingDrop != 0 || npcTransactionPending || publicPurchases.Pending || SkillPreparationBusy)
+            pendingDrop != 0 || npcTransactionPending || marketPending != null || publicPurchases.Pending || SkillPreparationBusy)
         { Log("正在等待物品回执，请稍候。", ChatType.Hint); return false; }
         var resurrect = request is C.UseItem use && State.User?.Inventory.Any(item => item?.UniqueID == use.UniqueID && item.Info.Type == ItemType.Scroll && item.Info.Shape == 6) == true;
         if ((hero ?? HeroInventoryContext) && (State.HeroState != HeroSpawnState.Summoned && !(State.HeroState == HeroSpawnState.Dead && resurrect) || State.Hero == null || State.Me?.Dead != false ||

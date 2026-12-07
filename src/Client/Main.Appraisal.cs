@@ -12,6 +12,8 @@ public partial class Main
 
     private void CallNpcServiceLink(string key, bool selling)
     {
+        if (key.Equals("[@CONSIGN]", StringComparison.OrdinalIgnoreCase) && marketLinkNpc == npcDialogueId && marketLink.Length > 0)
+        { marketConsignAfterOpen = true; key = marketLink; }
         npcCombinedBuy = NpcShopPresentation.Combined(key) && !selling;
         npcCombinedSell = NpcShopPresentation.Combined(key) && selling;
         const string prefix = "[@APPRAISECONFIRM_";
@@ -19,7 +21,7 @@ public partial class Main
         if (!all && !key.StartsWith(prefix, StringComparison.Ordinal)) { Send(new C.CallNPC { ObjectID = npcDialogueId, Key = key }); return; }
         ulong id = 0;
         if (ActiveItemServiceRequest != null || appraisalPending != null || heroItemPending != null || inventoryOrganizer.Pending != null || recyclePending != null ||
-            automation.PendingItem != 0 || pendingDrop != 0 || pendingRepair != 0 || npcTransactionPending || publicPurchases.Pending ||
+            automation.PendingItem != 0 || pendingDrop != 0 || pendingRepair != 0 || npcTransactionPending || marketPending != null || publicPurchases.Pending ||
             State.Trading || State.StorageActive || GuildStorageOpen || State.Me?.Dead != false || !key.EndsWith(']') ||
             !all && (!ulong.TryParse(key[prefix.Length..^1], out id) || State.User?.Inventory.Any(item => item?.UniqueID == id && EquipmentAppraisal.Pending(item)) != true))
         { Log("当前无法鉴定，请先等待物品操作完成。", ChatType.Hint); return; }

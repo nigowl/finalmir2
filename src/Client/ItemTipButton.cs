@@ -140,6 +140,7 @@ public partial class ItemTooltip : ScrollContainer
             anchorRect = SourceControl.GetGlobalRect(); viewportRect = GetViewport().GetVisibleRect();
         }
         var mouse = GetViewport().GetMousePosition();
+        if (GetTree().CurrentScene is Main main && GetWindow() == main.GetWindow()) mouse = main.ScreenPoint(mouse);
         // 两端保留窄交互边界，让鼠标缓慢跨过间隔时也不会关闭详情。
         if (anchorRect.Grow(6).HasPoint(mouse) || GetGlobalRect().Grow(6).HasPoint(mouse)) outsideSeconds = 0;
         else outsideSeconds += delta;

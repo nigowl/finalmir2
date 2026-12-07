@@ -5,7 +5,7 @@ public partial class Main
     private readonly ClientInventoryOrganizer inventoryOrganizer = new();
     private bool inventoryOrganizerNotice;
     private bool InventoryTransferPending => storageBusy || tradeBusy || guildStorageBusy || guildGoldBusy ||
-        publicPurchases.Pending || npcTransactionPending || pendingRepair != 0 || draggedItem != 0;
+        publicPurchases.Pending || npcTransactionPending || marketPending != null || pendingRepair != 0 || draggedItem != 0;
 
     private void ProcessInventoryOrganization(long now)
     {

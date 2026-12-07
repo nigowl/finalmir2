@@ -30,6 +30,7 @@ public partial class Main
 
     public override void _Input(InputEvent input)
     {
+        if (RemapCrtInput(input)) return;
         if (AppraisalSelectionInput(input)) return;
         if (input is InputEventKey { Pressed: false }) KeyboardInput(input);
         StopBattleForInput(input);

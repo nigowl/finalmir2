@@ -14,7 +14,7 @@ public partial class Main
 
     private bool AppraisalBusy() => ActiveItemServiceRequest != null || appraisalPending != null || heroItemPending != null || inventoryOrganizer.Pending != null ||
         recyclePending != null || automation.PendingItem != 0 || pendingDrop != 0 || pendingRepair != 0 || npcTransactionPending ||
-        publicPurchases.Pending || State.Trading || State.StorageActive || GuildStorageOpen || State.Me?.Dead != false || SkillPreparationBusy || World.Loading;
+        publicPurchases.Pending || marketPending != null || State.Trading || State.StorageActive || GuildStorageOpen || State.Me?.Dead != false || SkillPreparationBusy || World.Loading;
 
     private void BeginAppraisalSelection(UserItem scroll)
     {

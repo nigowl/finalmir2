@@ -12,7 +12,7 @@ public partial class WorldView : Node2D
     internal MapReader? Map;
     private int mapTicket;
     private readonly AStarGrid2D navigation = new();
-    private readonly List<(SpriteImage image, Vector2 position, float opacity)> glow = new();
+    private readonly List<(SpriteImage image, Vector2 position, float opacity, Transform2D transform, bool ground)> glow = new();
     private GlowLayer glowLayer = null!;
     private CombatTextLayer combatTextLayer = null!;
     private readonly List<(Actor Actor, float Depth, bool Ground)> drawActors = new();
@@ -32,17 +32,18 @@ public partial class WorldView : Node2D
         BuildEquipmentGlow();
         glowLayer = new GlowLayer { OwnerView = this, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(glowLayer);
+        BuildSpatialEffects();
         combatTextLayer = new CombatTextLayer { View = this }; AddChild(combatTextLayer);
     }
 
     public async Task Load(string file)
     {
-        var ticket = ++mapTicket; loadingMap = true; LoadError = ""; Map = null; ClearEffects(); ResetTerrainPrefetch();
+        var ticket = ++mapTicket; loadingMap = true; LoadError = ""; Map = null; perspectiveMap = false; stageObjects = []; stageSurfaces.Clear(); visibleStageObjects.Clear(); ClearEffects(); ResetTerrainPrefetch();
         try
         {
             var map = await Assets.LoadMap(file);
             if (ticket != mapTicket) return;
-            Map = map;
+            Map = map; perspectiveMap = StageProjection.AllowsMap(file); stageObjects = OriginalObjectGroups.Find(map);
             navigation.Region = new Rect2I(0, 0, map.Width, map.Height);
             navigation.DiagonalMode = AStarGrid2D.DiagonalModeEnum.Always;
             navigation.DefaultComputeHeuristic = AStarGrid2D.Heuristic.Octile;
@@ -118,10 +119,27 @@ public partial class WorldView : Node2D
         return runDistance > 1 && movingTarget && distance <= runDistance + 1 ? flank ?? nearest : nearest;
     }
 
-    public Point CellAt(Vector2 screen)
+    public Point CellAt(Vector2 screen, bool surfaces = true)
     {
         var me = State.Me;
         if (me == null) return Point.Empty;
+        if (surfaces && PerspectiveStage && ObjectVisualHeight)
+        {
+            // 已扶正平台的显示与选格必须共用刚性变换；只识别原图可走地表，不穿墙放宽碰撞。
+            for (var i = visibleStageObjects.Count - 1; i >= 0; i--)
+            {
+                var (group, _, composite) = visibleStageObjects[i];
+                if (composite == null) continue;
+                var foot = Screen(new Point(group.X, group.Y)) + new Vector2(group.Template.FootX, group.Template.FootY);
+                var candidate = CellFromPlane(RigidStageTransform(foot).AffineInverse() * screen);
+                if (stageSurfaces.TryGetValue(candidate, out var surface) && ReferenceEquals(surface, group)) return candidate;
+            }
+        }
+        return CellFromPlane(UnprojectGround(screen));
+    }
+
+    private Point CellFromPlane(Vector2 screen)
+    {
         var camera = cameraPixels / new Vector2(48, 32);
         return new Point((int)Math.Floor((screen.X - Centre.X) / 48 + camera.X), (int)Math.Floor((screen.Y - Centre.Y) / 32 + camera.Y));
     }
@@ -133,9 +151,10 @@ public partial class WorldView : Node2D
             .OrderByDescending(a => a.Kind == ObjectType.Item).ThenByDescending(a => a.Location.Y).FirstOrDefault(a =>
             {
                 var p = Screen(Visual(a, frameTime));
-                return a.Kind == ObjectType.Item ? new Rect2(p, new Vector2(48, 32)).HasPoint(screen)
+                var pointer = StageTransform(p).AffineInverse() * screen;
+                return a.Kind == ObjectType.Item ? new Rect2(p, new Vector2(48, 32)).HasPoint(pointer)
                     : new Rect2(p + new Vector2(24, 16) + new Vector2(-29, -81) * CompanionPetPresentation.Scale(a),
-                        new Vector2(60, 95) * CompanionPetPresentation.Scale(a)).HasPoint(screen);
+                        new Vector2(60, 95) * CompanionPetPresentation.Scale(a)).HasPoint(pointer);
             });
     }
 
@@ -164,11 +183,12 @@ public partial class WorldView : Node2D
         // 按实际屏幕像素取整，高DPI下不再每次跳一整逻辑像素；整帧仍共用同一镜头。
         renderScale = GetViewport().GetStretchTransform().Scale.Abs().Max(new Vector2(.01f, .01f));
         cameraPixels = State.Me == null ? Vector2.Zero : SnapWorldPixel(Visual(State.Me, frameTime) * new Vector2(48, 32));
-        UpdateHover(GetGlobalMousePosition(), GetViewport().GuiGetHoveredControl() != null);
+        UpdateHover(PointerPosition, GetViewport().GuiGetHoveredControl() != null);
         PrefetchTerrain();
         ProcessEffects(frameTime);
         ProcessActorVisuals(frameTime);
         combatTexts.RemoveAll(text => frameTime - text.Start >= text.Duration);
+        UpdateSpatialEffects();
         QueueRedraw(); equipmentGlowLayer.QueueRedraw(); glowLayer.QueueRedraw(); combatTextLayer.QueueRedraw();
     }
     public override void _Draw()
@@ -180,6 +200,7 @@ public partial class WorldView : Node2D
 
     private void DrawWorld()
     {
+        ContactShadowsDrawn = 0;
         glow.Clear();
         equipmentGlows.Clear();
         if (State.User == null) return;
@@ -190,9 +211,9 @@ public partial class WorldView : Node2D
             DrawString(ThemeDB.FallbackFont, new Vector2(410, 320), "正在准备地图素材…", fontSize: 16, modulate: Colors.Wheat);
             return;
         }
-        var user = State.User.Location;
         // 原客户端物件层向下多扫描 25 行，建筑锚点可能在屏外，屋顶仍伸入当前画面。
-        var bounds = MapViewBounds.Around(user, Map.Width, Map.Height);
+        var bounds = TerrainViewBounds();
+        PrepareStageObjects(bounds);
         var fromX = bounds.FromX; var toX = bounds.ToX; var fromY = bounds.FromY;
         var now = frameTime;
         drawActors.Clear();
@@ -211,54 +232,64 @@ public partial class WorldView : Node2D
             var cell = Map.MapCells[x, y]; var position = Screen(new Point(x, y));
             if (x % 2 == 0 && y % 2 == 0) DrawTile(cell.BackIndex, (cell.BackImage & 0x1FFFFFFF) - 1, position, false);
             var middle = TerrainSprite(cell, false, now, out var middleFloor);
-            if (middle != null && middleFloor) DrawTexture(middle.Texture, position);
+            if (middle != null && middleFloor) DrawFloor(middle, position);
             var front = TerrainSprite(cell, true, now, out var frontFloor);
-            if (front != null && frontFloor)
+            if (front != null && frontFloor && !stageObjectParts.Contains(new Point(x, y)))
             {
-                if ((cell.FrontAnimationFrame & 0x80) != 0) glow.Add((front, position, 1));
-                else DrawTexture(front.Texture, position);
+                if ((cell.FrontAnimationFrame & 0x80) != 0) QueueSceneGlow(front, position + front.Offset, 1, true);
+                else DrawFloor(front, position);
             }
         }
+        DrawStageObjectGround();
+        if (ContactShadows) DrawContactShadows(now);
         for (var y = fromY; y <= bounds.ObjectToY; y++)
         {
             while (actorIndex < drawActors.Count && (int)Math.Floor(drawActors[actorIndex].Depth) == y && drawActors[actorIndex].Ground)
-                DrawActor(drawActors[actorIndex++].Actor, now);
+                DrawSceneActor(drawActors[actorIndex++].Actor, now);
+            DrawStageObjectsAtRow(y);
             for (var x = fromX; x <= toX; x++)
             {
                 var cell = Map.MapCells[x, y]; var position = Screen(new Point(x, y)) + new Vector2(0, 32);
                 var mid = TerrainSprite(cell, false, now, out var middleFloor);
-                if (mid != null && !middleFloor) DrawTexture(mid.Texture, position - new Vector2(0, mid.Size.Y));
+                if (mid != null && !middleFloor) DrawFloor(mid, position - new Vector2(0, mid.Size.Y));
                 var front = TerrainSprite(cell, true, now, out var frontFloor);
-                if (front == null || frontFloor) continue;
-                if ((cell.FrontAnimationFrame & 0x80) != 0) glow.Add((front, position - new Vector2(0, front.Size.Y), 1));
-                else DrawTexture(front.Texture, position - new Vector2(0, front.Size.Y));
+                if (front == null || frontFloor || stageObjectParts.Contains(new Point(x, y))) continue;
+                if ((cell.FrontAnimationFrame & 0x80) != 0) QueueSceneGlow(front, position - new Vector2(0, front.Size.Y) + front.Offset, 1, true);
+                else DrawFloor(front, position - new Vector2(0, front.Size.Y));
             }
-            while (actorIndex < drawActors.Count && (int)Math.Floor(drawActors[actorIndex].Depth) == y) DrawActor(drawActors[actorIndex++].Actor, now);
+            while (actorIndex < drawActors.Count && (int)Math.Floor(drawActors[actorIndex].Depth) == y) DrawSceneActor(drawActors[actorIndex++].Actor, now);
         }
+        if (!SpatialPostEnabled) DrawWorldLabels(this);
+        DrawSpells(now);
+        DrawGuildFireworks(now);
+    }
+
+    private void DrawWorldLabels(CanvasItem canvas)
+    {
         HealthBarsDrawn = 0;
+        if (State.User == null || Map == null || Loading) return;
+        var now = frameTime;
         foreach (var actor in State.Actors.Values)
         {
             if (actor.Hidden && actor.Id != State.User?.ObjectID) continue;
-            DrawHealthBar(actor, now);
+            DrawHealthBar(canvas, actor, now);
             if (!NameVisible(actor)) continue;
             var p = NameAnchor(actor, now);
-            if (actor.Kind == ObjectType.Merchant) { DrawNpcName(actor, p); continue; }
+            if (actor.Kind == ObjectType.Merchant) { DrawNpcName(canvas, actor, p); continue; }
             var namePosition = p - new Vector2(ThemeDB.FallbackFont.GetStringSize(actor.Name, fontSize: GuildNamePresentation.NameSize).X / 2, 0);
             if (actor.Kind is ObjectType.Player or ObjectType.Merchant or ObjectType.Monster)
                 namePosition.Y += (ThemeDB.FallbackFont.GetAscent(GuildNamePresentation.NameSize) - ThemeDB.FallbackFont.GetDescent(GuildNamePresentation.NameSize)) / 2;
-            DrawStringOutline(ThemeDB.FallbackFont, namePosition, actor.Name, fontSize: GuildNamePresentation.NameSize, size: 2, modulate: Colors.Black);
-            DrawString(ThemeDB.FallbackFont, namePosition, actor.Name,
+            canvas.DrawStringOutline(ThemeDB.FallbackFont, namePosition, actor.Name, fontSize: GuildNamePresentation.NameSize, size: 2, modulate: Colors.Black);
+            canvas.DrawString(ThemeDB.FallbackFont, namePosition, actor.Name,
                 fontSize: GuildNamePresentation.NameSize, modulate: new GColor(actor.Colour.R / 255f, actor.Colour.G / 255f, actor.Colour.B / 255f, actor.Colour.A / 255f));
             if (actor.Kind == ObjectType.Player && actor.GuildName.Length > 0)
             {
                 var title = actor.GuildName;
                 var guildPosition = new Vector2(p.X - ThemeDB.FallbackFont.GetStringSize(title, fontSize: GuildNamePresentation.GuildSize).X / 2, namePosition.Y + 12);
-                DrawStringOutline(ThemeDB.FallbackFont, guildPosition, title, fontSize: GuildNamePresentation.GuildSize, size: 2, modulate: Colors.Black);
-                DrawString(ThemeDB.FallbackFont, guildPosition, title, fontSize: GuildNamePresentation.GuildSize, modulate: new GColor(GuildNamePresentation.Colour(actor.GuildLevel)));
+                canvas.DrawStringOutline(ThemeDB.FallbackFont, guildPosition, title, fontSize: GuildNamePresentation.GuildSize, size: 2, modulate: Colors.Black);
+                canvas.DrawString(ThemeDB.FallbackFont, guildPosition, title, fontSize: GuildNamePresentation.GuildSize, modulate: new GColor(GuildNamePresentation.Colour(actor.GuildLevel)));
             }
         }
-        DrawSpells(now);
-        DrawGuildFireworks(now);
     }
 
     private static int CompareDrawOrder((Actor Actor, float Depth, bool Ground) a, (Actor Actor, float Depth, bool Ground) b)
@@ -283,14 +314,24 @@ public partial class WorldView : Node2D
 
     private static bool IsFloor(SpriteImage image) => image.Size == new Vector2(48, 32) || image.Size == new Vector2(96, 64);
     private void DrawTile(int library, int index, Vector2 position, bool offset)
-    { var image = Assets.Sprite(MapLibrary(library), index); if (image != null) DrawTexture(image.Texture, position + (offset ? image.Offset : Vector2.Zero)); }
+    { var image = Assets.Sprite(MapLibrary(library), index); if (image != null) DrawFloor(image, position + (offset ? image.Offset : Vector2.Zero)); }
 
     public static string MapLibrary(int index) => MapTileLibraries.Resolve(index);
 
     private partial class GlowLayer : Node2D
     {
         public WorldView OwnerView = null!;
-        public override void _Draw() { foreach (var (image, position, opacity) in OwnerView.glow) DrawTexture(image.Texture, position, new Color(1, 1, 1, opacity)); }
+        public override void _Draw()
+        {
+            foreach (var (image, position, opacity, transform, ground) in OwnerView.glow)
+            {
+                if (OwnerView.PerspectiveStage) DrawSetTransformMatrix(transform);
+                if (ground && OwnerView.PerspectiveStage)
+                    OwnerView.DrawStageGround(this, image.Texture, new Rect2(position, image.Size), new Color(1, 1, 1, opacity));
+                else DrawTexture(image.Texture, position, new Color(1, 1, 1, opacity));
+            }
+            if (OwnerView.PerspectiveStage) DrawSetTransformMatrix(Transform2D.Identity);
+        }
     }
     public override void _ExitTree() { navigation.Dispose(); }
 }

@@ -5,7 +5,7 @@ namespace Crystal.Native;
 
 public partial class WorldView
 {
-    private readonly List<(SpriteImage Image, Vector2 Position, float Opacity)> equipmentGlows = new();
+    private readonly List<(SpriteImage Image, Vector2 Position, float Opacity, Transform2D Transform)> equipmentGlows = new();
     private EquipmentGlowLayer equipmentGlowLayer = null!;
     internal int EquipmentGlowSprites => equipmentGlows.Count;
     internal int EquipmentCastFlashes { get; private set; }
@@ -45,7 +45,7 @@ public partial class WorldView
         var strength = opacity * (.72f + .12f * MathF.Sin(now / 280f));
         void Sprite(SpriteImage? image)
         {
-            if (image != null) equipmentGlows.Add((image, (position + image.Offset).Round(), strength));
+            if (image != null) equipmentGlows.Add((image, (position + image.Offset).Round(), strength, sceneTransform));
         }
         if (actor.EquipmentGlow.HasFlag(EquipmentGlow.Equipment)) Sprite(body);
         if (actor.EquipmentGlow.HasFlag(EquipmentGlow.Weapon) && actor.Weapon >= 0)
@@ -68,8 +68,12 @@ public partial class WorldView
         public WorldView OwnerView = null!;
         public override void _Draw()
         {
-            foreach (var (image, position, opacity) in OwnerView.equipmentGlows)
+            foreach (var (image, position, opacity, transform) in OwnerView.equipmentGlows)
+            {
+                if (OwnerView.PerspectiveStage) DrawSetTransformMatrix(transform);
                 DrawTextureRect(image.Texture, new Rect2(position - Vector2.One * 3, image.Size + Vector2.One * 6), false, new Color(1, 1, 1, opacity));
+            }
+            if (OwnerView.PerspectiveStage) DrawSetTransformMatrix(Transform2D.Identity);
         }
     }
 }

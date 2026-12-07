@@ -27,6 +27,12 @@ public partial class NativeSmoke : Node
                 finally { Client.PacketReceived -= packets.Add; }
                 return;
             }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-crt")) { await VerifyCrtCompleteness(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-npc-commerce")) { await VerifyNpcCommerce(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-stage-objects")) { await VerifyStageObjects(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-stage-edges")) { await VerifyStageEdges(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-stage-gameplay")) { await VerifyStageGameplay(); return; }
+            if (OS.GetCmdlineUserArgs().Contains("--verify-spatial-effects")) { await VerifySpatialEffects(); return; }
             Client.EffectPlayed += id => effectsPlayed.Add(id);
             if (OS.GetCmdlineUserArgs().Contains("--verify-equipment-automation")) { await VerifyEquipmentAutomation(); return; }
             if (OS.GetCmdlineUserArgs().Contains("--verify-gameplay-recycle")) { await VerifyGameplayRecycle(); return; }

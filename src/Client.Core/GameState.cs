@@ -156,6 +156,7 @@ public sealed partial class GameState
     public readonly HashSet<uint> ManuallyDropped = new();
     public bool ManualDropHistoryFull { get; private set; }
     public readonly Dictionary<int, ItemInfo> Items = new();
+    public readonly Dictionary<ulong, ClientRecipeInfo> Recipes = new();
     public readonly HashSet<string> MaterialItemNames = new(StringComparer.Ordinal);
     public readonly HashSet<Spell> ActiveSkills = new();
     public UserItem[] Storage = [];
@@ -192,7 +193,7 @@ public sealed partial class GameState
     {
         PlayerTiming = PlayerActionTiming.Default;
         itemFailures.Clear();
-        ClearCharacter(); itemPrices.Clear(); Items.Clear(); MaterialItemNames.Clear(); QuestDefinitions.Clear(); Characters.Clear();
+        ClearCharacter(); itemPrices.Clear(); Items.Clear(); Recipes.Clear(); MaterialItemNames.Clear(); QuestDefinitions.Clear(); Characters.Clear();
         MapDetails.Clear(); requestedMaps.Clear();
     }
     private void ClearCharacter()
@@ -260,7 +261,21 @@ public sealed partial class GameState
                 Bind(TradeItems); Bind(GuestTradeItems);
                 foreach (var mail in Mail) foreach (var item in mail.Items) Bind(item);
                 foreach (var entry in GuildStorage) Bind(entry?.Item);
+                foreach (var recipe in Recipes.Values) { Bind(recipe.Item); foreach (var item in recipe.Tools.Concat(recipe.Ingredients)) Bind(item); }
                 InventoryRevision++; break;
+            case S.NewRecipeInfo p:
+                Bind(p.Info.Item); foreach (var item in p.Info.Tools.Concat(p.Info.Ingredients)) Bind(item);
+                Recipes[p.Info.Item.UniqueID] = p.Info; break;
+            case S.CraftItem p:
+                NotifyMessage(p.Success ? "制作尝试已结算；随机失败也会消耗材料和金币，实际成品请查看获得物品提示。" :
+                    "制作未完成，请检查配方材料、工具耐久、金币、背包空间及NPC距离。", ChatType.Hint); break;
+            case S.ConsignItem { Success: true } p:
+                if (User != null)
+                {
+                    var slot = Array.FindIndex(User.Inventory, item => item?.UniqueID == p.UniqueID);
+                    if (slot >= 0) { User.Inventory[slot] = null!; InventoryRevision++; }
+                }
+                break;
             case S.MapInformation p: Map = p; ResetActors(); break;
             case S.NewMapInfo p: MapDetails[p.MapIndex] = p.Info; break;
             case S.UserInformation p:

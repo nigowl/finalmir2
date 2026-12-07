@@ -82,7 +82,7 @@ public partial class Main : Control
         var address = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--server="))?[9..]
             ?? Environment.GetEnvironmentVariable("MIR2_SERVER") ?? "http://127.0.0.1:5080";
         _ = Connect(address);
-        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-equipment-automation" or "--verify-gameplay-recycle" or "--verify-classic-world" or "--verify-player-pk" or "--profile-client-gpu" or "--verify-client-efficiency" or "--verify-npc-appearances" or "--verify-item-failures" or "--verify-companion-pets" or "--verify-list-polish" or "--verify-map-connections" or "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
+        if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-npc-commerce" or "--verify-crt" or "--verify-stage-objects" or "--verify-stage-edges" or "--verify-stage-gameplay" or "--verify-spatial-effects" or "--verify-equipment-automation" or "--verify-gameplay-recycle" or "--verify-classic-world" or "--verify-player-pk" or "--profile-client-gpu" or "--verify-client-efficiency" or "--verify-npc-appearances" or "--verify-item-failures" or "--verify-companion-pets" or "--verify-list-polish" or "--verify-map-connections" or "--verify-world-presentation" or "--verify-item-services" or "--verify-window-polish" or "--verify-equipment-sets" or "--verify-item-prices" or "--verify-material-inventory" or "--verify-equipment-play" or "--verify-equipment-appraisal" or "--verify-hero-portrait" or "--verify-grid-movement" or "--verify-default-client" or "--verify-social" or "--verify-hero-management" or "--verify-hero-inventory" or "--verify-hero-recovery" or "--verify-gm-login" or "--verify-health-display" or "--verify-movement-state" or "--verify-npc-input" or "--verify-skill-removal" or "--verify-name-colours" or "--verify-guild-war" or "--verify-guild-creation" or "--verify-object-names" or "--verify-item-owners" or "--verify-shop-catalog")) AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--verify-connection-busy" or "--verify-client-polish" or "--verify-city-travel" or "--verify-connection-failures" or "--verify-resource-startup" or "--verify-visual-fixes" or "--verify-locomotion" or "--verify-action-items" or "--verify-audio" or "--smoke" or "--verify-save" or "--reference-world" or "--verify-auto-login" or "--verify-ui" or "--verify-quest-ui" or "--verify-quest-teleport" or "--verify-public-services" or "--verify-storage-pages" or "--profile-actors" or "--verify-actors" or "--profile-motion" or "--verify-smooth" or "--verify-movement" or "--verify-automation" or "--verify-accounts" or "--verify-combat" or "--verify-npc-templates" or "--verify-shadows" or "--verify-item-ui" or "--verify-inventory" or "--verify-item-weight" or "--verify-npc-shop" or "--verify-class-selection"))
             AddChild(new NativeSmoke { Client = this });
         if (OS.GetCmdlineUserArgs().Any(a => a is "--spell-effects" or "--class-combos")) AddChild(new NativeSpellSmoke { Client = this });
@@ -304,6 +304,8 @@ public partial class Main : Control
     }
     public void Send(Packet packet)
     {
+        if ((npcTransactionRequest is { } transaction && ClientAppraisal.Blocks(transaction, packet)) ||
+            (marketPending is { } marketRequest && ClientAppraisal.Blocks(marketRequest, packet))) { Log("正在等待交易或制作回执，请稍候。", ChatType.Hint); return; }
         if (ActiveItemServiceRequest is { } serviceRequest && ClientAppraisal.Blocks(serviceRequest, packet)) { Log("正在等待物品服务回执，请稍候。", ChatType.Hint); return; }
         if (BlockAppraisalConflict(packet)) { Log("正在等待鉴定结果，请稍候。", ChatType.Hint); return; }
         if (BlockHeroItemConflict(packet)) { Log("正在等待英雄物品回执，请稍候。", ChatType.Hint); return; }
@@ -385,6 +387,7 @@ public partial class Main : Control
         if (packet is S.UserInformation and not S.HeroInformation && Assets.SupportsBountyBoard) Send(new C.BountyBoardRequest());
         ItemDropPacket(packet);
         NpcTransactionPacket(packet);
+        MarketPacket(packet);
         PublicShopPacket(packet); QuestNavigationPacket(packet);
         World.SpellPacket(packet);
         SkillPreparationPacket(packet);
@@ -499,7 +502,7 @@ public partial class Main : Control
         if (name != "game") publicPurchases.Reset();
         if (name == "game" && State.Me?.Dead == true) ShowDeathDialog();
         ResetCharacterCreation();
-        InvalidateNpcPurchase(); npcTransactionPending = false; npcPendingSale = 0;
+        InvalidateNpcPurchase(); npcTransactionPending = false; npcPendingSale = 0; npcTransactionRequest = null; marketPending = null; marketPendingItem = 0; CloseMarket();
         destination = null; actionTarget = 0; pendingAttack = null; moving = false; MiniMap.Route = []; MiniMap.SetExpanded(false); GetViewport().GuiReleaseFocus();
         CloseStorage(); CloseQuests(); inventory.Hide(); equipment.Hide(); npc.Hide(); questBag.Hide(); CloseGroup(); CloseTradeUi(); CloseGuildUi(); CloseSocial(); if (name != "game") ResetChat(); shopMode = null;
     }

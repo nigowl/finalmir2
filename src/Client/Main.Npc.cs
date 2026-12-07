@@ -30,11 +30,13 @@ public partial class Main
         npcText = new VBoxContainer { Name = "NpcText", SizeFlagsHorizontal = SizeFlags.ExpandFill }; npcText.AddThemeConstantOverride("separation", 1); content.AddChild(npcText);
         npcGoods = new VBoxContainer { Name = "NpcGoods", SizeFlagsHorizontal = SizeFlags.ExpandFill }; npcGoods.AddThemeConstantOverride("separation", 0); content.AddChild(npcGoods);
         BuildItemServices();
-        BuildNpcTransactions(); BuildNpcInput();
+        BuildNpcTransactions(); BuildNpcInput(); BuildMarket();
     }
 
     private void RenderNpc(List<string> page)
     {
+        var openingConsign = marketConsignAfterOpen;
+        RememberMarketLink(page); CloseMarket(); marketConsignAfterOpen = openingConsign;
         if (RenderAppraisalService(page)) return;
         CloseItemService();
         Clear(npcText); ClearNpcGoods(); shopMode = null; InvalidateNpcPurchase(); repairItem = 0;
@@ -124,7 +126,7 @@ public partial class Main
             var hasVariants = group.Count() > 1;
             if (hasVariants)
             {
-            var prices = group.Select(item => ShopPrice(item, packet.Rate)).ToArray();
+            var prices = group.Select(item => NpcGoodsPrice(item, packet)).ToArray();
             var range = prices.Min() == prices.Max() ? $"{prices[0]:N0}" : $"{prices.Min():N0}-{prices.Max():N0}";
             var header = new ShopItemButton { Name = "GoodsGroup", Text = $"{group.Key.FriendlyName} · {range} 金币", ToggleMode = true, Expandable = true,
                 CustomMinimumSize = new Vector2(0, 30), SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -139,7 +141,7 @@ public partial class Main
             }
             foreach (var item in group)
             {
-            var button = new ShopItemButton { Name = "GoodsItem", Text = $"{item.Info.FriendlyName} · {ShopPrice(item, packet.Rate):N0} 金币", Nested = hasVariants, CustomMinimumSize = new Vector2(0, 30),
+            var button = new ShopItemButton { Name = "GoodsItem", Text = $"{item.Info.FriendlyName} · {NpcGoodsPrice(item, packet):N0} 金币{(packet.Type == PanelType.Craft ? "/次" : "")}", Nested = hasVariants, CustomMinimumSize = new Vector2(0, 30),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None,
                 ExpandIcon = true, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             button.SetMeta("no_selection_outline", true);
@@ -155,9 +157,11 @@ public partial class Main
     private static uint ShopPrice(UserItem item, float rate)
     { var single = item.Clone(); single.Count = 1; return (uint)Math.Clamp(single.BuyPrice() * (double)rate, 0, uint.MaxValue); }
 
+    private uint NpcGoodsPrice(UserItem item, S.NPCGoods goods) => goods.Type == PanelType.Craft ? State.Recipes.GetValueOrDefault(item.UniqueID)?.Gold ?? 0 : ShopPrice(item, goods.Rate);
+
     private void ClearNpcGoods()
     { icons.RemoveAll(pair => npcGoods.IsAncestorOf(pair.button)); Clear(npcGoods); }
 
     private void OpenRepair(float rate, bool special) => OpenItemService(special ? PanelType.SpecialRepair : PanelType.Repair, rate);
-    private void ProcessNpc() { ProcessNpcTransaction(); ProcessItemService(); }
+    private void ProcessNpc() { ProcessNpcTransaction(); ProcessItemService(); ProcessMarket(); }
 }

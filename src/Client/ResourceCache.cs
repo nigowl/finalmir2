@@ -18,6 +18,9 @@ public sealed record SpriteImage(Texture2D Texture, Vector2 Offset, Vector2 Size
 {
     public Vector2 BodyCentre { get; init; } = Size / 2;
     public Vector2 HeadAnchor { get; init; } = new(Size.X / 2, 0);
+    internal Texture2D? StageBody { get; init; }
+    internal Texture2D? StageGround { get; init; }
+    internal long TextureMemory => (long)Size.X * (long)Size.Y * 4 * (StageBody == null ? 1 : StageBody == Texture ? 2 : 3);
     private Texture2D? iconTexture;
     public Texture2D IconTexture
     {
@@ -376,6 +379,7 @@ public sealed partial class ResourceCache : IDisposable
                 var centre = MeasureBodyCentre(pixels, width, height);
                 image = image with { BodyCentre = centre, HeadAnchor = MeasureHeadAnchor(pixels, width, height, centre) };
             }
+            image = PrepareStageLayers(image, library, index, bytes, pixels, width, height);
             CacheTexture(key, image);
             if (resourceKey != null) requests.TryRemove(resourceKey, out _);
             return image;
@@ -418,7 +422,12 @@ public sealed partial class ResourceCache : IDisposable
         else
         {
             var metadata = Frames(library);
-            if (metadata == null) return false;
+            if (metadata == null)
+            {
+                // 原地图可引用缺失库；明确404不应让整张地图永久等待，临时错误仍等待重试。
+                return libraries.TryGetValue(library, out var failed) && failed.IsFaulted &&
+                    failed.Exception!.GetBaseException() is HttpRequestException { StatusCode: HttpStatusCode.NotFound };
+            }
             if (index >= metadata.Count) return true;
         }
         Sprite(library, index);

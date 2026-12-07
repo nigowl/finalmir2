@@ -1,0 +1,1842 @@
+[
+  {
+    "Name": "world-city-60",
+    "Map": "0",
+    "X": 330,
+    "Y": 216,
+    "PartCount": 11,
+    "Library": 2,
+    "FrameMin": 514,
+    "FrameMax": 524
+  },
+  {
+    "Name": "world-city-61",
+    "Map": "0",
+    "X": 298,
+    "Y": 219,
+    "PartCount": 9,
+    "Library": 2,
+    "FrameMin": 1978,
+    "FrameMax": 1986
+  },
+  {
+    "Name": "world-city-65",
+    "Map": "0",
+    "X": 335,
+    "Y": 239,
+    "PartCount": 7,
+    "Library": 2,
+    "FrameMin": 1713,
+    "FrameMax": 1719
+  },
+  {
+    "Name": "world-city-70",
+    "Map": "0",
+    "X": 291,
+    "Y": 278,
+    "PartCount": 18,
+    "Library": 2,
+    "FrameMin": 2237,
+    "FrameMax": 5347
+  },
+  {
+    "Name": "world-city-75",
+    "Map": "0",
+    "X": 269,
+    "Y": 285,
+    "PartCount": 9,
+    "Library": 2,
+    "FrameMin": 696,
+    "FrameMax": 704
+  },
+  {
+    "Name": "world-city-76",
+    "Map": "0",
+    "X": 275,
+    "Y": 280,
+    "PartCount": 10,
+    "Library": 2,
+    "FrameMin": 706,
+    "FrameMax": 715
+  },
+  {
+    "Name": "world-city-80",
+    "Map": "0",
+    "X": 335,
+    "Y": 303,
+    "PartCount": 22,
+    "Library": 2,
+    "FrameMin": 2268,
+    "FrameMax": 5369
+  },
+  {
+    "Name": "world-city-81",
+    "Map": "0",
+    "X": 303,
+    "Y": 304,
+    "PartCount": 25,
+    "Library": 2,
+    "FrameMin": 2295,
+    "FrameMax": 5364
+  },
+  {
+    "Name": "world-city-82",
+    "Map": "0",
+    "X": 375,
+    "Y": 297,
+    "PartCount": 5,
+    "Library": 2,
+    "FrameMin": 675,
+    "FrameMax": 679
+  },
+  {
+    "Name": "world-city-86",
+    "Map": "0",
+    "X": 382,
+    "Y": 303,
+    "PartCount": 5,
+    "Library": 2,
+    "FrameMin": 681,
+    "FrameMax": 685
+  },
+  {
+    "Name": "world-city-109",
+    "Map": "0",
+    "X": 669,
+    "Y": 449,
+    "PartCount": 3,
+    "Library": 2,
+    "FrameMin": 1763,
+    "FrameMax": 1765
+  },
+  {
+    "Name": "world-city-110",
+    "Map": "0",
+    "X": 669,
+    "Y": 456,
+    "PartCount": 4,
+    "Library": 2,
+    "FrameMin": 1690,
+    "FrameMax": 1693
+  },
+  {
+    "Name": "world-city-140",
+    "Map": "0",
+    "X": 656,
+    "Y": 635,
+    "PartCount": 37,
+    "Library": 22,
+    "FrameMin": 375,
+    "FrameMax": 411
+  },
+  {
+    "Name": "world-city-149",
+    "Map": "0",
+    "X": 643,
+    "Y": 656,
+    "PartCount": 17,
+    "Library": 22,
+    "FrameMin": 268,
+    "FrameMax": 285
+  },
+  {
+    "Name": "world-city-150",
+    "Map": "0",
+    "X": 657,
+    "Y": 657,
+    "PartCount": 79,
+    "Library": 22,
+    "FrameMin": 288,
+    "FrameMax": 371
+  },
+  {
+    "Name": "world-city-228",
+    "Map": "3",
+    "X": 186,
+    "Y": 119,
+    "PartCount": 16,
+    "Library": 5,
+    "FrameMin": 399,
+    "FrameMax": 414
+  },
+  {
+    "Name": "world-city-248",
+    "Map": "3",
+    "X": 406,
+    "Y": 193,
+    "PartCount": 17,
+    "Library": 21,
+    "FrameMin": 3098,
+    "FrameMax": 3114
+  },
+  {
+    "Name": "world-city-303",
+    "Map": "3",
+    "X": 305,
+    "Y": 366,
+    "PartCount": 34,
+    "Library": 4,
+    "FrameMin": 1132,
+    "FrameMax": 1167
+  },
+  {
+    "Name": "world-city-307",
+    "Map": "3",
+    "X": 296,
+    "Y": 369,
+    "PartCount": 4,
+    "Library": 2,
+    "FrameMin": 670,
+    "FrameMax": 673
+  },
+  {
+    "Name": "world-city-325",
+    "Map": "3",
+    "X": 673,
+    "Y": 595,
+    "PartCount": 15,
+    "Library": 5,
+    "FrameMin": 417,
+    "FrameMax": 431
+  },
+  {
+    "Name": "world-city-351",
+    "Map": "3",
+    "X": 671,
+    "Y": 739,
+    "PartCount": 3,
+    "Library": 22,
+    "FrameMin": 6179,
+    "FrameMax": 6181
+  },
+  {
+    "Name": "world-city-357",
+    "Map": "3",
+    "X": 649,
+    "Y": 757,
+    "PartCount": 6,
+    "Library": 22,
+    "FrameMin": 6166,
+    "FrameMax": 6171
+  },
+  {
+    "Name": "world-city-358",
+    "Map": "3",
+    "X": 667,
+    "Y": 766,
+    "PartCount": 3,
+    "Library": 22,
+    "FrameMin": 6102,
+    "FrameMax": 6104
+  },
+  {
+    "Name": "world-city-378",
+    "Map": "4",
+    "X": 188,
+    "Y": 213,
+    "PartCount": 64,
+    "Library": 7,
+    "FrameMin": 1790,
+    "FrameMax": 1855
+  },
+  {
+    "Name": "world-city-385",
+    "Map": "4",
+    "X": 211,
+    "Y": 231,
+    "PartCount": 55,
+    "Library": 7,
+    "FrameMin": 1861,
+    "FrameMax": 1915
+  },
+  {
+    "Name": "world-city-386",
+    "Map": "4",
+    "X": 230,
+    "Y": 232,
+    "PartCount": 50,
+    "Library": 7,
+    "FrameMin": 2177,
+    "FrameMax": 2229
+  },
+  {
+    "Name": "world-city-392",
+    "Map": "4",
+    "X": 221,
+    "Y": 247,
+    "PartCount": 58,
+    "Library": 7,
+    "FrameMin": 2005,
+    "FrameMax": 2069
+  },
+  {
+    "Name": "world-city-401",
+    "Map": "5",
+    "X": 93,
+    "Y": 258,
+    "PartCount": 3,
+    "Library": 6,
+    "FrameMin": 8909,
+    "FrameMax": 8911
+  },
+  {
+    "Name": "world-city-402",
+    "Map": "5",
+    "X": 90,
+    "Y": 261,
+    "PartCount": 4,
+    "Library": 6,
+    "FrameMin": 8896,
+    "FrameMax": 8899
+  },
+  {
+    "Name": "world-city-421",
+    "Map": "5",
+    "X": 154,
+    "Y": 334,
+    "PartCount": 76,
+    "Library": 5,
+    "FrameMin": 4427,
+    "FrameMax": 4504
+  },
+  {
+    "Name": "world-city-424",
+    "Map": "5",
+    "X": 110,
+    "Y": 344,
+    "PartCount": 58,
+    "Library": 6,
+    "FrameMin": 7872,
+    "FrameMax": 8362
+  },
+  {
+    "Name": "world-city-430",
+    "Map": "5",
+    "X": 141,
+    "Y": 347,
+    "PartCount": 31,
+    "Library": 5,
+    "FrameMin": 4051,
+    "FrameMax": 4082
+  },
+  {
+    "Name": "world-city-508",
+    "Map": "5",
+    "X": 294,
+    "Y": 652,
+    "PartCount": 6,
+    "Library": 21,
+    "FrameMin": 171,
+    "FrameMax": 176
+  },
+  {
+    "Name": "world-city-509",
+    "Map": "5",
+    "X": 288,
+    "Y": 663,
+    "PartCount": 7,
+    "Library": 21,
+    "FrameMin": 149,
+    "FrameMax": 155
+  },
+  {
+    "Name": "world-city-521",
+    "Map": "11",
+    "X": 240,
+    "Y": 265,
+    "PartCount": 4,
+    "Library": 2,
+    "FrameMin": 2701,
+    "FrameMax": 2704
+  },
+  {
+    "Name": "world-city-522",
+    "Map": "UMM",
+    "X": 93,
+    "Y": 176,
+    "PartCount": 3,
+    "Library": 2,
+    "FrameMin": 8644,
+    "FrameMax": 8646
+  },
+  {
+    "Name": "world-city-523",
+    "Map": "11",
+    "X": 111,
+    "Y": 292,
+    "PartCount": 3,
+    "Library": 2,
+    "FrameMin": 2716,
+    "FrameMax": 2718
+  },
+  {
+    "Name": "world-city-524",
+    "Map": "11",
+    "X": 198,
+    "Y": 383,
+    "PartCount": 11,
+    "Library": 2,
+    "FrameMin": 1721,
+    "FrameMax": 1732
+  },
+  {
+    "Name": "world-city-530",
+    "Map": "1",
+    "X": 299,
+    "Y": 59,
+    "PartCount": 41,
+    "Library": 22,
+    "FrameMin": 3908,
+    "FrameMax": 3949
+  },
+  {
+    "Name": "world-city-532",
+    "Map": "1",
+    "X": 334,
+    "Y": 71,
+    "PartCount": 40,
+    "Library": 22,
+    "FrameMin": 3150,
+    "FrameMax": 3192
+  },
+  {
+    "Name": "world-city-533",
+    "Map": "1",
+    "X": 324,
+    "Y": 84,
+    "PartCount": 16,
+    "Library": 22,
+    "FrameMin": 3849,
+    "FrameMax": 3864
+  },
+  {
+    "Name": "world-city-534",
+    "Map": "1",
+    "X": 292,
+    "Y": 83,
+    "PartCount": 31,
+    "Library": 10,
+    "FrameMin": 4069,
+    "FrameMax": 4100
+  },
+  {
+    "Name": "world-city-535",
+    "Map": "1",
+    "X": 307,
+    "Y": 96,
+    "PartCount": 35,
+    "Library": 10,
+    "FrameMin": 3705,
+    "FrameMax": 3740
+  },
+  {
+    "Name": "world-city-586",
+    "Map": "HELL00",
+    "X": 57,
+    "Y": 226,
+    "PartCount": 17,
+    "Library": 2,
+    "FrameMin": 1640,
+    "FrameMax": 1663
+  },
+  {
+    "Name": "world-city-591",
+    "Map": "2",
+    "X": 510,
+    "Y": 489,
+    "PartCount": 12,
+    "Library": 2,
+    "FrameMin": 1548,
+    "FrameMax": 1561
+  },
+  {
+    "Name": "world-city-593",
+    "Map": "2",
+    "X": 497,
+    "Y": 497,
+    "PartCount": 11,
+    "Library": 2,
+    "FrameMin": 1604,
+    "FrameMax": 1615
+  },
+  {
+    "Name": "world-city-604",
+    "Map": "r001",
+    "X": 45,
+    "Y": 90,
+    "PartCount": 44,
+    "Library": 2,
+    "FrameMin": 8690,
+    "FrameMax": 8736
+  },
+  {
+    "Name": "world-city-605",
+    "Map": "UMM",
+    "X": 118,
+    "Y": 164,
+    "PartCount": 33,
+    "Library": 10,
+    "FrameMin": 3798,
+    "FrameMax": 3831
+  },
+  {
+    "Name": "world-city-608",
+    "Map": "r001",
+    "X": 52,
+    "Y": 110,
+    "PartCount": 32,
+    "Library": 2,
+    "FrameMin": 8802,
+    "FrameMax": 8833
+  },
+  {
+    "Name": "world-city-609",
+    "Map": "UMM",
+    "X": 136,
+    "Y": 173,
+    "PartCount": 38,
+    "Library": 10,
+    "FrameMin": 3751,
+    "FrameMax": 3791
+  },
+  {
+    "Name": "world-city-610",
+    "Map": "UMM",
+    "X": 142,
+    "Y": 197,
+    "PartCount": 15,
+    "Library": 2,
+    "FrameMin": 7491,
+    "FrameMax": 7505
+  },
+  {
+    "Name": "world-city-611",
+    "Map": "UMM",
+    "X": 63,
+    "Y": 211,
+    "PartCount": 23,
+    "Library": 2,
+    "FrameMin": 7491,
+    "FrameMax": 7653
+  },
+  {
+    "Name": "world-city-791",
+    "Map": "WhiteVillage",
+    "X": 76,
+    "Y": 100,
+    "PartCount": 17,
+    "Library": 23,
+    "FrameMin": 5904,
+    "FrameMax": 5923
+  },
+  {
+    "Name": "world-city-795",
+    "Map": "WhiteVillage",
+    "X": 61,
+    "Y": 112,
+    "PartCount": 159,
+    "Library": 23,
+    "FrameMin": 6463,
+    "FrameMax": 6649
+  },
+  {
+    "Name": "world-city-856",
+    "Map": "WhiteVillage",
+    "X": 277,
+    "Y": 225,
+    "PartCount": 61,
+    "Library": 23,
+    "FrameMin": 6029,
+    "FrameMax": 6089
+  },
+  {
+    "Name": "world-city-864",
+    "Map": "WhiteVillage",
+    "X": 269,
+    "Y": 235,
+    "PartCount": 57,
+    "Library": 23,
+    "FrameMin": 6297,
+    "FrameMax": 6353
+  },
+  {
+    "Name": "world-city-871",
+    "Map": "WhiteVillage",
+    "X": 333,
+    "Y": 241,
+    "PartCount": 51,
+    "Library": 23,
+    "FrameMin": 6706,
+    "FrameMax": 6757
+  },
+  {
+    "Name": "world-city-872",
+    "Map": "WhiteVillage",
+    "X": 263,
+    "Y": 243,
+    "PartCount": 32,
+    "Library": 23,
+    "FrameMin": 5995,
+    "FrameMax": 6026
+  },
+  {
+    "Name": "world-city-876",
+    "Map": "WhiteVillage",
+    "X": 342,
+    "Y": 254,
+    "PartCount": 10,
+    "Library": 23,
+    "FrameMin": 5129,
+    "FrameMax": 5140
+  },
+  {
+    "Name": "world-city-880",
+    "Map": "WhiteVillage",
+    "X": 266,
+    "Y": 269,
+    "PartCount": 12,
+    "Library": 23,
+    "FrameMin": 5964,
+    "FrameMax": 5976
+  },
+  {
+    "Name": "world-city-882",
+    "Map": "WhiteVillage",
+    "X": 293,
+    "Y": 266,
+    "PartCount": 32,
+    "Library": 23,
+    "FrameMin": 6114,
+    "FrameMax": 6145
+  },
+  {
+    "Name": "world-city-886",
+    "Map": "WhiteVillage",
+    "X": 304,
+    "Y": 270,
+    "PartCount": 33,
+    "Library": 23,
+    "FrameMin": 6387,
+    "FrameMax": 6419
+  },
+  {
+    "Name": "world-city-887",
+    "Map": "WhiteVillage",
+    "X": 321,
+    "Y": 272,
+    "PartCount": 27,
+    "Library": 23,
+    "FrameMin": 6356,
+    "FrameMax": 6383
+  },
+  {
+    "Name": "world-city-892",
+    "Map": "WhiteVillage",
+    "X": 342,
+    "Y": 277,
+    "PartCount": 14,
+    "Library": 23,
+    "FrameMin": 5979,
+    "FrameMax": 5992
+  },
+  {
+    "Name": "world-city-897",
+    "Map": "WhiteVillage",
+    "X": 316,
+    "Y": 277,
+    "PartCount": 20,
+    "Library": 23,
+    "FrameMin": 6092,
+    "FrameMax": 6111
+  },
+  {
+    "Name": "world-city-1003",
+    "Map": "11yearvilliage",
+    "X": 75,
+    "Y": 47,
+    "PartCount": 21,
+    "Library": 19,
+    "FrameMin": 3578,
+    "FrameMax": 3599
+  },
+  {
+    "Name": "world-city-1012",
+    "Map": "11yearvilliage",
+    "X": 103,
+    "Y": 70,
+    "PartCount": 15,
+    "Library": 19,
+    "FrameMin": 3556,
+    "FrameMax": 3570
+  },
+  {
+    "Name": "world-city-1015",
+    "Map": "11yearvilliage",
+    "X": 86,
+    "Y": 87,
+    "PartCount": 18,
+    "Library": 19,
+    "FrameMin": 3534,
+    "FrameMax": 3552
+  },
+  {
+    "Name": "world-city-615",
+    "Map": "MORAE",
+    "X": 225,
+    "Y": 41,
+    "PartCount": 39,
+    "Library": 21,
+    "FrameMin": 1806,
+    "FrameMax": 1844
+  },
+  {
+    "Name": "world-city-616",
+    "Map": "MORAE",
+    "X": 193,
+    "Y": 41,
+    "PartCount": 19,
+    "Library": 21,
+    "FrameMin": 1706,
+    "FrameMax": 1724
+  },
+  {
+    "Name": "world-city-618",
+    "Map": "MORAE",
+    "X": 225,
+    "Y": 184,
+    "PartCount": 51,
+    "Library": 21,
+    "FrameMin": 1749,
+    "FrameMax": 1800
+  },
+  {
+    "Name": "world-city-621",
+    "Map": "MORAE",
+    "X": 250,
+    "Y": 49,
+    "PartCount": 23,
+    "Library": 21,
+    "FrameMin": 2214,
+    "FrameMax": 2236
+  },
+  {
+    "Name": "world-city-623",
+    "Map": "MORAE",
+    "X": 361,
+    "Y": 114,
+    "PartCount": 18,
+    "Library": 21,
+    "FrameMin": 1728,
+    "FrameMax": 1746
+  },
+  {
+    "Name": "world-city-624",
+    "Map": "MORAE",
+    "X": 226,
+    "Y": 83,
+    "PartCount": 21,
+    "Library": 21,
+    "FrameMin": 2239,
+    "FrameMax": 2259
+  },
+  {
+    "Name": "world-city-626",
+    "Map": "MORAE",
+    "X": 221,
+    "Y": 148,
+    "PartCount": 140,
+    "Library": 21,
+    "FrameMin": 1728,
+    "FrameMax": 2163
+  },
+  {
+    "Name": "world-city-627",
+    "Map": "MORAE",
+    "X": 230,
+    "Y": 64,
+    "PartCount": 91,
+    "Library": 21,
+    "FrameMin": 1523,
+    "FrameMax": 1616
+  },
+  {
+    "Name": "world-city-629",
+    "Map": "MORAE",
+    "X": 295,
+    "Y": 63,
+    "PartCount": 92,
+    "Library": 21,
+    "FrameMin": 1523,
+    "FrameMax": 2857
+  },
+  {
+    "Name": "world-city-630",
+    "Map": "MORAE",
+    "X": 323,
+    "Y": 68,
+    "PartCount": 105,
+    "Library": 21,
+    "FrameMin": 2454,
+    "FrameMax": 2565
+  },
+  {
+    "Name": "world-city-633",
+    "Map": "MORAE",
+    "X": 365,
+    "Y": 157,
+    "PartCount": 49,
+    "Library": 21,
+    "FrameMin": 1891,
+    "FrameMax": 1939
+  },
+  {
+    "Name": "world-city-636",
+    "Map": "MORAE",
+    "X": 270,
+    "Y": 247,
+    "PartCount": 41,
+    "Library": 21,
+    "FrameMin": 1662,
+    "FrameMax": 1702
+  },
+  {
+    "Name": "world-city-637",
+    "Map": "MORAE",
+    "X": 224,
+    "Y": 94,
+    "PartCount": 289,
+    "Library": 21,
+    "FrameMin": 1357,
+    "FrameMax": 2868
+  },
+  {
+    "Name": "world-city-640",
+    "Map": "MORAE",
+    "X": 183,
+    "Y": 203,
+    "PartCount": 107,
+    "Library": 21,
+    "FrameMin": 1620,
+    "FrameMax": 2120
+  },
+  {
+    "Name": "world-city-642",
+    "Map": "MORAE",
+    "X": 293,
+    "Y": 103,
+    "PartCount": 69,
+    "Library": 21,
+    "FrameMin": 1728,
+    "FrameMax": 1800
+  },
+  {
+    "Name": "world-city-643",
+    "Map": "MORAE",
+    "X": 77,
+    "Y": 179,
+    "PartCount": 41,
+    "Library": 21,
+    "FrameMin": 1575,
+    "FrameMax": 1616
+  },
+  {
+    "Name": "world-city-648",
+    "Map": "MORAE",
+    "X": 148,
+    "Y": 119,
+    "PartCount": 68,
+    "Library": 21,
+    "FrameMin": 2166,
+    "FrameMax": 2236
+  },
+  {
+    "Name": "world-city-650",
+    "Map": "MORAE",
+    "X": 110,
+    "Y": 123,
+    "PartCount": 174,
+    "Library": 21,
+    "FrameMin": 1404,
+    "FrameMax": 1939
+  },
+  {
+    "Name": "world-city-651",
+    "Map": "MORAE",
+    "X": 192,
+    "Y": 294,
+    "PartCount": 44,
+    "Library": 21,
+    "FrameMin": 1357,
+    "FrameMax": 1400
+  },
+  {
+    "Name": "world-city-652",
+    "Map": "MORAE",
+    "X": 86,
+    "Y": 123,
+    "PartCount": 42,
+    "Library": 21,
+    "FrameMin": 1847,
+    "FrameMax": 1888
+  },
+  {
+    "Name": "world-city-655",
+    "Map": "MORAE",
+    "X": 90,
+    "Y": 184,
+    "PartCount": 40,
+    "Library": 21,
+    "FrameMin": 1620,
+    "FrameMax": 1659
+  },
+  {
+    "Name": "world-city-663",
+    "Map": "MORAE",
+    "X": 340,
+    "Y": 162,
+    "PartCount": 28,
+    "Library": 21,
+    "FrameMin": 2051,
+    "FrameMax": 2079
+  },
+  {
+    "Name": "world-city-670",
+    "Map": "MORAE",
+    "X": 300,
+    "Y": 185,
+    "PartCount": 138,
+    "Library": 21,
+    "FrameMin": 1662,
+    "FrameMax": 2857
+  },
+  {
+    "Name": "world-city-671",
+    "Map": "MORAE",
+    "X": 325,
+    "Y": 183,
+    "PartCount": 37,
+    "Library": 21,
+    "FrameMin": 1706,
+    "FrameMax": 1746
+  },
+  {
+    "Name": "world-city-673",
+    "Map": "MORAE",
+    "X": 26,
+    "Y": 193,
+    "PartCount": 45,
+    "Library": 21,
+    "FrameMin": 2166,
+    "FrameMax": 2211
+  },
+  {
+    "Name": "world-city-677",
+    "Map": "MORAE",
+    "X": 67,
+    "Y": 199,
+    "PartCount": 97,
+    "Library": 21,
+    "FrameMin": 1305,
+    "FrameMax": 2860
+  },
+  {
+    "Name": "world-city-687",
+    "Map": "MORAE",
+    "X": 53,
+    "Y": 247,
+    "PartCount": 37,
+    "Library": 21,
+    "FrameMin": 1942,
+    "FrameMax": 1978
+  },
+  {
+    "Name": "world-city-689",
+    "Map": "MORAE",
+    "X": 150,
+    "Y": 233,
+    "PartCount": 209,
+    "Library": 21,
+    "FrameMin": 1482,
+    "FrameMax": 2862
+  },
+  {
+    "Name": "world-city-694",
+    "Map": "MORAE",
+    "X": 58,
+    "Y": 254,
+    "PartCount": 63,
+    "Library": 21,
+    "FrameMin": 2389,
+    "FrameMax": 2451
+  },
+  {
+    "Name": "world-city-698",
+    "Map": "MORAE",
+    "X": 278,
+    "Y": 261,
+    "PartCount": 152,
+    "Library": 21,
+    "FrameMin": 1575,
+    "FrameMax": 2236
+  },
+  {
+    "Name": "world-city-699",
+    "Map": "MORAE",
+    "X": 178,
+    "Y": 264,
+    "PartCount": 157,
+    "Library": 21,
+    "FrameMin": 1942,
+    "FrameMax": 2860
+  },
+  {
+    "Name": "world-city-700",
+    "Map": "MORAE",
+    "X": 300,
+    "Y": 272,
+    "PartCount": 38,
+    "Library": 21,
+    "FrameMin": 1706,
+    "FrameMax": 1746
+  },
+  {
+    "Name": "world-city-701",
+    "Map": "MORAE",
+    "X": 108,
+    "Y": 272,
+    "PartCount": 83,
+    "Library": 21,
+    "FrameMin": 1357,
+    "FrameMax": 1520
+  },
+  {
+    "Name": "world-city-703",
+    "Map": "MORAE",
+    "X": 336,
+    "Y": 284,
+    "PartCount": 108,
+    "Library": 21,
+    "FrameMin": 2262,
+    "FrameMax": 2376
+  },
+  {
+    "Name": "world-city-704",
+    "Map": "MORAE",
+    "X": 306,
+    "Y": 283,
+    "PartCount": 100,
+    "Library": 21,
+    "FrameMin": 1749,
+    "FrameMax": 1939
+  },
+  {
+    "Name": "world-city-707",
+    "Map": "MORAE",
+    "X": 262,
+    "Y": 294,
+    "PartCount": 51,
+    "Library": 21,
+    "FrameMin": 2051,
+    "FrameMax": 2236
+  },
+  {
+    "Name": "world-city-711",
+    "Map": "MORAE",
+    "X": 174,
+    "Y": 299,
+    "PartCount": 66,
+    "Library": 21,
+    "FrameMin": 1575,
+    "FrameMax": 2868
+  },
+  {
+    "Name": "world-city-712",
+    "Map": "MORAE",
+    "X": 220,
+    "Y": 307,
+    "PartCount": 103,
+    "Library": 21,
+    "FrameMin": 1803,
+    "FrameMax": 1939
+  },
+  {
+    "Name": "world-city-713",
+    "Map": "MORAE",
+    "X": 150,
+    "Y": 306,
+    "PartCount": 101,
+    "Library": 21,
+    "FrameMin": 1749,
+    "FrameMax": 2866
+  },
+  {
+    "Name": "world-city-716",
+    "Map": "MORAE",
+    "X": 70,
+    "Y": 315,
+    "PartCount": 41,
+    "Library": 21,
+    "FrameMin": 2123,
+    "FrameMax": 2163
+  },
+  {
+    "Name": "world-city-15",
+    "Map": "0",
+    "X": 315,
+    "Y": 30,
+    "PartCount": 146,
+    "Library": 22,
+    "FrameMin": 1655,
+    "FrameMax": 1801
+  },
+  {
+    "Name": "world-city-24",
+    "Map": "0",
+    "X": 658,
+    "Y": 76,
+    "PartCount": 103,
+    "Library": 22,
+    "FrameMin": 1533,
+    "FrameMax": 1636
+  },
+  {
+    "Name": "world-city-131",
+    "Map": "0",
+    "X": 322,
+    "Y": 603,
+    "PartCount": 22,
+    "Library": 7,
+    "FrameMin": 1091,
+    "FrameMax": 1113
+  },
+  {
+    "Name": "world-city-148",
+    "Map": "0",
+    "X": 275,
+    "Y": 654,
+    "PartCount": 29,
+    "Library": 7,
+    "FrameMin": 1061,
+    "FrameMax": 1089
+  },
+  {
+    "Name": "world-city-380",
+    "Map": "4",
+    "X": 204,
+    "Y": 215,
+    "PartCount": 20,
+    "Library": 7,
+    "FrameMin": 2149,
+    "FrameMax": 2169
+  },
+  {
+    "Name": "world-city-628",
+    "Map": "MORAE",
+    "X": 175,
+    "Y": 67,
+    "PartCount": 23,
+    "Library": 21,
+    "FrameMin": 2871,
+    "FrameMax": 2894
+  },
+  {
+    "Name": "world-city-136",
+    "Map": "0",
+    "X": 265,
+    "Y": 625,
+    "PartCount": 136,
+    "Library": 2,
+    "FrameMin": 8436,
+    "FrameMax": 8676
+  },
+  {
+    "Name": "world-city-847",
+    "Map": "WhiteVillage",
+    "X": 291,
+    "Y": 212,
+    "PartCount": 40,
+    "Library": 23,
+    "FrameMin": 6255,
+    "FrameMax": 6294
+  },
+  {
+    "Name": "world-city-853",
+    "Map": "WhiteVillage",
+    "X": 314,
+    "Y": 219,
+    "PartCount": 19,
+    "Library": 23,
+    "FrameMin": 6422,
+    "FrameMax": 6440
+  },
+  {
+    "Name": "world-city-857",
+    "Map": "WhiteVillage",
+    "X": 318,
+    "Y": 224,
+    "PartCount": 18,
+    "Library": 23,
+    "FrameMin": 6443,
+    "FrameMax": 6460
+  },
+  {
+    "Name": "world-city-859",
+    "Map": "WhiteVillage",
+    "X": 321,
+    "Y": 231,
+    "PartCount": 52,
+    "Library": 23,
+    "FrameMin": 6652,
+    "FrameMax": 6703
+  },
+  {
+    "Name": "world-bichon-castle",
+    "Map": "0",
+    "X": 336,
+    "Y": 171,
+    "PartCount": 351,
+    "Library": 24,
+    "FrameMin": 2255,
+    "FrameMax": 2607
+  },
+  {
+    "Name": "world-novel-1340",
+    "Map": "6",
+    "X": 111,
+    "Y": 111,
+    "PartCount": 38,
+    "Library": 9,
+    "FrameMin": 152,
+    "FrameMax": 189
+  },
+  {
+    "Name": "world-novel-1357",
+    "Map": "6",
+    "X": 143,
+    "Y": 123,
+    "PartCount": 21,
+    "Library": 9,
+    "FrameMin": 1192,
+    "FrameMax": 1212
+  },
+  {
+    "Name": "world-novel-1434",
+    "Map": "6",
+    "X": 108,
+    "Y": 141,
+    "PartCount": 52,
+    "Library": 10,
+    "FrameMin": 3840,
+    "FrameMax": 3890
+  },
+  {
+    "Name": "world-novel-1438",
+    "Map": "6",
+    "X": 85,
+    "Y": 149,
+    "PartCount": 61,
+    "Library": 10,
+    "FrameMin": 3896,
+    "FrameMax": 3956
+  },
+  {
+    "Name": "world-novel-1532",
+    "Map": "GA0",
+    "X": 29,
+    "Y": 36,
+    "PartCount": 260,
+    "Library": 11,
+    "FrameMin": 5597,
+    "FrameMax": 5862
+  },
+  {
+    "Name": "world-novel-2877",
+    "Map": "hyunwol3",
+    "X": 64,
+    "Y": 38,
+    "PartCount": 51,
+    "Library": 21,
+    "FrameMin": 7787,
+    "FrameMax": 7837
+  },
+  {
+    "Name": "world-novel-2881",
+    "Map": "hyunwol3",
+    "X": 39,
+    "Y": 74,
+    "PartCount": 100,
+    "Library": 21,
+    "FrameMin": 7840,
+    "FrameMax": 7991
+  },
+  {
+    "Name": "world-novel-2883",
+    "Map": "hyunwol3",
+    "X": 69,
+    "Y": 68,
+    "PartCount": 48,
+    "Library": 21,
+    "FrameMin": 7881,
+    "FrameMax": 7928
+  },
+  {
+    "Name": "world-novel-3319",
+    "Map": "DogYoHyun",
+    "X": 224,
+    "Y": 377,
+    "PartCount": 25,
+    "Library": 25,
+    "FrameMin": 6565,
+    "FrameMax": 6589
+  },
+  {
+    "Name": "world-novel-3321",
+    "Map": "DogYoHyun",
+    "X": 431,
+    "Y": 414,
+    "PartCount": 14,
+    "Library": 25,
+    "FrameMin": 6592,
+    "FrameMax": 6605
+  },
+  {
+    "Name": "world-novel-3325",
+    "Map": "DogYoArena2",
+    "X": 32,
+    "Y": 81,
+    "PartCount": 96,
+    "Library": 26,
+    "FrameMin": 9729,
+    "FrameMax": 9824
+  },
+  {
+    "Name": "world-novel-3326",
+    "Map": "DogYoArena2",
+    "X": 50,
+    "Y": 102,
+    "PartCount": 69,
+    "Library": 26,
+    "FrameMin": 9829,
+    "FrameMax": 9897
+  },
+  {
+    "Name": "world-novel-3328",
+    "Map": "DogYoArena2",
+    "X": 113,
+    "Y": 22,
+    "PartCount": 35,
+    "Library": 26,
+    "FrameMin": 9902,
+    "FrameMax": 9936
+  },
+  {
+    "Name": "world-novel-3329",
+    "Map": "DogYoArena2",
+    "X": 54,
+    "Y": 70,
+    "PartCount": 50,
+    "Library": 26,
+    "FrameMin": 9941,
+    "FrameMax": 9990
+  },
+  {
+    "Name": "world-novel-3330",
+    "Map": "DogYoArena2",
+    "X": 74,
+    "Y": 95,
+    "PartCount": 45,
+    "Library": 27,
+    "FrameMin": 3,
+    "FrameMax": 47
+  },
+  {
+    "Name": "world-novel-3331",
+    "Map": "DogYoArena2",
+    "X": 73,
+    "Y": 33,
+    "PartCount": 17,
+    "Library": 27,
+    "FrameMin": 63,
+    "FrameMax": 79
+  },
+  {
+    "Name": "world-novel-3383",
+    "Map": "DogYoHyun",
+    "X": 491,
+    "Y": 314,
+    "PartCount": 98,
+    "Library": 28,
+    "FrameMin": 676,
+    "FrameMax": 774
+  },
+  {
+    "Name": "world-novel-3385",
+    "Map": "DogYoHyun",
+    "X": 427,
+    "Y": 252,
+    "PartCount": 95,
+    "Library": 28,
+    "FrameMin": 785,
+    "FrameMax": 901
+  },
+  {
+    "Name": "world-novel-3387",
+    "Map": "DogYoHyun",
+    "X": 427,
+    "Y": 238,
+    "PartCount": 108,
+    "Library": 28,
+    "FrameMin": 903,
+    "FrameMax": 1010
+  },
+  {
+    "Name": "world-novel-3389",
+    "Map": "DogYoHyun",
+    "X": 450,
+    "Y": 254,
+    "PartCount": 92,
+    "Library": 28,
+    "FrameMin": 1014,
+    "FrameMax": 1106
+  },
+  {
+    "Name": "world-novel-3391",
+    "Map": "DogYoHyun",
+    "X": 481,
+    "Y": 283,
+    "PartCount": 96,
+    "Library": 28,
+    "FrameMin": 1109,
+    "FrameMax": 1204
+  },
+  {
+    "Name": "world-novel-3392",
+    "Map": "DogYoHyun",
+    "X": 452,
+    "Y": 301,
+    "PartCount": 150,
+    "Library": 28,
+    "FrameMin": 1295,
+    "FrameMax": 1449
+  },
+  {
+    "Name": "world-novel-3394",
+    "Map": "DogYoHyun",
+    "X": 505,
+    "Y": 261,
+    "PartCount": 42,
+    "Library": 28,
+    "FrameMin": 1452,
+    "FrameMax": 1493
+  },
+  {
+    "Name": "world-novel-3396",
+    "Map": "DogYoHyun",
+    "X": 400,
+    "Y": 281,
+    "PartCount": 41,
+    "Library": 28,
+    "FrameMin": 1496,
+    "FrameMax": 1536
+  },
+  {
+    "Name": "world-novel-3399",
+    "Map": "DogYoHyun",
+    "X": 411,
+    "Y": 299,
+    "PartCount": 42,
+    "Library": 28,
+    "FrameMin": 1540,
+    "FrameMax": 1581
+  },
+  {
+    "Name": "world-novel-3400",
+    "Map": "DogYoHyun",
+    "X": 484,
+    "Y": 221,
+    "PartCount": 47,
+    "Library": 28,
+    "FrameMin": 1584,
+    "FrameMax": 1630
+  },
+  {
+    "Name": "world-novel-3402",
+    "Map": "DogYoHyun",
+    "X": 459,
+    "Y": 340,
+    "PartCount": 44,
+    "Library": 28,
+    "FrameMin": 1633,
+    "FrameMax": 1676
+  },
+  {
+    "Name": "world-novel-3404",
+    "Map": "DogYoHyun",
+    "X": 471,
+    "Y": 226,
+    "PartCount": 42,
+    "Library": 28,
+    "FrameMin": 1679,
+    "FrameMax": 1720
+  },
+  {
+    "Name": "world-novel-3407",
+    "Map": "DogYoHyun",
+    "X": 393,
+    "Y": 230,
+    "PartCount": 20,
+    "Library": 28,
+    "FrameMin": 1723,
+    "FrameMax": 1742
+  },
+  {
+    "Name": "world-novel-3410",
+    "Map": "DogYoHyun",
+    "X": 255,
+    "Y": 276,
+    "PartCount": 19,
+    "Library": 28,
+    "FrameMin": 1745,
+    "FrameMax": 1763
+  },
+  {
+    "Name": "world-novel-3412",
+    "Map": "DogYoHyun",
+    "X": 499,
+    "Y": 272,
+    "PartCount": 31,
+    "Library": 28,
+    "FrameMin": 1766,
+    "FrameMax": 1796
+  },
+  {
+    "Name": "world-novel-3413",
+    "Map": "DogYoHyun",
+    "X": 480,
+    "Y": 334,
+    "PartCount": 30,
+    "Library": 28,
+    "FrameMin": 1799,
+    "FrameMax": 1828
+  },
+  {
+    "Name": "world-novel-3414",
+    "Map": "DogYoHyun",
+    "X": 377,
+    "Y": 226,
+    "PartCount": 32,
+    "Library": 28,
+    "FrameMin": 1831,
+    "FrameMax": 1862
+  },
+  {
+    "Name": "world-novel-3417",
+    "Map": "DogYoHyun",
+    "X": 539,
+    "Y": 240,
+    "PartCount": 146,
+    "Library": 28,
+    "FrameMin": 1867,
+    "FrameMax": 2021
+  },
+  {
+    "Name": "world-novel-3425",
+    "Map": "DogYoHyun",
+    "X": 496,
+    "Y": 176,
+    "PartCount": 70,
+    "Library": 28,
+    "FrameMin": 2047,
+    "FrameMax": 2116
+  },
+  {
+    "Name": "world-novel-3427",
+    "Map": "DogYoHyun",
+    "X": 560,
+    "Y": 281,
+    "PartCount": 161,
+    "Library": 28,
+    "FrameMin": 2119,
+    "FrameMax": 2283
+  },
+  {
+    "Name": "world-novel-3431",
+    "Map": "DogYoHyun",
+    "X": 447,
+    "Y": 226,
+    "PartCount": 85,
+    "Library": 28,
+    "FrameMin": 2286,
+    "FrameMax": 2370
+  },
+  {
+    "Name": "world-novel-3434",
+    "Map": "DogYoHyun",
+    "X": 506,
+    "Y": 288,
+    "PartCount": 130,
+    "Library": 28,
+    "FrameMin": 2374,
+    "FrameMax": 2503
+  },
+  {
+    "Name": "world-novel-3438",
+    "Map": "DogYoHyun",
+    "X": 403,
+    "Y": 243,
+    "PartCount": 75,
+    "Library": 28,
+    "FrameMin": 2602,
+    "FrameMax": 2676
+  },
+  {
+    "Name": "world-novel-3461",
+    "Map": "DogYoHyun",
+    "X": 353,
+    "Y": 238,
+    "PartCount": 33,
+    "Library": 28,
+    "FrameMin": 3368,
+    "FrameMax": 3400
+  },
+  {
+    "Name": "world-novel-3464",
+    "Map": "DogYoHyun",
+    "X": 526,
+    "Y": 174,
+    "PartCount": 8,
+    "Library": 28,
+    "FrameMin": 3543,
+    "FrameMax": 3550
+  },
+  {
+    "Name": "world-novel-3465",
+    "Map": "DogYoHyun",
+    "X": 491,
+    "Y": 235,
+    "PartCount": 8,
+    "Library": 28,
+    "FrameMin": 3553,
+    "FrameMax": 3560
+  },
+  {
+    "Name": "world-novel-3466",
+    "Map": "DogYoHyun",
+    "X": 409,
+    "Y": 303,
+    "PartCount": 7,
+    "Library": 28,
+    "FrameMin": 3563,
+    "FrameMax": 3569
+  },
+  {
+    "Name": "world-novel-3467",
+    "Map": "DogYoHyun",
+    "X": 546,
+    "Y": 230,
+    "PartCount": 20,
+    "Library": 28,
+    "FrameMin": 3637,
+    "FrameMax": 3656
+  },
+  {
+    "Name": "world-novel-3468",
+    "Map": "DogYoHyun",
+    "X": 408,
+    "Y": 223,
+    "PartCount": 13,
+    "Library": 28,
+    "FrameMin": 3661,
+    "FrameMax": 3673
+  },
+  {
+    "Name": "world-novel-3469",
+    "Map": "DogYoHyun",
+    "X": 240,
+    "Y": 281,
+    "PartCount": 13,
+    "Library": 28,
+    "FrameMin": 3689,
+    "FrameMax": 3701
+  },
+  {
+    "Name": "world-novel-3477",
+    "Map": "DogYoHyun",
+    "X": 423,
+    "Y": 236,
+    "PartCount": 6,
+    "Library": 28,
+    "FrameMin": 3750,
+    "FrameMax": 3755
+  },
+  {
+    "Name": "world-novel-3479",
+    "Map": "DogYoHyun",
+    "X": 514,
+    "Y": 242,
+    "PartCount": 6,
+    "Library": 28,
+    "FrameMin": 3786,
+    "FrameMax": 3791
+  },
+  {
+    "Name": "world-novel-3480",
+    "Map": "DogYoHyun",
+    "X": 497,
+    "Y": 222,
+    "PartCount": 6,
+    "Library": 28,
+    "FrameMin": 3794,
+    "FrameMax": 3799
+  },
+  {
+    "Name": "world-novel-3481",
+    "Map": "DogYoHyun",
+    "X": 465,
+    "Y": 234,
+    "PartCount": 6,
+    "Library": 28,
+    "FrameMin": 3802,
+    "FrameMax": 3807
+  },
+  {
+    "Name": "world-novel-3483",
+    "Map": "DogYoHyun",
+    "X": 562,
+    "Y": 302,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 3810,
+    "FrameMax": 3814
+  },
+  {
+    "Name": "world-novel-3484",
+    "Map": "DogYoHyun",
+    "X": 511,
+    "Y": 224,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 3817,
+    "FrameMax": 3821
+  },
+  {
+    "Name": "world-novel-3486",
+    "Map": "DogYoHyun",
+    "X": 499,
+    "Y": 236,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 3824,
+    "FrameMax": 3828
+  },
+  {
+    "Name": "world-novel-3487",
+    "Map": "DogYoHyun",
+    "X": 484,
+    "Y": 250,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 3831,
+    "FrameMax": 3835
+  },
+  {
+    "Name": "world-novel-3488",
+    "Map": "DogYoHyun",
+    "X": 404,
+    "Y": 262,
+    "PartCount": 3,
+    "Library": 28,
+    "FrameMin": 3939,
+    "FrameMax": 3941
+  },
+  {
+    "Name": "world-novel-3510",
+    "Map": "DogYoHyun",
+    "X": 481,
+    "Y": 302,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 4143,
+    "FrameMax": 4147
+  },
+  {
+    "Name": "world-novel-3511",
+    "Map": "DogYoHyun",
+    "X": 474,
+    "Y": 300,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 4173,
+    "FrameMax": 4177
+  },
+  {
+    "Name": "world-novel-3512",
+    "Map": "DogYoHyun",
+    "X": 709,
+    "Y": 225,
+    "PartCount": 77,
+    "Library": 28,
+    "FrameMin": 4184,
+    "FrameMax": 4260
+  },
+  {
+    "Name": "world-novel-3514",
+    "Map": "DogYoHyun",
+    "X": 713,
+    "Y": 250,
+    "PartCount": 57,
+    "Library": 28,
+    "FrameMin": 4264,
+    "FrameMax": 4320
+  },
+  {
+    "Name": "world-novel-3516",
+    "Map": "DogYoHyun",
+    "X": 687,
+    "Y": 225,
+    "PartCount": 55,
+    "Library": 28,
+    "FrameMin": 4330,
+    "FrameMax": 4384
+  },
+  {
+    "Name": "world-novel-3518",
+    "Map": "DogYoHyun",
+    "X": 497,
+    "Y": 210,
+    "PartCount": 17,
+    "Library": 28,
+    "FrameMin": 4387,
+    "FrameMax": 4403
+  },
+  {
+    "Name": "world-novel-3523",
+    "Map": "DogYoHyun",
+    "X": 239,
+    "Y": 253,
+    "PartCount": 52,
+    "Library": 28,
+    "FrameMin": 4407,
+    "FrameMax": 4458
+  },
+  {
+    "Name": "world-novel-3530",
+    "Map": "DogYoHyun",
+    "X": 693,
+    "Y": 261,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 4811,
+    "FrameMax": 4815
+  },
+  {
+    "Name": "world-novel-3534",
+    "Map": "DogYoHyun",
+    "X": 680,
+    "Y": 249,
+    "PartCount": 5,
+    "Library": 28,
+    "FrameMin": 4819,
+    "FrameMax": 4823
+  }
+]

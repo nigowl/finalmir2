@@ -11,7 +11,7 @@
 | 模块与数据权威边界 | [架构](ARCHITECTURE.md)、[原引擎参考](ENGINE_REFERENCE.md) |
 | 管理端、物品/商城、NPC外观 | [运营管理](ADMINISTRATION.md)、[界面规范](ADMIN_UI.md)、[开发热更新](ADMIN_DEVELOPMENT.md)、[系统设置](SYSTEM_SETTINGS.md) |
 | NPC脚本、掉落、传送与本地化 | [NPC模板](NPC_TEMPLATES.md)、[怪物管理](MONSTER_MANAGEMENT.md)、[城镇旅行](CITY_TRAVEL.md)、[本地化](LOCALIZATION.md) |
-| 微端现状、UI、技能、音效与世界表现 | [支持范围](CLIENT_PARITY.md)、[UI](CLIENT_UI.md)、[技能](CLIENT_SKILLS.md)、[声音](CLIENT_AUDIO.md)、[世界表现](CLIENT_WORLD_PRESENTATION.md)、[公共服务](CLIENT_PUBLIC_SERVICES.md) |
+| 微端现状、UI、技能、音效与世界表现 | [支持范围](CLIENT_PARITY.md)、[UI](CLIENT_UI.md)、[技能](CLIENT_SKILLS.md)、[声音](CLIENT_AUDIO.md)、[世界表现](CLIENT_WORLD_PRESENTATION.md)、[空间感试验](CLIENT_SPATIAL_EFFECTS.md)、[建筑视觉索引](CLIENT_OBJECT_INDEX.md)、[公共服务](CLIENT_PUBLIC_SERVICES.md) |
 | 陪玩架构、运行、调度与行会 | [架构边界](COMPANIONS.md)、[运行手册](COMPANIONS_OPERATIONS.md)、[调度](COMPANIONS_SCHEDULING.md)、[行会](COMPANIONS_GUILDS.md) |
 | 职业平衡与后续工作 | [职业平衡](CLASS_BALANCE.md)、[后续顺序](ROADMAP.md)、[实际验证与测试入口](../Tests/README.md) |
 

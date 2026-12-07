@@ -38,11 +38,11 @@ public partial class WorldView
     internal Vector2 NameAnchor(Actor actor, long now)
     {
         var position = Screen(Visual(actor, now));
+        Vector2 offset;
         if (actor.Kind is ObjectType.Player or ObjectType.Merchant or ObjectType.Monster)
-        {
-            return position + (NameBody(actor) is { } body ? new Vector2(24, 16) + (body.Offset + body.BodyCentre - new Vector2(24, 16)) * CompanionPetPresentation.Scale(actor) : new Vector2(24, -24));
-        }
-        return position + new Vector2(24, actor.Kind == ObjectType.Item ? -4 : -46);
+            offset = NameBody(actor) is { } body ? new Vector2(24, 16) + (body.Offset + body.BodyCentre - new Vector2(24, 16)) * CompanionPetPresentation.Scale(actor) : new Vector2(24, -24);
+        else offset = new Vector2(24, actor.Kind == ObjectType.Item ? -4 : -46);
+        return StageTransform(position) * (position + offset);
     }
 
     internal SpriteImage? NameBody(Actor actor)

@@ -48,6 +48,7 @@ public partial class NativeSmoke
             hint.GetRect().End.Y > panel.Size.Y - 4 || hint.GetRect().End.X >= reset.Position.X)
             throw new Exception("设置提示或重置按钮仍压在底部装饰/内框线上。");
         await Screenshot("settings-footer-fixed");
+        panel.GetChildren().OfType<TabContainer>().Single().CurrentTab = 6;
         var toggle = Setting(panel, "CRT"); var strength = (OptionButton)panel.FindChild("CrtStrength", true, false);
         toggle.ButtonPressed = false; CloseSettingsPanel(panel);
         var layer = new CanvasLayer { Layer = 99 }; Client.AddChild(layer);

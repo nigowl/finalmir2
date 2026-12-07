@@ -18,7 +18,7 @@ public partial class Main
     private long npcItemSent;
     private readonly HashSet<string> itemServiceLinks = new(StringComparer.Ordinal);
     private bool ItemServiceOpen => repairPanel?.Visible == true;
-    private bool ItemServicePausesAutomation => ActiveItemServiceRequest != null;
+    private bool ItemServicePausesAutomation => ActiveItemServiceRequest != null || npcTransactionRequest != null || marketPending != null;
 
     private static string ServiceName(PanelType? mode) => mode switch {
         PanelType.Appraise => "装备鉴定", PanelType.ScrollAppraise => "卷轴鉴定", PanelType.Recycle => "物品回收",

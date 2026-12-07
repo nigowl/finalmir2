@@ -145,7 +145,7 @@ public partial class Main
             if (item != null) icons.Add((cell, item));
         }
     }
-    private int TradeCellAtMouse() => !trade.IsVisibleInTree() ? -1 : tradeCells.FindIndex(cell => cell.GetGlobalRect().HasPoint(GetGlobalMousePosition()));
+    private int TradeCellAtMouse() => !trade.IsVisibleInTree() ? -1 : tradeCells.FindIndex(cell => cell.GetGlobalRect().HasPoint(PointerPosition));
     private void TradeCellInput(int slot, InputEvent input)
     {
         if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse || !State.Trading) return;
@@ -156,7 +156,7 @@ public partial class Main
         }
         else if (draggedTradeItem != 0)
         {
-            var bag = InventoryDropAt(GetGlobalMousePosition(), State.TradeItems.FirstOrDefault(item => item?.UniqueID == draggedTradeItem));
+            var bag = InventoryDropAt(PointerPosition, State.TradeItems.FirstOrDefault(item => item?.UniqueID == draggedTradeItem));
             if (bag.button != null) RetrieveTradeItem(Array.FindIndex(State.TradeItems, item => item?.UniqueID == draggedTradeItem), bag.slot);
             draggedTradeItem = 0;
         }

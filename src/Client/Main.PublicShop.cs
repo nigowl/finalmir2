@@ -47,7 +47,7 @@ public partial class Main
         publicShopCount.ValueChanged += _ => RefreshPublicShopConfirmation();
         publicShopConfirm.Confirmed += () =>
         {
-            if (publicShopSelection is not { } selected) return;
+            if (publicShopSelection is not { } selected || npcTransactionPending || marketPending != null) return;
             var packet = publicPurchases.Buy(State, selected, (ushort)publicShopCount.Value, Environment.TickCount64);
             publicShopSelection = null;
             if (packet == null) { Log("无法购买，请检查金币、角色状态及上一次购买回执。", ChatType.Hint); return; }

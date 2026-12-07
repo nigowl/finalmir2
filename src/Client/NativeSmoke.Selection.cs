@@ -15,6 +15,7 @@ public partial class NativeSmoke
             // 子窗口控件坐标以窗口为原点，鼠标输入仍由根窗口分发。
             point += window.Position;
         }
+        else point = CrtDisplay(point);
         await MoveMouse(point);
         MouseButtonAt(point, true); MouseButtonAt(point, false);
     }

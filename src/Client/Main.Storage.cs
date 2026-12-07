@@ -175,7 +175,7 @@ public partial class Main
         if (!CanUseStorage || storageBusy || (uint)from >= StorageCapacity || (uint)to >= StorageCapacity || from == to || State.Storage[from] == null) return;
         storageBusy = true; Send(new C.MoveItem { Grid = MirGridType.Storage, From = from, To = to }); RenderStorage();
     }
-    private int StorageCellAtMouse() => !storageGrid.IsVisibleInTree() ? -1 : storageButtons.FindIndex(button => button.GetGlobalRect().HasPoint(GetGlobalMousePosition()));
+    private int StorageCellAtMouse() => !storageGrid.IsVisibleInTree() ? -1 : storageButtons.FindIndex(button => button.GetGlobalRect().HasPoint(PointerPosition));
     private void StorageCellInput(int visibleSlot, InputEvent input)
     {
         if (!CanUseStorage || input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse) return;
@@ -188,7 +188,7 @@ public partial class Main
         else if (draggedStorageItem != 0)
         {
             var from = Array.FindIndex(State.Storage, item => item?.UniqueID == draggedStorageItem);
-            var bag = InventoryDropAt(GetGlobalMousePosition(), State.Storage.ElementAtOrDefault(from));
+            var bag = InventoryDropAt(PointerPosition, State.Storage.ElementAtOrDefault(from));
             if (bag.button != null) TakeStorage(from, bag.slot);
             else if (StorageCellAtMouse() is >= 0 and var destination) MoveStorage(from, storagePage * Globals.StorageGridSize + destination);
             draggedStorageItem = 0;

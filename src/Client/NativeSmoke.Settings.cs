@@ -53,7 +53,7 @@ public partial class NativeSmoke
         var movement = (CheckBox)panel.FindChild("MovementMode", true, false);
         var strength = (OptionButton)panel.FindChild("CrtStrength", true, false);
         var curvature = (OptionButton)panel.FindChild("CrtCurvature", true, false);
-        if (strength.ItemCount != 5 || strength.Selected != 2 || curvature.Size.X > 120 || strength.Size.X > 120)
+        if (strength.ItemCount != 5 || strength.Selected != 2 || curvature.Size.X > 128 || strength.Size.X > 128)
             throw new Exception("CRT选项丢失原有档位，或下拉宽度没有按内容收缩。");
         var checkbox = Setting(panel, "显示怪物");
         if (checkbox.GetThemeIcon("checked").GetSize() != checkbox.GetThemeIcon("unchecked").GetSize() || new[] { "normal", "hover", "pressed", "hover_pressed" }.Select(state => checkbox.GetThemeStylebox(state).GetMinimumSize()).Distinct().Count() != 1)
@@ -62,6 +62,7 @@ public partial class NativeSmoke
         slider.Value = 40; movement.ButtonPressed = true;
         Setting(panel, "显示 NPC").ButtonPressed = false; Setting(panel, "显示怪物").ButtonPressed = true;
         Setting(panel, "显示物品").ButtonPressed = true;
+        tabs.CurrentTab = 6;
         Setting(panel, "CRT").ButtonPressed = true;
         SelectSetting(strength, 4);
         await Until(() => File.Exists(path) && JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("Volume").GetInt32() == 40);
@@ -71,7 +72,7 @@ public partial class NativeSmoke
             throw new Exception("Autosaved CRT filter did not enable its screen shader without intercepting input.");
         if ((int)((ShaderMaterial)crt.Material).GetShaderParameter("strength") != 5 || !JsonDocument.Parse(File.ReadAllText(path)).RootElement.TryGetProperty("CrtStrength", out var savedStrength) || savedStrength.GetInt32() != 5)
             throw new Exception("CRT strength did not persist or reach the shader.");
-        await Screenshot("settings-basic");
+        await Screenshot("settings-graphics");
         SelectSetting(strength, 0); CloseSettingsPanel(panel);
         if ((int)((ShaderMaterial)crt.Material).GetShaderParameter("strength") != 1) throw new Exception("The lowest CRT level did not apply.");
         panel = SettingsPanel(); SelectSetting(strength, 4); CloseSettingsPanel(panel); panel = SettingsPanel();

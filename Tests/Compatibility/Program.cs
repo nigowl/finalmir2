@@ -160,6 +160,11 @@ if (args.Contains("--item-service-checks"))
 { ItemServiceChecks.Run(Check); CityTravelChecks.Run(Check); Console.WriteLine($"PASS {checks} item-service/bulk-appraisal/capacity-only-travel checks."); return; }
 if (args.Contains("--client-window-checks"))
 { ClientWindowChecks.Run(Check); Console.WriteLine($"PASS {checks} client window, appraisal concurrency, cursor and public guild directory checks."); return; }
+if (args.Contains("--stage-object-audit"))
+{ StageObjectChecks.Run(Check); StageObjectChecks.Audit(new ProjectPaths(), Check); Console.WriteLine($"PASS {checks} stage object/index checks."); return; }
+if (args.Contains("--npc-commerce-fixture")) { NpcCommerceFixture.Prepare(new ProjectPaths()); return; }
+if (args.Contains("--npc-commerce-checks"))
+{ NpcCommerceChecks.Run(Check); NpcSessionChecks.Run(Check); StageProjectionChecks.Run(Check); Console.WriteLine($"PASS {checks} crafting/consignment/indoor/picking checks."); return; }
 if (args.Contains("--client-polish-checks"))
 { ClientPolishChecks.Run(Check); ClassSkillChecks.Run(Check); ClassCombatChecks.Run(Check); ClassComboEdgeChecks.Run(Check); ClientMovementChecks.Run(Check); CompanionKnowledgeSchedulingChecks.Run(Check); CompanionPlanningChecks.Run(Check); Console.WriteLine($"PASS {checks} keyboard/organization/class combo/planning checks."); return; }
 if (args.Contains("--town-combat-checks"))
